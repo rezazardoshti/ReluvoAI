@@ -1,0 +1,28 @@
+{
+  "name": "@reluvoai/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsc-watch --project tsconfig.json --noClear --onSuccess \"node dist/main.js\"",
+    "build": "tsc --project tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "pnpm build && node --test --test-concurrency=1"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.3.2",
+    "@nestjs/core": "12.3.2",
+    "@nestjs/platform-express": "12.3.2",
+    "@nestjs/config": "12.0.1",
+    "@nestjs/swagger": "12.1.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@reluvoai/config": "workspace:*",
+    "@types/node": "26.6.6",
+    "tsc-watch": "7.2.1",
+    "typescript": "5.9.3"
+  }
+}

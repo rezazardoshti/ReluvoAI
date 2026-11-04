@@ -1,0 +1,7 @@
+{
+  "extends": ["expo/tsconfig.base", "@reluvoai/config/tsconfig.base.json"],
+  "compilerOptions": {
+    "types": ["react"]
+  },
+  "include": ["index.ts", "src/**/*.ts", "src/**/*.tsx"]
+}

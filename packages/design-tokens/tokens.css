@@ -1,0 +1,13 @@
+:root {
+  color-scheme: light;
+  --brand: #542d86;
+  --brand-dark: #3e1c68;
+  --brand-soft: #f0eaf7;
+  --canvas: #f8f9fc;
+  --surface: #fff;
+  --text: #232133;
+  --muted: #686779;
+  --border: #e8e7ef;
+  --radius: 16px;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}

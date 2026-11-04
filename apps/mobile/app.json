@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "ReluvoAI",
+    "slug": "reluvoai-mobile",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"]
+  }
+}

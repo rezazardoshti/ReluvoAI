@@ -1,0 +1,33 @@
+{
+  "name": "reluvoai",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ReluvoAI development workspace",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.14.0 <23 || >=24.3.0 <25",
+    "pnpm": "10.33.0"
+  },
+  "scripts": {
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "typecheck": "pnpm --recursive --if-present run typecheck",
+    "check": "pnpm typecheck && pnpm format:check",
+    "dev:platform": "pnpm --filter @reluvoai/platform-web dev",
+    "dev:company": "pnpm --filter @reluvoai/company-web dev",
+    "build:web": "pnpm --filter @reluvoai/platform-web --filter @reluvoai/company-web run build",
+    "dev:api": "pnpm --filter @reluvoai/api dev",
+    "build:api": "pnpm --filter @reluvoai/api build",
+    "typecheck:api": "pnpm --filter @reluvoai/api typecheck",
+    "test:api": "pnpm --filter @reluvoai/api test",
+    "dev:mobile": "pnpm --filter @reluvoai/mobile dev",
+    "dev:mobile:device": "pnpm --filter @reluvoai/mobile dev:device",
+    "typecheck:mobile": "pnpm --filter @reluvoai/mobile typecheck",
+    "check:mobile": "pnpm --filter @reluvoai/mobile check:dependencies",
+    "bundle:mobile": "pnpm --filter @reluvoai/mobile bundle:android && pnpm --filter @reluvoai/mobile bundle:ios"
+  },
+  "devDependencies": {
+    "prettier": "3.9.10",
+    "typescript": "5.9.3"
+  }
+}

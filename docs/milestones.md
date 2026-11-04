@@ -2,13 +2,13 @@
 
 ## M1: Fundament
 
-| Schritt | Ergebnis | Status |
-| --- | --- | --- |
-| 1 | Dokumentation und Ordnergrundstruktur | Lokal erstellt; GitHub-Übertragung wegen fehlendem Schreibzugriff offen |
-| 2 | Tooling und reproduzierbarer Workspace | Noch separat freizugeben |
-| 3 | Web-/Mobile-Shells, API-Healthcheck | Noch separat freizugeben |
-| 4 | Lokales PostgreSQL und Migrationsablauf | Noch separat freizugeben |
-| 5 | CI und dokumentierter Entwicklungsstart | Noch separat freizugeben |
+| Schritt | Ergebnis                                | Status                                                        |
+| ------- | --------------------------------------- | ------------------------------------------------------------- |
+| 1       | Dokumentation und Ordnergrundstruktur   | Abgeschlossen und durch Product Owner nach GitHub übertragen  |
+| 2       | Tooling und reproduzierbarer Workspace  | Lokal umgesetzt; Typprüfung und Formatierung bestanden        |
+| 3       | Web-/Mobile-Shells, API-Healthcheck     | Web und API geprüft; Mobile-Bundles geprüft; Gerätetest offen |
+| 4       | Lokales PostgreSQL und Migrationsablauf | Noch separat freizugeben                                      |
+| 5       | CI und dokumentierter Entwicklungsstart | Lokal vorbereitet; GitHub-Lauf nach Push offen                |
 
 M1 enthält keine vollständigen Fachmodule, produktive Anmeldung, Zahlungen, Agenten oder Store-Veröffentlichung. Akzeptanzziel: dokumentierter, wiederholbarer lokaler Start und nachgewiesene technische Grundfunktion. Die genaue Umsetzung wird schrittweise erklärt und freigegeben.
 

@@ -2,12 +2,12 @@
 
 Status: dokumentiertes Zielverhalten, noch nicht implementiert.
 
-| Rolle | Plattform-Web | Firmen-Web | Mobile |
-| --- | --- | --- | --- |
-| Superadmin | Ja | Separater administrativer Zugriff | Nicht geplant |
-| OWNER | Nein | Ja | Ja |
-| ADMIN | Nein | Nach Berechtigung | Ja |
-| EMPLOYEE | Nein | Nein | Ja |
+| Rolle      | Plattform-Web | Firmen-Web                        | Mobile        |
+| ---------- | ------------- | --------------------------------- | ------------- |
+| Superadmin | Ja            | Separater administrativer Zugriff | Nicht geplant |
+| OWNER      | Nein          | Ja                                | Ja            |
+| ADMIN      | Nein          | Nach Berechtigung                 | Ja            |
+| EMPLOYEE   | Nein          | Nein                              | Ja            |
 
 Superadmin ist eine Plattformberechtigung, keine Firmenrolle. Firmenrollen gelten je aktiver Mitgliedschaft. Ein Benutzer kann mehreren Firmen mit unterschiedlichen Rollen angehören.
 

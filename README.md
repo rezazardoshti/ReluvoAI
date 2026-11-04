@@ -4,7 +4,7 @@ Modulare SaaS für Personal, Zeiterfassung und betriebliche Zusammenarbeit.
 
 ## Stand
 
-Meilenstein 1, Schritt 1: Dokumentation und Ordnergrundstruktur. Es gibt noch keine startbaren Anwendungen, Datenbank, Anmeldung oder Fachmodule. Der lokale Goldpreis-Prototyp ist nicht Bestandteil dieses Produkts.
+Meilenstein 1: pnpm-Workspace, zwei React-Webgrundgerüste, ein NestJS-Grundgerüst mit Healthcheck und API-Dokumentation sowie ein Expo-Mobile-Grundgerüst. Datenbank, Anmeldung und Fachmodule sind noch nicht implementiert. Der lokale Goldpreis-Prototyp ist nicht Bestandteil dieses Produkts.
 
 ## Zielarchitektur
 
@@ -18,20 +18,20 @@ Meilenstein 1, Schritt 1: Dokumentation und Ordnergrundstruktur. Es gibt noch ke
 
 ## Struktur
 
-| Pfad | Zweck |
-| --- | --- |
-| apps/platform-web | Superadmin-Web |
-| apps/company-web | Firmen-Web |
-| apps/mobile | Android und iOS |
-| apps/api | API und Modulzusammensetzung |
-| apps/worker | Hintergrundverarbeitung |
-| packages/backend-modules | Fachmodule und öffentliche Modulverträge |
-| packages/api-client | Später aus OpenAPI generierter Client |
-| packages/design-tokens | Gemeinsame Gestaltungswerte |
-| packages/config | Gemeinsame Tooling-Konfiguration |
-| assets/branding | Markenmaterial |
-| docs | Architektur, Rechte, Entscheidungen und Entwicklung |
-| infra | Entwicklungs- und spätere Betriebsumgebung |
+| Pfad                     | Zweck                                               |
+| ------------------------ | --------------------------------------------------- |
+| apps/platform-web        | Superadmin-Web                                      |
+| apps/company-web         | Firmen-Web                                          |
+| apps/mobile              | Android und iOS                                     |
+| apps/api                 | API und Modulzusammensetzung                        |
+| apps/worker              | Hintergrundverarbeitung                             |
+| packages/backend-modules | Fachmodule und öffentliche Modulverträge            |
+| packages/api-client      | Später aus OpenAPI generierter Client               |
+| packages/design-tokens   | Gemeinsame Gestaltungswerte                         |
+| packages/config          | Gemeinsame Tooling-Konfiguration                    |
+| assets/branding          | Markenmaterial                                      |
+| docs                     | Architektur, Rechte, Entscheidungen und Entwicklung |
+| infra                    | Entwicklungs- und spätere Betriebsumgebung          |
 
 ## Dokumentation
 
@@ -39,6 +39,8 @@ Meilenstein 1, Schritt 1: Dokumentation und Ordnergrundstruktur. Es gibt noch ke
 - [Rechte und Zugangskanäle](docs/permissions.md)
 - [Entwicklung](docs/development.md)
 - [Meilensteine](docs/milestones.md)
+- [Automatische GitHub-Prüfungen](docs/ci.md)
+- [Tabellenprüfung vor Datenbankänderungen](docs/database-review.md)
 - [Entscheidungen](docs/decisions/README.md)
 - [Konzeptquelle](docs/concept/README.md)
 

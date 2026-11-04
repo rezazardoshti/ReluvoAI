@@ -1,6 +1,6 @@
 # Architektur
 
-Status: Zielbild; noch keine Implementierung.
+Status: Zielbild mit umgesetztem Workspace und zwei React-Webgrundgerüsten. Das technische API-Grundgerüst ist angelegt. Das Expo-Mobile-Grundgerüst ist angelegt; fachliche Berechtigungen sind noch nicht implementiert.
 
 ## Anwendungen und Datenfluss
 
@@ -34,4 +34,4 @@ Originales ReluvoAI-Logo, Violett und Weiß. Gemeinsame Designwerte statt erzwun
 
 ## Noch offen
 
-ORM, Authentifizierungsansatz, Mobile-Tooling, Paketversionen, Hosting und Job-System. pnpm-Workspace ist der Strukturvorschlag; noch keine installierte Entwicklungsumgebung.
+ORM, Authentifizierungsansatz, Mobile-Tooling, Paketversionen, Hosting und Job-System. Der pnpm-Workspace mit TypeScript-Basis und Formatierung ist eingerichtet; Die beiden Webgrundgerüste sind angelegt; API und Mobile haben technische Grundgerüste; Infrastruktur folgt separat.

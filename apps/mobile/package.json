@@ -1,0 +1,27 @@
+{
+  "name": "@reluvoai/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "dev": "expo start --localhost --port 8081",
+    "dev:device": "expo start --lan --port 8081",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "check:dependencies": "expo install --check",
+    "bundle:android": "expo export --platform android --no-bytecode --max-workers 2 --output-dir dist/android",
+    "bundle:ios": "expo export --platform ios --no-bytecode --max-workers 2 --output-dir dist/ios"
+  },
+  "dependencies": {
+    "@reluvoai/design-tokens": "workspace:*",
+    "expo": "58.0.23",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "5.11.1",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@reluvoai/config": "workspace:*",
+    "@types/react": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}
