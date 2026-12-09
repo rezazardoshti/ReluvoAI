@@ -630,7 +630,14 @@ test(
             200,
           );
           assert.equal(
-            (await call(platformTime + '/settings', adminCookie, settings, 'PATCH')).status,
+            (
+              await call(
+                platformTime + '/settings',
+                adminCookie,
+                (await get(adminTime, a.cookie)).settings,
+                'PATCH',
+              )
+            ).status,
             403,
           );
 
@@ -1246,90 +1253,81 @@ test(
         );
         return { ...person, raw };
       }
-      await t.test(
-        'Pausenvorschläge werden erst nach Bestätigung als Pause abgezogen',
-        async () => {
-          const person = await addTimeEmployee(a, 100097, 'Automatik-Test');
-          const project = randomUUID();
-          assert.equal(
-            (
-              await call(path(a), a.cookie, {
-                id: project,
-                name: 'Automatikprojekt',
-                all_employees_allowed: false,
-                status: 'active',
-                starts_on: '2020-01-01',
-                ends_on: '2099-12-31',
-              })
-            ).status,
-            201,
-          );
-          assert.equal(
-            (
-              await call(
-                path(a) + '/' + project + '/assignments/' + person.id,
-                a.cookie,
-                { active: true },
-                'PATCH',
-              )
-            ).status,
-            200,
-          );
-          const time = '/company/companies/' + a.id + '/time';
-          const current = (await get(time, a.cookie)).settings;
-          const configured = await call(
-            time + '/settings',
-            a.cookie,
-            {
-              ...current,
-              pause_mode: 'automatic',
-              planned_net_minutes: 480,
-              auto_pause_windows: [{ offsetMinutes: 240, durationMinutes: 30 }],
-            },
-            'PATCH',
-          );
-          assert.equal(configured.status, 200, JSON.stringify(configured.data));
-          const started = await mobileCall(person.raw, '/time/actions', {
-            kind: 'start',
+      await t.test('Automatische Pausen werden beim Beenden berechnet', async () => {
+        const person = await addTimeEmployee(a, 100097, 'Automatik-Test');
+        const project = randomUUID();
+        assert.equal(
+          (
+            await call(path(a), a.cookie, {
+              id: project,
+              name: 'Automatikprojekt',
+              all_employees_allowed: false,
+              status: 'active',
+              starts_on: '2020-01-01',
+              ends_on: '2099-12-31',
+            })
+          ).status,
+          201,
+        );
+        assert.equal(
+          (
+            await call(
+              path(a) + '/' + project + '/assignments/' + person.id,
+              a.cookie,
+              { active: true },
+              'PATCH',
+            )
+          ).status,
+          200,
+        );
+        const time = '/company/companies/' + a.id + '/time';
+        const current = (await get(time, a.cookie)).settings;
+        const configured = await call(
+          time + '/settings',
+          a.cookie,
+          {
+            ...current,
+            pause_mode: 'automatic',
+          },
+          'PATCH',
+        );
+        assert.equal(configured.status, 200, JSON.stringify(configured.data));
+        const started = await mobileCall(person.raw, '/time/actions', {
+          kind: 'start',
+          requestId: randomUUID(),
+          projectId: project,
+        });
+        assert.equal(started.status, 201, JSON.stringify(started.data));
+        const entry = started.data.open.entry.id;
+        const shift = new Date(Date.now() - 510 * 60_000);
+        await db.query(
+          "UPDATE time_entries SET started_at=$2,workday=($2::timestamptz AT TIME ZONE 'Europe/Berlin')::date WHERE id=$1",
+          [entry, shift],
+        );
+        await db.query('UPDATE time_project_segments SET started_at=$2 WHERE entry_id=$1', [
+          entry,
+          shift,
+        ]);
+        await db.query(
+          "UPDATE time_pauses SET started_at=$2::timestamptz+interval '4 hours', ended_at=$2::timestamptz+interval '4 hours 30 minutes' WHERE entry_id=$1",
+          [entry, shift],
+        );
+        const stamp = (kind, data = {}) =>
+          mobileCall(person.raw, '/time/actions', {
+            kind,
             requestId: randomUUID(),
-            projectId: project,
+            entryId: entry,
+            ...data,
           });
-          assert.equal(started.status, 201, JSON.stringify(started.data));
-          const entry = started.data.open.entry.id;
-          const shift = new Date(Date.now() - 510 * 60_000);
-          await db.query(
-            "UPDATE time_entries SET started_at=$2,workday=($2::timestamptz AT TIME ZONE 'Europe/Berlin')::date WHERE id=$1",
-            [entry, shift],
-          );
-          await db.query('UPDATE time_project_segments SET started_at=$2 WHERE entry_id=$1', [
-            entry,
-            shift,
-          ]);
-          await db.query(
-            "UPDATE time_pauses SET started_at=$2::timestamptz+interval '4 hours', ended_at=$2::timestamptz+interval '4 hours 30 minutes' WHERE entry_id=$1",
-            [entry, shift],
-          );
-          const stamp = (kind, data = {}) =>
-            mobileCall(person.raw, '/time/actions', {
-              kind,
-              requestId: randomUUID(),
-              entryId: entry,
-              ...data,
-            });
-          assert.equal((await stamp('pause_start')).status, 409);
-          const ended = await stamp('end');
-          assert.equal(ended.status, 201, JSON.stringify(ended.data));
-          assert.equal(ended.data.confirmation.entry.break_review_status, 'awaiting_confirmation');
-          assert.equal(ended.data.confirmation.totals.actualBreakMs, 0);
-          const confirmed = await stamp('confirm_breaks', { choice: 'planned' });
-          assert.equal(confirmed.status, 201, JSON.stringify(confirmed.data));
-          assert.equal(confirmed.data.confirmation, null);
-          const detail = (await mobileCall(person.raw, '/time/entries/' + entry)).data;
-          assert.equal(detail.entry.break_review_status, 'confirmed');
-          assert.equal(detail.totals.actualBreakMs, 30 * 60_000);
-          assert.equal(detail.segments[0].workingMs, detail.totals.workingMs);
-        },
-      );
+        assert.equal((await stamp('pause_start')).status, 409);
+        const ended = await stamp('end');
+        assert.equal(ended.status, 201, JSON.stringify(ended.data));
+        assert.equal(ended.data.confirmation, null);
+        const detail = (await mobileCall(person.raw, '/time/entries/' + entry)).data;
+        assert.equal(detail.entry.break_review_status, 'confirmed');
+        assert.equal(detail.totals.actualBreakMs, 30 * 60_000);
+        assert.equal(detail.segments[0].workingMs, detail.totals.workingMs);
+      });
       async function mobileCall(raw, path, body) {
         const response = await fetch(base + '/v1/mobile' + path, {
           method: body ? 'POST' : 'GET',
@@ -1347,7 +1345,8 @@ test(
           const co = await company('Zugriff', 'RV-ABCDEFG6');
           const person = await addTimeEmployee(co, 100010, 'Freigabe');
           const later = await addTimeEmployee(co, 100011, 'Neue Person');
-          const outsider = await addTimeEmployee(b, 100012, 'Fremde Firma');
+          const otherCompany = await company('Andere', 'RV-ABCDEFG7');
+          const outsider = await addTimeEmployee(otherCompany, 100012, 'Fremde Firma');
           const project = randomUUID();
           const input = {
             id: project,

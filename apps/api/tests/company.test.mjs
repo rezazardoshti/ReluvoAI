@@ -31,6 +31,7 @@ test(
         'GRANT EXECUTE ON FUNCTION billing_access_modules(uuid), billing_admin_access(uuid,boolean) TO ' +
           role,
       );
+      await db.query('GRANT EXECUTE ON FUNCTION dashboard_company(uuid) TO ' + role);
       await db.query('GRANT USAGE ON SCHEMA ' + schema + ' TO ' + role);
       await db.query(
         'GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA ' + schema + ' TO ' + role,
