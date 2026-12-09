@@ -1467,6 +1467,8 @@ export class TimeService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException('UngÃ¼ltige Entscheidung.');
     return this.db.transaction(async (c) => {
       const actor = await this.admin(c, access, company);
+      if (actor.role !== 'company_admin')
+        throw new ForbiddenException('Über Korrekturanträge entscheidet der Firmenadmin.');
       const entry = await this.entry(c, actor, key);
       const args = [company, entry.id, id(correction)];
       const record = (
