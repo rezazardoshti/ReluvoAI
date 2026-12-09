@@ -1,13 +1,12 @@
 # Rollen und Zugangskanäle
 
-Status: dokumentiertes Zielverhalten, noch nicht implementiert.
+Status: Plattform- und Firmenzugänge sind getrennt implementiert. Details: [Superadmin-Zugang](superadmin.md).
 
-| Rolle      | Plattform-Web | Firmen-Web                        | Mobile        |
-| ---------- | ------------- | --------------------------------- | ------------- |
-| Superadmin | Ja            | Separater administrativer Zugriff | Nicht geplant |
-| OWNER      | Nein          | Ja                                | Ja            |
-| ADMIN      | Nein          | Nach Berechtigung                 | Ja            |
-| EMPLOYEE   | Nein          | Nein                              | Ja            |
+| Rolle      | Plattform-Web | Firmen-Web                 | Mobile                                     |
+| ---------- | ------------- | -------------------------- | ------------------------------------------ |
+| Superadmin | Ja            | Nein                       | Nein                                       |
+| ADMIN      | Nein          | Ja, nach Modulberechtigung | Als Mitarbeiter mit eigenem mobilen Zugang |
+| EMPLOYEE   | Nein          | Nein                       | Ja                                         |
 
 Superadmin ist eine Plattformberechtigung, keine Firmenrolle. Firmenrollen gelten je aktiver Mitgliedschaft. Ein Benutzer kann mehreren Firmen mit unterschiedlichen Rollen angehören.
 
@@ -26,6 +25,6 @@ Benutzerkonto, Firmenmitgliedschaft und Mitarbeiterprofil sind getrennte Objekte
 
 ## Sensible Zugriffe
 
-HR-, Zeitfreigabe- und Rechnungsrechte sind konkrete Berechtigungen, kein pauschales Adminrecht. Superadminzugriffe auf Personal und gegebenenfalls Chats benötigen nachvollziehbaren Anlass und Audit. Rechtliche und produktbezogene Ausgestaltung ist vor produktiver Nutzung zu klären.
+Superadmins verwalten Personen und Projekte über die Plattform in der ausgewählten Firma. Die Plattform-Anmeldung ersetzt keine Firmenmitgliedschaft. Änderungen werden mit der tatsächlichen Benutzer-ID im Personal- oder Projektverlauf erfasst. Endgültige Löschungen benötigen Archivstatus, Vorschau, Bestätigung und Löschgrund. Andere Module erhalten erst mit ihrer Umsetzung eigene Zugriffsregeln.
 
 Ein aktiver Inhaber je Firma ist eine Konzeptempfehlung und noch keine abschließend freigegebene Detailregel.

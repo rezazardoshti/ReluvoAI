@@ -1,6 +1,6 @@
 # Architektur
 
-Status: Zielbild mit umgesetztem Workspace und zwei React-Webgrundgerüsten. Das technische API-Grundgerüst ist angelegt. Das Expo-Mobile-Grundgerüst ist angelegt; fachliche Berechtigungen sind noch nicht implementiert.
+Status: Zielbild mit umgesetztem Workspace und zwei React-Webgrundgerüsten. Die API enthält das freigegebene Plattformmodul für Superadmin-Anmeldung und Verwaltung. Das Expo-Mobile-Grundgerüst ist angelegt; Firmen- und mobile Fachberechtigungen sind noch nicht implementiert.
 
 ## Anwendungen und Datenfluss
 
@@ -34,4 +34,8 @@ Originales ReluvoAI-Logo, Violett und Weiß. Gemeinsame Designwerte statt erzwun
 
 ## Noch offen
 
-ORM, Authentifizierungsansatz, Mobile-Tooling, Paketversionen, Hosting und Job-System. Der pnpm-Workspace mit TypeScript-Basis und Formatierung ist eingerichtet; Die beiden Webgrundgerüste sind angelegt; API und Mobile haben technische Grundgerüste; Infrastruktur folgt separat.
+Hosting, Job-System, Firmenanmeldung, Firmen-RLS und weitere Fachmodule bleiben offen. Plattformanmeldung verwendet serverseitige PostgreSQL-Sitzungen und Cookies; die fünf freigegebenen Tabellen werden mit versioniertem SQL und pg verwaltet. Ein ORM ist dafür nicht erforderlich. Expo-Mobile, pnpm-Workspace, Webgrundgerüste und CI sind eingerichtet. Einrichtung und Grenzen: [Superadmin-Plattform](superadmin.md).
+
+## Firmenzugang und getrennte Apps
+
+Öffentliche Firmenseiten sind von der geschützten Firmen-App getrennt. Firmen- und Plattform-Sitzungen besitzen eigene Cookies und Backend-Anwendungsfälle. Eine gemeinsame technische Datenbankkomponente und Sicherheitshelfer liegen unter apps/api/src/shared. [Getrennte Fach-Apps](modular-apps.md) beschreibt deren Weiterentwicklung und spätere Paketangebote. [Firmenzugang](company-onboarding.md) dokumentiert die freigegebene Anbindung.

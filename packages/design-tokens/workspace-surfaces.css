@@ -1,0 +1,283 @@
+/* Screen styles shared by the signed-in company and platform workspaces. */
+@media screen {
+  .workspace-shell {
+    --surface-line: #e4ddec;
+    --surface-soft: #f8f5fb;
+    --surface-ink: #382943;
+    --surface-focus: #7544a3;
+  }
+
+  .workspace-shell .panel {
+    border-color: var(--surface-line);
+    border-radius: 16px;
+    box-shadow:
+      0 2px 6px #33204206,
+      0 8px 24px #33204204;
+  }
+
+  .workspace-shell .panel-head {
+    background: linear-gradient(110deg, #fff, #faf8fc);
+    border-color: var(--surface-line);
+  }
+
+  .workspace-shell dialog[open] {
+    border: 1px solid #dbcee6;
+    border-radius: 20px;
+    box-shadow:
+      0 24px 76px #21142f38,
+      0 4px 16px #21142f14;
+    overscroll-behavior: contain;
+  }
+
+  .workspace-shell dialog::backdrop {
+    background: rgb(34 24 44 / 45%);
+    backdrop-filter: blur(3px);
+  }
+
+  .workspace-shell
+    dialog
+    :is(.finance-dialog-head, .absence-dialog-header, .documents-dialog-header),
+  .workspace-shell .notification-dialog > header {
+    background: linear-gradient(110deg, #faf6ff, #fff 85%);
+    border-bottom: 1px solid var(--surface-line);
+  }
+
+  .workspace-shell .billing-dialog-head {
+    align-items: flex-start;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--surface-line);
+  }
+
+  .workspace-shell .billing-dialog-head h2 {
+    color: var(--surface-ink);
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+  }
+
+  .workspace-shell .billing-dialog-head .button {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .workspace-shell
+    :is(
+      select:not([multiple]),
+      textarea,
+      input:where(
+        :not([type]),
+        [type='text'],
+        [type='search'],
+        [type='email'],
+        [type='number'],
+        [type='date'],
+        [type='password'],
+        [type='tel']
+      )
+    ) {
+    box-sizing: border-box;
+    max-width: 100%;
+    border-radius: 9px;
+  }
+
+  .workspace-shell :is(select, textarea, input):focus-visible,
+  .workspace-shell summary:focus-visible {
+    outline: 2px solid var(--surface-focus);
+    outline-offset: 2px;
+  }
+
+  .workspace-shell summary {
+    cursor: pointer;
+  }
+  .workspace-shell details.panel > summary {
+    color: var(--surface-ink);
+    line-height: 1.5;
+  }
+  .workspace-shell details.panel[open] > summary {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--surface-line);
+  }
+
+  .workspace-shell
+    :is(
+      .billing-table,
+      .staff-table,
+      .time-table,
+      .finance-table,
+      .project-table,
+      .absence-overview-table
+    )
+    thead
+    th {
+    background-color: var(--surface-soft);
+    color: #554061;
+    font-size: 0.8125rem;
+    font-weight: 650;
+    line-height: 1.45;
+  }
+
+  .workspace-shell
+    :is(
+      .billing-table,
+      .staff-table,
+      .time-table,
+      .finance-table,
+      .project-table,
+      .absence-overview-table
+    )
+    tbody
+    td {
+    border-bottom-color: #eee9f1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .workspace-shell .billing-offer-editor {
+    margin-block: 1.25rem;
+    background: #fbf9fd;
+    border-color: var(--surface-line);
+  }
+
+  .workspace-shell .billing-offer-row label {
+    font-size: 0.875rem;
+  }
+  .workspace-shell .billing-offer-row :is(input, select) {
+    min-height: 42px;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid #cfc3da;
+    background-color: white;
+    color: var(--surface-ink);
+    font: inherit;
+  }
+  .workspace-shell .notification-list > .notification-unread {
+    border-inline-start: 3px solid #7952a3;
+  }
+}
+
+@media screen and (hover: hover) {
+  .workspace-shell .billing-table tbody tr:hover > td {
+    background-color: #faf7fd;
+  }
+  .workspace-shell .notification-entry:hover,
+  .workspace-shell .billing-dialog-head .button:hover {
+    background-color: #f2ebf8;
+  }
+  .workspace-shell details.panel > summary:hover {
+    color: #633394;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .workspace-shell dialog[open] {
+    border-radius: 15px;
+  }
+  .workspace-shell .billing-dialog {
+    padding: 18px;
+  }
+  .workspace-shell .billing-dialog-head {
+    gap: 0.75rem;
+  }
+  .workspace-shell .billing-dialog .billing-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.workspace-shell .app-lock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0.16rem 0.42rem;
+  border: 1px solid #e6dbef;
+  border-radius: 999px;
+  background: #f5eff9;
+  color: #62447a;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.workspace-shell .app-lock-label .icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  color: inherit;
+}
+.workspace-shell .shell-sidebar .nav-item:has(.app-lock-label) {
+  gap: 0.45rem;
+}
+.workspace-shell .shell-sidebar .nav-item .app-lock-label .icon {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.workspace-shell .app-card-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+.workspace-shell .app-card-heading h2 {
+  margin: 0;
+}
+
+@media screen {
+  .workspace-shell main h1 {
+    line-height: 1.18;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+
+  .workspace-shell .shell-language {
+    display: grid;
+    gap: 3px;
+    flex: 0 1 auto;
+    font-size: .75rem;
+    color: #665971;
+  }
+
+  .workspace-shell .shell-language select {
+    min-height: 36px;
+    padding-inline: .65rem;
+    background: white;
+    color: #32253d;
+    border: 1px solid var(--surface-line);
+    font: inherit;
+    font-size: .875rem;
+  }
+
+  .workspace-shell :is(.table-scroll, .billing-table-wrap, .finance-table-scroll) {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    scrollbar-color: #bcaec9 transparent;
+  }
+
+  .workspace-shell main table thead th {
+    padding-block: .72rem;
+    background-color: #f5f2f8;
+    color: #503c60;
+    font-size: .8125rem;
+    line-height: 1.4;
+  }
+
+  .workspace-shell main table tbody td {
+    border-bottom-color: #e9e4ed;
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
+
+  .workspace-shell main table tbody tr:focus-within {
+    outline: 2px solid #9272ac;
+    outline-offset: -2px;
+  }
+
+  @media (hover: hover) {
+    .workspace-shell main table tbody tr:hover {
+      box-shadow: inset 3px 0 #a184b8;
+    }
+  }
+}

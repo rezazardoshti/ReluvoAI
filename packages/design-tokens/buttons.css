@@ -1,0 +1,47 @@
+:is(.button, button.primary, button.secondary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--brand, #542d86);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+:is(.button, button.primary, button.secondary):hover:not(:disabled) {
+  background: #45216f;
+  box-shadow: 0 3px 8px #542d8626;
+}
+:is(.button, button.primary, button.secondary):focus-visible {
+  outline: 3px solid #b899da;
+  outline-offset: 3px;
+}
+:is(.button, button.primary, button.secondary):disabled {
+  background: #eeecf2;
+  color: #757080;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+:is(.button, button.primary, button.secondary)[aria-pressed='false']:not(:disabled) {
+  background: #f4eefb;
+  border-color: #dcd0e7;
+  color: #542d86;
+}
+:is(.button, button.primary, button.secondary)[aria-pressed='false']:hover:not(:disabled) {
+  background: #e9def5;
+}

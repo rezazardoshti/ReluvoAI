@@ -4,7 +4,7 @@ Modulare SaaS für Personal, Zeiterfassung und betriebliche Zusammenarbeit.
 
 ## Stand
 
-Meilenstein 1: pnpm-Workspace, zwei React-Webgrundgerüste, ein NestJS-Grundgerüst mit Healthcheck und API-Dokumentation sowie ein Expo-Mobile-Grundgerüst. Datenbank, Anmeldung und Fachmodule sind noch nicht implementiert. Der lokale Goldpreis-Prototyp ist nicht Bestandteil dieses Produkts.
+Der pnpm-Workspace, beide React-Webanwendungen, NestJS mit Healthcheck/OpenAPI und die Expo-Mobile-Basis sind eingerichtet. Die SaaS-Plattform enthält eine lokal geprüfte Superadmin-Anmeldung und Verwaltung mit PostgreSQL, Einladungen und Aktivitätsprotokoll. Firmen-Web und Mobile bleiben Grundgerüste; Firmenregistrierung und Fachmodule folgen separat. Der lokale Goldpreis-Prototyp ist nicht Bestandteil dieses Produkts.
 
 ## Zielarchitektur
 
@@ -47,3 +47,11 @@ Meilenstein 1: pnpm-Workspace, zwei React-Webgrundgerüste, ein NestJS-Grundger�
 ## Zusammenarbeit
 
 Jeder Umsetzungsschritt wird vorab erklärt und benötigt die Zustimmung des Product Owners. Die Freigabe dieses Dokumentationsschritts genehmigt keine vollständigen Fachmodule oder Bereitstellung.
+
+## SaaS-Plattform
+
+Anmeldung und Superadminverwaltung: [Einrichtung und Sicherheitsregeln](docs/superadmin.md).
+
+Firmenregistrierung, lokale Bestätigung und Firmenanmeldung sind angebunden. Öffentliche Startseite unter /, geschützter Firmenbereich unter /app. [Freigegebene Felder und Tabellen](docs/company-registration-review.md).
+
+Firmenzugang: [Öffentliche Seiten, Registrierung, Anmeldung und Plattformanbindung](docs/company-onboarding.md). [Getrennt entwickelbare Fach-Apps](docs/modular-apps.md).

@@ -1,0 +1,749 @@
+.absence-module {
+  color: #30203e;
+  min-width: 0;
+}
+.absence-stack {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.absence-module .panel {
+  background: #fff;
+  border: 1px solid #e8e0f0;
+  border-radius: 16px;
+}
+.absence-module p,
+.absence-module h2 {
+  margin: 0;
+}
+.absence-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.absence-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.absence-module label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.absence-module input,
+.absence-module select,
+.absence-module textarea {
+  font: inherit;
+  color: inherit;
+  min-height: 42px;
+  border: 1px solid #d9cce5;
+  border-radius: 9px;
+  padding: 10px;
+  max-width: 100%;
+  background: #fff;
+}
+.absence-module textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.absence-module .absence-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 400;
+}
+.absence-check input {
+  min-height: 20px;
+  accent-color: #542d86;
+  width: 18px;
+}
+.absence-muted,
+.absence-module small {
+  color: #665974;
+}
+.absence-module small {
+  display: block;
+  margin-top: 4px;
+}
+.absence-error {
+  background: #fff0f3;
+  color: #9f2440;
+  padding: 12px;
+  border-radius: 10px;
+}
+.absence-success {
+  background: #edf8f0;
+  color: #256038;
+  padding: 12px;
+  border-radius: 10px;
+}
+.absence-summary,
+.absence-notice {
+  background: #f6f0fc;
+  padding: 14px;
+  border-radius: 12px;
+  line-height: 1.6;
+}
+.absence-day-picker,
+.absence-history {
+  max-height: 260px;
+  overflow: auto;
+  display: grid;
+  gap: 9px;
+}
+.absence-module summary {
+  color: #542d86;
+  font-weight: 700;
+  cursor: pointer;
+}
+.absence-module details[open] > summary {
+  margin-bottom: 16px;
+}
+.absence-setup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 26px;
+}
+.absence-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.absence-fieldset:disabled {
+  opacity: 0.65;
+}
+.absence-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 10px;
+}
+.absence-metrics > div {
+  padding: 14px;
+  background: #faf7fd;
+  border: 1px solid #e6dcf0;
+  border-radius: 12px;
+}
+.absence-metrics strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.2rem;
+}
+.absence-overflow {
+  overflow: auto;
+}
+.absence-module table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.absence-module th,
+.absence-module td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #eee7f3;
+  vertical-align: top;
+}
+.absence-module th {
+  white-space: nowrap;
+  color: #665974;
+}
+.absence-module code {
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+}
+.absence-status {
+  display: inline-block;
+  background: #f3edf9;
+  color: #542d86;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.absence-status.approved,
+.absence-status.acknowledged {
+  background: #edf8f0;
+  color: #256038;
+}
+.absence-status.rejected,
+.absence-status.cancelled {
+  background: #fff0f3;
+  color: #9f2440;
+}
+.absence-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.absence-event {
+  padding: 12px;
+  border-bottom: 1px solid #e8e0f0;
+}
+.absence-module button {
+  width: fit-content;
+}
+.absence-module [role='alert'] {
+  scroll-margin-top: 20px;
+}
+
+.absence-table-note {
+  display: block;
+  max-width: 22rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.absence-dialog {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #e8e0f0;
+  border-radius: 20px;
+  background: #fff;
+  color: #30203e;
+  box-shadow: 0 24px 80px #30203e33;
+}
+.absence-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.absence-dialog::backdrop {
+  background: #21152f80;
+}
+.absence-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid #eee7f3;
+}
+.absence-dialog-header h2 {
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+.absence-dialog-header p {
+  margin-top: 5px;
+}
+.absence-dialog-header .button {
+  flex-shrink: 0;
+}
+.absence-dialog-content {
+  padding: 22px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.absence-dialog-content:empty {
+  display: none;
+}
+@media (max-width: 540px) {
+  .absence-dialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    border-radius: 16px;
+  }
+  .absence-dialog-header,
+  .absence-dialog-content {
+    padding: 18px 16px;
+  }
+}
+
+.absence-decision-note {
+  color: #542d86;
+  font-weight: 600;
+  margin-top: 5px;
+}
+
+.absence-overview-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.absence-overview-header h2 {
+  font-size: 1.15rem;
+}
+.absence-leave-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.absence-leave-metrics > div {
+  padding: 16px;
+  border-radius: 12px;
+  background: #faf7fd;
+  display: grid;
+  gap: 8px;
+}
+.absence-leave-metrics strong {
+  font-size: 1.5rem;
+  color: #30203e;
+}
+.absence-leave-metrics .absence-leave-remaining {
+  background: #f0e8fa;
+}
+.absence-leave-remaining strong,
+.absence-rest-value {
+  color: #542d86;
+  font-weight: 700;
+}
+.absence-overview-table {
+  max-height: 360px;
+  overflow: auto;
+}
+.absence-overview-table th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+}
+.absence-holiday-list {
+  display: grid;
+  gap: 10px;
+  max-height: 280px;
+  overflow: auto;
+}
+.absence-holiday-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee7f3;
+}
+@media (max-width: 540px) {
+  .absence-leave-metrics > div {
+    padding: 12px 8px;
+    font-size: 0.8rem;
+  }
+  .absence-leave-metrics strong {
+    font-size: 1.15rem;
+  }
+}
+
+.absence-admin-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 16px;
+}
+.absence-action-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+.absence-action-copy {
+  display: grid;
+  gap: 8px;
+}
+.absence-action-card h2,
+.absence-table-heading h2 {
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+.absence-action-card .absence-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #75548f;
+}
+.absence-table-heading {
+  display: grid;
+  gap: 5px;
+}
+.absence-kind-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.absence-table-filters {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: #faf8fd;
+  border: 1px solid #eee7f3;
+  border-radius: 12px;
+}
+.absence-table-filters .absence-row > label {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.absence-table-filters .absence-row {
+  align-items: flex-end;
+}
+.absence-table-filters .absence-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .absence-admin-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .absence-table-filters {
+    padding: 12px;
+  }
+  .absence-table-filters .absence-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.absence-employee-filter > summary {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.absence-employee-filter[open] .absence-fields {
+  margin-top: 12px;
+}
+
+.absence-sickness-total {
+  display: grid;
+  gap: 7px;
+  padding: 14px 16px;
+  border: 1px solid #e8e0f0;
+  border-radius: 12px;
+  background: #faf8fd;
+}
+.absence-sickness-total strong {
+  color: #542d86;
+  font-size: 1.3rem;
+}
+
+/* Shared absence workspace for company management and support. */
+.absence-module [hidden] {
+  display: none !important;
+}
+.absence-module .panel-body {
+  padding: clamp(18px, 2vw, 26px);
+}
+.absence-module button,
+.absence-module select {
+  cursor: pointer;
+}
+.absence-module button:disabled {
+  cursor: not-allowed;
+}
+.absence-module :is(button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #b696d6;
+  outline-offset: 3px;
+}
+.absence-view-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #e7def0;
+  border-radius: 18px;
+  background: #f4f0f8;
+}
+.absence-view-nav button {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 15px 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #62546f;
+  font: inherit;
+  text-align: left;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.absence-view-nav button strong {
+  font-size: 0.96rem;
+}
+.absence-view-nav button span {
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.absence-view-nav button:hover {
+  background: #ebe3f4;
+}
+.absence-view-nav button[aria-pressed='true'] {
+  background: #fff;
+  border-color: #e3d6ef;
+  color: #542d86;
+  box-shadow: 0 3px 10px #37204f0a;
+}
+.absence-admin-actions {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+}
+.absence-action-card {
+  gap: 12px;
+}
+.absence-action-card h2 {
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: #6c5a7b;
+}
+.absence-new-action {
+  grid-column: 1;
+  grid-row: 1;
+}
+.absence-calendar-action {
+  grid-column: 2;
+  grid-row: 1;
+  padding-left: 24px;
+  border-left: 1px solid #ebe2f2;
+}
+.absence-between {
+  justify-content: space-between;
+  align-items: center;
+}
+.absence-table-heading h2,
+.absence-overview-header h2 {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+.absence-table-heading p,
+.absence-overview-header p {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.absence-kind-filters {
+  gap: 7px;
+}
+.absence-kind-filters .button {
+  font-size: 0.83rem;
+}
+.absence-table-filters {
+  gap: 12px;
+}
+.absence-table-filters .absence-row > label:has(input[type='search']) {
+  flex: 2 1 220px;
+}
+.absence-table-filters input {
+  width: 100%;
+}
+.absence-overflow,
+.absence-overview-table {
+  border: 1px solid #e8e0ef;
+  border-radius: 13px;
+}
+.absence-module table th {
+  background: #f7f4fa;
+  font-size: 0.77rem;
+  font-weight: 700;
+  padding: 13px 14px;
+}
+.absence-module table td {
+  padding: 14px;
+  font-size: 0.85rem;
+  vertical-align: middle;
+}
+.absence-module table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.absence-module table tbody tr:hover {
+  background: #fcfaff;
+}
+.absence-module table td:first-child > strong {
+  color: #422b58;
+}
+.absence-module table td small {
+  font-size: 0.73rem;
+  margin-top: 5px;
+}
+.absence-module table .button {
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.absence-module table td:has(.absence-table-note) {
+  min-width: 150px;
+}
+.absence-table-note {
+  max-width: 250px;
+  font-size: 0.8rem;
+  color: #71617f;
+  line-height: 1.5;
+}
+.absence-decision-note {
+  color: #542d86;
+  font-weight: 600;
+}
+.absence-status {
+  padding: 7px 10px;
+  font-size: 0.78rem;
+  border: 1px solid #e3d6ef;
+  white-space: nowrap;
+}
+.absence-status.pending,
+.absence-status.cancellation_requested {
+  color: #79501c;
+  background: #fff7e9;
+  border-color: #eeddbf;
+}
+.absence-status.approved,
+.absence-status.acknowledged {
+  border-color: #cce6d7;
+}
+.absence-status.reported {
+  color: #345b83;
+  background: #edf4fc;
+  border-color: #d2e2f3;
+}
+.absence-status.rejected,
+.absence-status.cancelled {
+  border-color: #efd1da;
+}
+.absence-kind-label {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.absence-kind-leave {
+  color: #694496;
+}
+.absence-kind-sick {
+  color: #386886;
+}
+.absence-kind-other {
+  color: #71617f;
+}
+.absence-rest-value {
+  font-variant-numeric: tabular-nums;
+  background: #faf7fd;
+}
+.absence-module .absence-overview-table th {
+  z-index: 1;
+  background: #f7f4fa;
+}
+.absence-overview-table td:nth-child(n + 2):nth-child(-n + 5) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.absence-overview-table td:last-child {
+  min-width: 220px;
+  max-width: 350px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.absence-leave-metrics > div {
+  padding: 18px;
+  border: 1px solid #e8deef;
+}
+.absence-leave-metrics span {
+  font-size: 0.82rem;
+  color: #74657f;
+}
+.absence-leave-metrics strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.absence-detail-summary {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+  padding: 17px;
+  border: 1px solid #e7ddef;
+  border-radius: 13px;
+  background: #faf7fd;
+}
+.absence-detail-summary > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 7px;
+}
+.absence-detail-summary > div:last-child {
+  grid-column: 1 / -1;
+}
+.absence-detail-summary > div > span,
+.absence-message-block small {
+  font-size: 0.76rem;
+  color: #74657f;
+}
+.absence-detail-summary strong {
+  font-size: 0.88rem;
+}
+.absence-message-block {
+  padding: 15px 17px;
+  border: 1px solid #e9e1f0;
+  border-radius: 12px;
+}
+.absence-message-block p {
+  margin-top: 7px;
+  font-size: 0.88rem;
+}
+.absence-dialog::backdrop {
+  backdrop-filter: blur(3px);
+}
+.absence-dialog-header {
+  background: #fcfaff;
+}
+.absence-dialog-header p {
+  font-size: 0.87rem;
+}
+.absence-support-filters {
+  background: #faf8fc !important;
+}
+@media (max-width: 850px) {
+  .absence-admin-actions {
+    grid-template-columns: 1fr;
+  }
+  .absence-calendar-action {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 15px 0 0;
+    border-left: 0;
+    border-top: 1px solid #ebe2f2;
+    flex-direction: row;
+    align-items: center;
+  }
+}
+@media (max-width: 540px) {
+  .absence-view-nav button {
+    padding: 12px;
+    min-height: 60px;
+  }
+  .absence-view-nav button span {
+    display: none;
+  }
+  .absence-view-nav button strong {
+    font-size: 0.84rem;
+  }
+  .absence-detail-summary {
+    grid-template-columns: 1fr;
+  }
+  .absence-leave-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Keep native form controls inside their flex item, including padding. */
+.absence-table-filters .absence-row > label {
+  min-width: 0;
+  flex-basis: 150px;
+}
+.absence-table-filters .absence-row > label > :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.absence-table-filters .absence-fields > label {
+  min-width: 0;
+}
+.absence-table-filters .absence-fields :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}

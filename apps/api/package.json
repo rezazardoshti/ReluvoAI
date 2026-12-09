@@ -8,20 +8,42 @@
     "build": "tsc --project tsconfig.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "test": "pnpm build && node --test --test-concurrency=1"
+    "test": "pnpm build && node scripts/check-api.mjs",
+    "setup:local": "node scripts/local-config.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "admin:bootstrap": "pnpm build && node scripts/bootstrap.mjs",
+    "test:platform": "pnpm build && node scripts/test-platform.mjs",
+    "db:up:windows": "node scripts/postgres-windows.mjs",
+    "db:stop:windows": "node scripts/postgres-windows.mjs stop",
+    "test:local": "pnpm build && node scripts/verify-local.mjs",
+    "test:notifications": "pnpm build && node scripts/test-notifications.mjs",
+    "test:finance": "pnpm build && node scripts/test-finance.mjs && node scripts/test-finance-workflows.mjs && node scripts/test-finance-operations.mjs",
+    "setup:finance": "node scripts/setup-finance-tools.mjs",
+    "test:finance-extraction": "pnpm build && node scripts/test-finance-extraction.mjs",
+    "test:subscriptions": "pnpm build && node scripts/test-subscriptions.mjs"
   },
   "dependencies": {
     "@nestjs/common": "12.3.2",
+    "@nestjs/config": "12.0.1",
     "@nestjs/core": "12.3.2",
     "@nestjs/platform-express": "12.3.2",
-    "@nestjs/config": "12.0.1",
     "@nestjs/swagger": "12.1.0",
+    "@pdf-lib/fontkit": "1.1.1",
+    "fast-xml-parser": "5.12.1",
+    "nodemailer": "10.5.0",
+    "pdf-lib": "1.17.1",
+    "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "sharp": "0.35.5",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@reluvoai/config": "workspace:*",
+    "@types/express": "5.0.6",
     "@types/node": "26.6.6",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
     "tsc-watch": "7.2.1",
     "typescript": "5.9.3"
   }

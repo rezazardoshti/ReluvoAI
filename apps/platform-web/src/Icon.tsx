@@ -22,6 +22,19 @@ export function Icon({ name }: { name: string }) {
         <path d="M12 7v5l3 2" />
       </>
     ),
+    projects: (
+      <>
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+        <path d="M8 13h8m-8 3h5" />
+      </>
+    ),
+    documents: (
+      <>
+        <path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" />
+      </>
+    ),
+    chat: <path d="M20 12a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 14-4ZM9 11h6m-6 3h4" />,
+    invoices: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6m-6 4h6m-6 4h3" />,
     companies: (
       <>
         <rect x="4" y="3" width="16" height="18" rx="2" />
@@ -48,6 +61,29 @@ export function Icon({ name }: { name: string }) {
       <>
         <path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z" />
         <path d="m8 12 3 3 5-6" />
+      </>
+    ),
+    calendar: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2" />
+      </>
+    ),
+    absence: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M7 3v4m10-4v4M3 11h18m5 5 2 2 5-5" />
+      </>
+    ),
+    mail: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m3 7 9 6 9-6" />
+      </>
+    ),
+    logout: (
+      <>
+        <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m4-12 4 4-4 4m-6-4h10" />
       </>
     ),
     arrow: <path d="M4 12h16m-6-6 6 6-6 6" />,

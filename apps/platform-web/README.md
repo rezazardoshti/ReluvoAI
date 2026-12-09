@@ -1,15 +1,7 @@
-# Plattform-Web
+# ReluvoAI Plattform-Web
 
-Eigenständige React-/Vite-Anwendung für den Superadmin.
+React-/TypeScript-Oberfläche für Superadmins mit Anmeldung, verpflichtendem Startpasswortwechsel, Dashboard, Superadminverwaltung, Einladungen, Aktivitätsprotokoll und eigener Passwortänderung. Logo sowie Violett/Weiß folgen dem vorhandenen Branding.
 
-Vom Repository-Hauptordner:
+Lokal: pnpm dev:platform, http://127.0.0.1:5173. Backend und PostgreSQL müssen gestartet sein. Der Vite-Proxy verbindet /v1/platform mit http://127.0.0.1:3000; PLATFORM_API_TARGET kann ausschließlich für den lokalen Start abweichend gesetzt werden.
 
-```powershell
-pnpm dev:platform
-```
-
-Lokale Adresse: http://127.0.0.1:5173
-
-Navigation und Grundansichten sind vorhanden. Keine Anmeldung, Backend-Verbindung, Speicherung oder Fachaktionen. Die Vorschau prüft keine Rechte und darf nicht als geschützte Verwaltungsanwendung veröffentlicht werden.
-
-`pnpm --filter @reluvoai/platform-web build` prüft Typen und erzeugt einen lokalen Build. `preview` zeigt diesen auf Port 6173. Das Original-Logo wird direkt aus assets/branding importiert und vom Build gebündelt.
+[Einrichtung und Grenzen](../../docs/superadmin.md). Firmenregistrierung und Modulfreischaltungen sind noch nicht umgesetzt.

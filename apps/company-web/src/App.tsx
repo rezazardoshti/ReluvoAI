@@ -1,3 +1,5 @@
+import { useInterfaceText } from './InterfaceLanguage';
+import { InterfaceLabel } from './InterfaceLanguage';
 import { useState } from 'react';
 import logo from '../../../assets/branding/ReluvoAI.jpeg';
 import { Icon } from './Icon';
@@ -41,6 +43,8 @@ const emptyViews: Record<
 };
 
 export function App() {
+  const { localize } = useInterfaceText();
+
   const [section, setSection] = useState<Section>('overview');
   const current = sections.find((item) => item.id === section)!;
   const empty = section === 'overview' ? null : emptyViews[section];
@@ -83,7 +87,10 @@ export function App() {
               Firmenbereich<span aria-hidden="true">/</span>
               <strong>{current.label}</strong>
             </div>
-            <span className="preview">Lokale Vorschau · ohne Anmeldung</span>
+            <div className="registration-entry">
+              <span className="preview">Lokale Vorschau · ohne Anmeldung</span>
+              <a href="/registrieren">Firmenregistrierung ansehen →</a>
+            </div>
           </header>
           <main id="main" tabIndex={-1}>
             <div className="page-heading">
@@ -166,7 +173,7 @@ export function App() {
                           <Icon name="people" />
                         </div>
                         <div className="module-text">
-                          <h3>Personal</h3>
+                          <h3><InterfaceLabel label={localize("Personal")} /></h3>
                           <p>Menschen und Beschäftigung</p>
                         </div>
                         <span className="badge">Pflichtmodul</span>
@@ -176,7 +183,7 @@ export function App() {
                           <Icon name="time" />
                         </div>
                         <div className="module-text">
-                          <h3>Zeiterfassung</h3>
+                          <h3><InterfaceLabel label={localize("Zeiterfassung")} /></h3>
                           <p>Arbeitszeiten und Freigaben</p>
                         </div>
                         <span className="badge">Pflichtmodul</span>

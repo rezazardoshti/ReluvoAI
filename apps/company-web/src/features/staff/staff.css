@@ -1,0 +1,789 @@
+.staff {
+  display: grid;
+  gap: 20px;
+}
+.staff-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.staff-back,
+.staff-profile-link {
+  color: var(--brand);
+  font-weight: 650;
+}
+.staff-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.staff-profile-header p {
+  margin: 0;
+}
+.staff-avatar {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #f1e8fb;
+  color: var(--brand);
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+.staff-photo {
+  object-fit: cover;
+}
+.staff-photo-controls {
+  margin: 20px 0;
+}
+.staff h2,
+.staff h3 {
+  margin: 0 0 12px;
+}
+.staff p {
+  line-height: 1.6;
+}
+.staff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.staff label {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+}
+.staff input,
+.staff select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d9d1e2;
+  border-radius: 9px;
+  background: #fff;
+  color: #282035;
+  font: inherit;
+}
+.staff button {
+  min-height: 44px;
+}
+.staff fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.staff legend {
+  font-weight: 700;
+}
+.staff-search {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.staff-search label:first-child {
+  flex: 1;
+  min-width: 180px;
+}
+.staff-table {
+  overflow-x: auto;
+}
+.staff table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.staff th,
+.staff td {
+  padding: 15px 18px;
+  border-bottom: 1px solid #eee8f3;
+}
+.staff th {
+  background: #f6f2fa;
+}
+.staff-section {
+  margin-top: 8px;
+}
+.staff-section .staff-section {
+  border-top: 1px solid #e6dfeb;
+  margin-top: 28px;
+  padding-top: 24px;
+}
+.staff-profile-status {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.staff-profile-status button {
+  justify-self: start;
+}
+.staff .staff-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+  margin: 16px 0;
+}
+.staff-check input {
+  width: 20px;
+  min-height: 20px;
+}
+.staff-password {
+  display: flex;
+  gap: 8px;
+  max-width: 500px;
+}
+.staff-password button {
+  border: 1px solid #d9d1e2;
+  border-radius: 8px;
+  background: #f6f2fa;
+  padding: 10px;
+}
+.staff-secret {
+  padding: 24px;
+  background: #f4eefb;
+  border: 1px solid #c8b5df;
+  border-radius: 14px;
+  margin-top: 20px;
+}
+.staff-secret dl {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+}
+.staff-secret dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.staff-secret-value {
+  font-family: monospace;
+  font-size: 19px;
+  user-select: all;
+}
+.staff-contracts,
+.staff-events {
+  list-style: none;
+  padding: 0;
+}
+.staff-contracts li,
+.staff-events li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  border-bottom: 1px solid #e6dfeb;
+}
+.staff-events time {
+  font-size: 13px;
+  color: #6f627e;
+}
+.staff-success {
+  border: 1px solid #b7d6c2;
+  background: #edf8f1;
+  border-radius: 10px;
+  padding: 16px;
+}
+.staff input:focus-visible,
+.staff select:focus-visible,
+.staff button:focus-visible {
+  outline: 3px solid #9a73c3;
+  outline-offset: 2px;
+}
+@media (max-width: 650px) {
+  .staff-grid {
+    grid-template-columns: 1fr;
+  }
+  .staff-table th,
+  .staff-table td {
+    padding: 12px;
+  }
+  .staff-secret dl {
+    grid-template-columns: 1fr;
+  }
+  .staff-toolbar > button {
+    width: 100%;
+  }
+}
+
+.staff .staff-clearance {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.staff-clearance legend {
+  margin-bottom: 7px;
+  padding: 0;
+  font-weight: 600;
+}
+.staff .staff-clearance label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 140px;
+  gap: 8px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #d9d1e2;
+  border-radius: 9px;
+  background: #fff;
+  color: #282035;
+  font-weight: 400;
+  cursor: pointer;
+}
+.staff .staff-clearance label:has(input:checked) {
+  border-color: var(--brand);
+  background: #f6f2fa;
+  color: var(--brand);
+}
+.staff .staff-clearance label:hover {
+  border-color: var(--brand);
+}
+.staff .staff-clearance input[type='radio'] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand);
+}
+.staff-contract-editor {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #e6dfeb;
+  border-radius: 12px;
+  background: #fcfaff;
+}
+.staff-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.staff-contracts li > span {
+  flex: 1 1 240px;
+}
+
+.staff-profile-fields {
+  display: grid;
+  gap: 24px;
+  margin: 24px 0;
+}
+.staff .staff-profile-group {
+  margin: 0;
+  padding: 0;
+}
+.staff-profile-group + .staff-profile-group {
+  border-top: 1px solid #eee8f3;
+  padding-top: 20px;
+}
+.staff-profile-group legend {
+  padding: 0;
+  color: #6f627e;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.staff-profile-group .staff-grid {
+  margin: 12px 0 0;
+  align-items: start;
+  column-gap: 24px;
+  row-gap: 18px;
+}
+.staff-profile-group label {
+  align-content: start;
+  min-width: 0;
+}
+.staff-profile-group input,
+.staff-profile-group select {
+  box-sizing: border-box;
+  height: 44px;
+  min-width: 0;
+}
+
+/* Shared personnel interface for company admins and platform support. */
+.staff {
+  gap: 18px;
+  color: #30203e;
+}
+.staff .panel {
+  border-color: #e8e0ef;
+  border-radius: 16px;
+}
+.staff .staff-list-header {
+  gap: 18px;
+}
+.staff .staff-list-header h2 {
+  margin: 0 0 7px;
+  font-size: 20px;
+}
+.staff-company-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #756680;
+  font-size: 12px;
+}
+.staff-company-code strong {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #f5f0fa;
+  font-size: 12px;
+  color: #542d86;
+  user-select: all;
+  letter-spacing: 0.04em;
+}
+.staff .staff-search {
+  margin: 0;
+  padding: 18px 22px;
+  gap: 12px;
+}
+.staff-search label {
+  font-size: 12px;
+  color: #6e5e7c;
+}
+.staff-search label:first-child {
+  flex: 1 1 280px;
+}
+.staff-search label:nth-child(2) {
+  flex: 0 1 180px;
+}
+.staff .staff-button-secondary {
+  color: #542d86;
+  background: #f4eefb;
+  border-color: #e2d5ee;
+}
+.staff .staff-button-secondary:hover:not(:disabled) {
+  color: #45216f;
+  background: #eae0f6;
+  border-color: #ceb6e3;
+}
+.staff .staff-button-secondary:disabled {
+  color: #757080;
+  background: #eeecf2;
+  border-color: #eeecf2;
+}
+.staff .staff-back {
+  width: fit-content;
+  text-decoration: none;
+}
+.staff .staff-back-icon {
+  display: inline-flex;
+  transform: rotate(180deg);
+}
+.staff .button .icon {
+  width: 17px;
+  height: 17px;
+}
+.staff .staff-table th {
+  background: #faf8fd;
+  color: #766581;
+  font-size: 12px;
+  font-weight: 650;
+  padding-block: 13px;
+  white-space: nowrap;
+}
+.staff .staff-table td {
+  padding-block: 15px;
+  font-size: 13px;
+  vertical-align: middle;
+}
+.staff-table tbody tr:hover {
+  background: #fdfbff;
+}
+.staff-person-link {
+  display: inline-flex;
+  gap: 11px;
+  align-items: center;
+  color: #30203e;
+  text-decoration: none;
+}
+.staff-person-link:hover strong {
+  color: #542d86;
+}
+.staff-person-link strong {
+  font-weight: 650;
+  font-size: 14px;
+}
+.staff-list-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  background: #f0e8f8;
+  color: #542d86;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.staff-personnel-number {
+  color: #786a83;
+  font-variant-numeric: tabular-nums;
+}
+.staff-contact {
+  display: block;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+  color: #6b5e76;
+}
+.staff-status-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 650;
+  color: #6a5b76;
+  background: #f0edf4;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.staff-status-badge.active {
+  color: #276043;
+  background: #eaf5ee;
+}
+.staff-status-badge.blocked,
+.staff-status-badge.draft {
+  color: #805e26;
+  background: #faf2e4;
+}
+.staff-status-badge.archived {
+  color: #686176;
+  background: #eceaf0;
+}
+.staff-role-label {
+  font-size: 12px;
+  color: #6e607b;
+}
+.staff .staff-row-action {
+  text-align: right;
+}
+.staff .staff-row-action .button {
+  white-space: nowrap;
+  min-height: 38px;
+  padding: 8px 11px;
+  font-size: 12px;
+}
+.staff-action-heading {
+  display: block;
+  text-align: right;
+}
+.staff-table-footer {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  flex-wrap: wrap;
+}
+.staff-table-footer small {
+  color: #766581;
+  font-size: 12px;
+}
+.staff-empty {
+  padding: 36px 20px;
+  text-align: center;
+  color: #756680;
+}
+.staff-empty > .icon {
+  color: #987ab5;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 10px;
+}
+.staff .staff-empty h3 {
+  color: #45334f;
+  margin: 0 0 5px;
+}
+.staff .staff-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+.staff .staff-profile-header {
+  gap: 15px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #eee7f4;
+}
+.staff-profile-header > div {
+  flex: 1 1 220px;
+}
+.staff .staff-profile-header h2 {
+  margin: 0 0 6px;
+  font-size: 23px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.staff .staff-profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  color: #756680;
+  font-size: 12px;
+}
+.staff .staff-avatar {
+  border-radius: 16px;
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  font-size: 22px;
+  border: 1px solid #e9dff2;
+}
+.staff-profile-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.staff .staff-tab-button {
+  min-height: 42px;
+  font-size: 13px;
+  padding: 10px 16px;
+}
+.staff .staff-tab-panel {
+  padding-top: 22px;
+}
+.staff .staff-tab-panel[hidden] {
+  display: none;
+}
+.staff .staff-tab-panel > .staff-section:first-child {
+  margin-top: 0;
+}
+.staff .staff-photo-controls {
+  margin: 0 0 20px;
+  padding: 13px 16px;
+  border: 1px solid #e9e0f2;
+  border-radius: 10px;
+  background: #fcfaff;
+}
+.staff .staff-photo-controls summary,
+.staff .staff-help summary {
+  cursor: pointer;
+  color: #542d86;
+  font-size: 13px;
+  font-weight: 600;
+}
+.staff-photo-controls[open] > summary {
+  margin-bottom: 18px;
+}
+.staff .staff-form-hint {
+  margin: 0;
+  color: #766581;
+  font-size: 12px;
+}
+.staff .staff-profile-fields {
+  margin-top: 16px;
+}
+.staff .staff-profile-group legend {
+  font-size: 13px;
+  color: #6d597d;
+  font-weight: 650;
+}
+.staff .staff-grid label {
+  color: #4c3c58;
+  font-size: 13px;
+}
+.staff .staff-grid input,
+.staff .staff-grid select {
+  font-size: 14px;
+  border-color: #dfd4e9;
+  border-radius: 9px;
+}
+.staff .staff-profile-status small {
+  font-size: 11px;
+  color: #766581;
+  line-height: 1.5;
+}
+.staff .staff-profile-status .button {
+  min-height: 36px;
+  padding: 7px 11px;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.staff .staff-create-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.staff .staff-create-heading h2 {
+  font-size: 21px;
+  margin: 0 0 4px;
+}
+.staff .staff-create-heading p {
+  margin: 0;
+  font-size: 13px;
+}
+.staff .staff-muted {
+  color: #756680;
+  font-size: 12px;
+  font-weight: 400;
+}
+.staff .staff-subheading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+.staff .staff-subheading h3 {
+  margin-bottom: 0;
+}
+.staff .staff-help {
+  margin: 14px 0 18px;
+}
+.staff .staff-help p {
+  font-size: 13px;
+  color: #756680;
+  max-width: 680px;
+}
+.staff .staff-contracts {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+.staff .staff-contracts li {
+  padding: 16px;
+  border: 1px solid #e7ddee;
+  border-radius: 12px;
+  gap: 12px;
+  background: #fdfbff;
+}
+.staff .staff-contracts li > strong {
+  flex: 0 1 110px;
+  color: #542d86;
+  font-size: 14px;
+}
+.staff-contract-summary {
+  font-size: 13px;
+  color: #51415e;
+  line-height: 1.65;
+}
+.staff-contract-summary small {
+  display: block;
+  color: #756680;
+  font-size: 12px;
+}
+.staff .staff-contracts .button {
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.staff .staff-contract-editor {
+  border-color: #e8deef;
+  background: #faf8fd;
+  padding: 20px;
+}
+.staff .staff-contract-editor .staff-help + .button {
+  margin-right: 10px;
+}
+.staff .staff-secret {
+  margin-top: 16px;
+  padding: 20px;
+  border-color: #dac9ea;
+}
+.staff .staff-secret h4 {
+  margin: 0 0 16px;
+}
+.staff .staff-tab-panel p {
+  font-size: 14px;
+}
+.staff .staff-permissions summary {
+  color: #542d86;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.staff .staff-permissions[open] > summary {
+  margin-bottom: 18px;
+}
+.staff .staff-permissions .staff-toolbar + .staff-toolbar {
+  margin-top: 10px;
+  border-top: 1px solid #eee7f4;
+  padding-top: 10px;
+}
+.staff .staff-profile-nav + .staff-tab-panel ~ details {
+  margin-top: 18px;
+}
+@media (max-width: 700px) {
+  .staff .staff-list-header {
+    align-items: flex-start;
+  }
+  .staff .staff-search label {
+    flex: 1 1 180px;
+  }
+  .staff .staff-table th,
+  .staff .staff-table td {
+    padding-inline: 12px;
+  }
+  .staff .staff-profile-header h2 {
+    font-size: 20px;
+  }
+  .staff .staff-profile-header > .staff-status-badge {
+    margin-left: 83px;
+  }
+  .staff .staff-contracts li > strong {
+    flex-basis: 100%;
+  }
+  .staff .staff-profile-nav {
+    gap: 6px;
+  }
+  .staff .staff-tab-button {
+    flex: 1 1 auto;
+    padding: 10px 11px;
+    font-size: 12px;
+  }
+  .staff .staff-contract-editor {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .staff-person-link,
+  .staff-table tbody tr {
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+}
+
+.staff-contract-fields {
+  display: grid;
+  gap: 1.15rem;
+  margin-block: 1rem;
+}
+.staff .staff-contract-editor .staff-contract-group {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: .75rem 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: .8rem 1rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.staff .staff-contract-group > legend {
+  padding-inline: .4rem;
+  font-weight: 650;
+}
+.staff .staff-contract-group > label,
+.staff .staff-contract-reason {
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  min-width: 0;
+}
+.staff .staff-contract-group :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.staff .staff-contract-group .staff-muted { line-height: 1.4; }
