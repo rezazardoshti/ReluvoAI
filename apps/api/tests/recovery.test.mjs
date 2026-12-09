@@ -1,6 +1,6 @@
+import { migrateTestDatabase, testDatabase } from './test-database.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import pg from 'pg';
 
@@ -10,23 +10,23 @@ test(
     skip: !process.env.TEST_DATABASE_URL,
     timeout: 240_000,
   },
-  async () => {
-    const owner = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+  async (t) => {
+    const databaseUrl = await testDatabase(t);
+    const owner = new pg.Client({ connectionString: databaseUrl });
     const suffix = randomUUID().replaceAll('-', '');
-    const schema = 'recovery_' + suffix;
+    const schema = 'public';
     const role = 'recovery_app_' + suffix;
     const secret = randomBytes(24).toString('hex');
     let app;
     await owner.connect();
     try {
-      await owner.query('CREATE SCHEMA ' + schema);
       await owner.query('CREATE ROLE ' + role + " LOGIN PASSWORD '" + secret + "'");
       await owner.query('SET search_path TO ' + schema);
-      const migrations = new URL('../db/', import.meta.url);
-      for (const file of (await readdir(migrations))
-        .filter((name) => /^\d+-.+\.sql$/.test(name))
-        .sort())
-        await owner.query(await readFile(new URL(file, migrations), 'utf8'));
+      await migrateTestDatabase(owner);
+      await owner.query(
+        'GRANT EXECUTE ON FUNCTION billing_access_modules(uuid), billing_admin_access(uuid,boolean) TO ' +
+          role,
+      );
       await owner.query('GRANT USAGE ON SCHEMA ' + schema + ' TO ' + role);
       await owner.query(
         'GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA ' + schema + ' TO ' + role,
@@ -82,7 +82,7 @@ test(
       );
       await owner.query('COMMIT');
 
-      const url = new URL(process.env.TEST_DATABASE_URL);
+      const url = new URL(databaseUrl);
       url.username = role;
       url.password = secret;
       url.searchParams.set('options', '-c search_path=' + schema);

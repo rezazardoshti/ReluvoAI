@@ -1,7 +1,7 @@
+import { migrateTestDatabase, testDatabase } from './test-database.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 
 const enabled = Boolean(process.env.TEST_DATABASE_URL);
@@ -9,17 +9,17 @@ test(
   'PostgreSQL: vollständiger Superadmin-Lebenszyklus und Sicherheitsgrenzen',
   { skip: !enabled, timeout: 600000 },
   async (t) => {
-    const schema = 'test_platform_' + randomUUID().replaceAll('-', '');
-    const owner = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+    const schema = 'public';
+    const databaseUrl = await testDatabase(t);
+    const owner = new pg.Client({ connectionString: databaseUrl });
     await owner.connect();
-    await owner.query('CREATE SCHEMA ' + schema);
-    const url = new URL(process.env.TEST_DATABASE_URL);
+    const url = new URL(databaseUrl);
     url.searchParams.set('options', '-c search_path=' + schema);
     const db = new pg.Client({ connectionString: url.toString() });
     await db.connect();
     let app;
     try {
-      await db.query(await readFile(new URL('../db/0001-platform.sql', import.meta.url), 'utf8'));
+      await migrateTestDatabase(db);
       process.env.NODE_ENV = 'test';
       process.env.DATABASE_URL = url.toString();
       process.env.PLATFORM_URL = 'http://127.0.0.1:5173';
@@ -276,7 +276,7 @@ test(
     } finally {
       await app?.close();
       await db.end();
-      await owner.query('DROP SCHEMA ' + schema + ' CASCADE');
+      await owner.query('DROP SCHEMA public CASCADE');
       await owner.end();
     }
   },

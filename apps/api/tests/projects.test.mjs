@@ -1,36 +1,9 @@
+import { migrateTestDatabase, testDatabase } from './test-database.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 
-const files = [
-  '0001-platform',
-  '0002-companies',
-  '0003-employees',
-  '0004-company-purge',
-  '0005-company-images',
-  '0006-projects',
-  '0007-time-tracking',
-  '0008-documents',
-  '0009-work-schedule',
-  '0010-global-numbering',
-  '0011-password-recovery',
-  '0012-document-visibility',
-  '0013-document-messages',
-  '0014-document-mailboxes',
-  '0015-employment-details',
-  '0016-employee-birth-date',
-  '0017-person-email-identity',
-  '0018-project-access-mode',
-  '0019-time-backfills',
-  '0020-time-approval',
-  '0021-team-schedule',
-  '0022-team-schedule-timezone',
-  '0023-platform-mailbox-deletion',
-  '0024-absences',
-  '0025-absence-workflow-integrity',
-];
 const token = () => randomBytes(32).toString('hex');
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -42,21 +15,24 @@ test(
   },
   async (t) => {
     const suffix = randomUUID().replaceAll('-', ''),
-      schema = 'projects_' + suffix,
+      schema = 'public',
       role = 'projects_role_' + suffix;
-    const owner = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+    const databaseUrl = await testDatabase(t);
+    const owner = new pg.Client({ connectionString: databaseUrl });
     await owner.connect();
-    await owner.query('CREATE SCHEMA ' + schema);
     const secret = token();
     await owner.query('CREATE ROLE ' + role + " LOGIN PASSWORD '" + secret + "'");
-    const url = new URL(process.env.TEST_DATABASE_URL);
+    const url = new URL(databaseUrl);
     url.searchParams.set('options', '-c search_path=' + schema);
     const db = new pg.Client({ connectionString: url.toString() });
     await db.connect();
     let app;
     try {
-      for (const file of files)
-        await db.query(await readFile(new URL('../db/' + file + '.sql', import.meta.url), 'utf8'));
+      await migrateTestDatabase(db);
+      await db.query(
+        'GRANT EXECUTE ON FUNCTION billing_access_modules(uuid), billing_admin_access(uuid,boolean) TO ' +
+          role,
+      );
       await db.query('GRANT USAGE ON SCHEMA ' + schema + ' TO ' + role);
       await db.query(
         'GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA ' + schema + ' TO ' + role,
@@ -1486,7 +1462,7 @@ test(
     } finally {
       await app?.close();
       await db.end();
-      await owner.query('DROP SCHEMA ' + schema + ' CASCADE');
+      await owner.query('DROP SCHEMA public CASCADE');
       await owner.query('DROP ROLE ' + role);
       await owner.end();
     }

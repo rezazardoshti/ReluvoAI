@@ -1,7 +1,7 @@
+import { migrateTestDatabase, testDatabase } from './test-database.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import sharp from 'sharp';
 test(
@@ -9,31 +9,27 @@ test(
   { skip: !process.env.TEST_DATABASE_URL, timeout: 600000 },
   async (t) => {
     const suffix = randomUUID().replaceAll('-', ''),
-      schema = 'company_test_' + suffix,
+      schema = 'public',
       role = 'company_role_' + suffix;
     const secret = randomBytes(24).toString('hex');
-    const owner = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+    const databaseUrl = await testDatabase(t);
+    const owner = new pg.Client({ connectionString: databaseUrl });
     await owner.connect();
-    await owner.query('CREATE SCHEMA ' + schema);
     await owner.query('CREATE ROLE ' + role + " LOGIN PASSWORD '" + secret + "'");
-    const ownerUrl = new URL(process.env.TEST_DATABASE_URL);
+    const ownerUrl = new URL(databaseUrl);
     ownerUrl.searchParams.set('options', '-c search_path=' + schema);
     const db = new pg.Client({ connectionString: ownerUrl.toString() });
     await db.connect();
     let app;
     try {
-      await db.query(await readFile(new URL('../db/0001-platform.sql', import.meta.url), 'utf8'));
-      await db.query(await readFile(new URL('../db/0002-companies.sql', import.meta.url), 'utf8'));
-      await db.query(await readFile(new URL('../db/0003-employees.sql', import.meta.url), 'utf8'));
-      await db.query(
-        await readFile(new URL('../db/0004-company-purge.sql', import.meta.url), 'utf8'),
-      );
-      await db.query(
-        await readFile(new URL('../db/0005-company-images.sql', import.meta.url), 'utf8'),
-      );
+      await migrateTestDatabase(db);
       await db.query('GRANT EXECUTE ON FUNCTION employee_counts(text) TO ' + role);
       await db.query(
         'GRANT EXECUTE ON FUNCTION platform_company_purge(text,uuid,text,text,text) TO ' + role,
+      );
+      await db.query(
+        'GRANT EXECUTE ON FUNCTION billing_access_modules(uuid), billing_admin_access(uuid,boolean) TO ' +
+          role,
       );
       await db.query('GRANT USAGE ON SCHEMA ' + schema + ' TO ' + role);
       await db.query(
@@ -735,7 +731,7 @@ test(
     } finally {
       await app?.close();
       await db.end();
-      await owner.query('DROP SCHEMA ' + schema + ' CASCADE');
+      await owner.query('DROP SCHEMA public CASCADE');
       await owner.query('DROP ROLE ' + role);
       await owner.end();
     }
