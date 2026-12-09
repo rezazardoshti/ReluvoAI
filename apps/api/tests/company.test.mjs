@@ -101,6 +101,9 @@ test(
       }
       const fixture = (email, name) => ({
         companyName: name,
+        industry: 'Bau und Handwerk',
+        teamSize: '2-10',
+        contactEmail: email,
         addressLine1: 'Testweg 1',
         postalCode: '12345',
         city: 'Testort',
@@ -121,6 +124,9 @@ test(
         async () => {
           for (const key of [
             'companyName',
+            'industry',
+            'teamSize',
+            'contactEmail',
             'addressLine1',
             'postalCode',
             'city',

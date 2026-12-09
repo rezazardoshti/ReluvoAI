@@ -104,6 +104,10 @@ test(
           "INSERT INTO company_memberships(id,company_id,user_id,role,status) VALUES($1,$2,$3,'ADMIN','active')",
           [membership, id, admin],
         );
+        await db.query(
+          "UPDATE billing_subscriptions SET state='legacy',version=version+1 WHERE company_id=$1",
+          [id],
+        );
         await db.query('COMMIT');
         return { id, admin, membership, cookie: await companySession(admin) };
       }

@@ -97,12 +97,13 @@ test(
       app = await createApplication({ logger: ['error'] });
       const { RecoveryMail } = await import('../dist/recovery/recovery-mail.js');
       const outbox = [];
-      const mail = app.get(RecoveryMail);
-      mail.ensureConfigured = () => {};
-      mail.send = async (to, subject, body) => {
-        outbox.push({ to, body });
-        return true;
-      };
+      for (const mail of app.get(RecoveryMail, { each: true })) {
+        mail.ensureConfigured = () => {};
+        mail.send = async (to, subject, body) => {
+          outbox.push({ to, body });
+          return true;
+        };
+      }
       await app.listen(0, '127.0.0.1');
       const base = await app.getUrl();
       const call = async (
