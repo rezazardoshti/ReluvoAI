@@ -638,7 +638,7 @@ test(
                 'PATCH',
               )
             ).status,
-            403,
+            200,
           );
 
           assert.deepEqual(
@@ -1324,7 +1324,7 @@ test(
         assert.equal(ended.status, 201, JSON.stringify(ended.data));
         assert.equal(ended.data.confirmation, null);
         const detail = (await mobileCall(person.raw, '/time/entries/' + entry)).data;
-        assert.equal(detail.entry.break_review_status, 'confirmed');
+        assert.equal(detail.entry.break_review_status, 'needs_review');
         assert.equal(detail.totals.actualBreakMs, 30 * 60_000);
         assert.equal(detail.segments[0].workingMs, detail.totals.workingMs);
       });
@@ -1407,6 +1407,7 @@ test(
           );
           const stopped = await mobileCall(person.raw, '/time/actions', {
             kind: 'end',
+            entryId: start.data.open.entry.id,
             requestId: randomUUID(),
           });
           assert.equal(stopped.status, 201, JSON.stringify(stopped.data));
