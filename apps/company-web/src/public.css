@@ -444,6 +444,6 @@
 .workspace-shell :is(button, label) {
   white-space: normal;
 }
-.workspace-shell :is(input[type="email"], input[type="tel"]) {
+.workspace-shell :is(input[type='email'], input[type='tel']) {
   direction: ltr;
 }

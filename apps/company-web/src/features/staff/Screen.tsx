@@ -229,7 +229,7 @@ function ProfileStatusField({
   return (
     <div className="staff-profile-status">
       <label>
-        <InterfaceLabel label={localize("Status")} />
+        <InterfaceLabel label={localize('Status')} />
         <select
           aria-label="Profilstatus"
           value={selected}
@@ -237,9 +237,11 @@ function ProfileStatusField({
           onChange={(event) => setSelected(event.target.value)}
         >
           <option value="active" disabled={!employee?.has_account}>
-            <InterfaceLabel label={localize("Aktiv")} />
+            <InterfaceLabel label={localize('Aktiv')} />
           </option>
-          <option value="blocked"><InterfaceLabel label={localize("Deaktiviert")} /></option>
+          <option value="blocked">
+            <InterfaceLabel label={localize('Deaktiviert')} />
+          </option>
           <option value="archived">Archiviert</option>
         </select>
       </label>
@@ -518,15 +520,18 @@ export default function StaffScreen() {
             <>
               <section className="panel panel-body staff-toolbar staff-list-header">
                 <div>
-                  <h2><InterfaceLabel label={localize("Mitarbeiter")} /></h2>
+                  <h2>
+                    <InterfaceLabel label={localize('Mitarbeiter')} />
+                  </h2>
                   {access.companyCode && (
                     <span className="staff-company-code">
-                      <InterfaceLabel label={localize("Firmencode")} /> <strong>{access.companyCode}</strong>
+                      <InterfaceLabel label={localize('Firmencode')} />{' '}
+                      <strong>{access.companyCode}</strong>
                     </span>
                   )}
                 </div>
                 <a className="button" href={staffUrl('/neu')}>
-                  <Icon name="people" /> <InterfaceLabel label={localize("Mitarbeiter anlegen")} />
+                  <Icon name="people" /> <InterfaceLabel label={localize('Mitarbeiter anlegen')} />
                 </a>
               </section>
               <form
@@ -537,18 +542,18 @@ export default function StaffScreen() {
                 }}
               >
                 <label>
-                  <InterfaceLabel label={localize("Mitarbeiter suchen")} />
+                  <InterfaceLabel label={localize('Mitarbeiter suchen')} />
                   <input
                     type="search"
                     disabled={busy}
                     value={query}
                     maxLength={100}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder={localize("Name, E-Mail oder Personal-ID")}
+                    placeholder={localize('Name, E-Mail oder Personal-ID')}
                   />
                 </label>
                 <label>
-                  <InterfaceLabel label={localize("Status")} />
+                  <InterfaceLabel label={localize('Status')} />
                   <select
                     value={status}
                     disabled={busy}
@@ -558,14 +563,20 @@ export default function StaffScreen() {
                       void work(() => list('', selected));
                     }}
                   >
-                    <option value=""><InterfaceLabel label={localize("Nicht archiviert")} /></option>
-                    <option value="active"><InterfaceLabel label={localize("Aktiv")} /></option>
-                    <option value="inactive"><InterfaceLabel label={localize("Deaktiviert")} /></option>
+                    <option value="">
+                      <InterfaceLabel label={localize('Nicht archiviert')} />
+                    </option>
+                    <option value="active">
+                      <InterfaceLabel label={localize('Aktiv')} />
+                    </option>
+                    <option value="inactive">
+                      <InterfaceLabel label={localize('Deaktiviert')} />
+                    </option>
                     <option value="archived">Archiviert</option>
                   </select>
                 </label>
                 <button className="button staff-button-secondary" disabled={busy}>
-                  <InterfaceLabel label={localize("Filtern")} />
+                  <InterfaceLabel label={localize('Filtern')} />
                 </button>
                 <button
                   type="button"
@@ -577,20 +588,32 @@ export default function StaffScreen() {
                     void work(() => list('', '', ''));
                   }}
                 >
-                  <InterfaceLabel label={localize("Zurücksetzen")} />
+                  <InterfaceLabel label={localize('Zurücksetzen')} />
                 </button>
               </form>
               <section className="panel staff-table">
                 <table>
                   <thead>
                     <tr>
-                      <th><InterfaceLabel label={localize("Mitarbeiter")} /></th>
-                      <th><InterfaceLabel label={localize("Personal-ID")} /></th>
-                      <th><InterfaceLabel label={localize("Kontakt")} /></th>
-                      <th><InterfaceLabel label={localize("Status")} /></th>
-                      <th><InterfaceLabel label={localize("Rolle")} /></th>
                       <th>
-                        <span className="staff-action-heading"><InterfaceLabel label={localize("Profil")} /></span>
+                        <InterfaceLabel label={localize('Mitarbeiter')} />
+                      </th>
+                      <th>
+                        <InterfaceLabel label={localize('Personal-ID')} />
+                      </th>
+                      <th>
+                        <InterfaceLabel label={localize('Kontakt')} />
+                      </th>
+                      <th>
+                        <InterfaceLabel label={localize('Status')} />
+                      </th>
+                      <th>
+                        <InterfaceLabel label={localize('Rolle')} />
+                      </th>
+                      <th>
+                        <span className="staff-action-heading">
+                          <InterfaceLabel label={localize('Profil')} />
+                        </span>
                       </th>
                     </tr>
                   </thead>
@@ -639,7 +662,7 @@ export default function StaffScreen() {
                               String(e.first_name) + ' ' + String(e.last_name) + ' öffnen'
                             }
                           >
-                            <InterfaceLabel label={localize("Öffnen")} /> <Icon name="arrow" />
+                            <InterfaceLabel label={localize('Öffnen')} /> <Icon name="arrow" />
                           </a>
                         </td>
                       </tr>
@@ -687,8 +710,9 @@ export default function StaffScreen() {
                       {String(detail.employee.first_name)} {String(detail.employee.last_name)}
                     </h2>
                     <p className="staff-profile-meta">
-                      <InterfaceLabel label={localize("Personal-ID")} /> {detail.employee.personnel_number}{' '}
-                      <span aria-hidden="true">·</span> {roleLabel(detail.employee)}
+                      <InterfaceLabel label={localize('Personal-ID')} />{' '}
+                      {detail.employee.personnel_number} <span aria-hidden="true">·</span>{' '}
+                      {roleLabel(detail.employee)}
                     </p>
                   </div>
                   <span className={'staff-status-badge ' + detail.employee.status}>
@@ -701,7 +725,9 @@ export default function StaffScreen() {
                     <Icon name="people" />
                   </span>
                   <div>
-                    <h2><InterfaceLabel label={localize("Mitarbeiter anlegen")} /></h2>
+                    <h2>
+                      <InterfaceLabel label={localize('Mitarbeiter anlegen')} />
+                    </h2>
                     <p className="staff-muted">Persönliche Angaben und Kontakt</p>
                   </div>
                 </div>
@@ -773,12 +799,21 @@ export default function StaffScreen() {
                     {creating && !management && (
                       <div className="staff-role-field">
                         <label htmlFor="staff-create-role">{localize('Rolle')}</label>
-                        <select id="staff-create-role" name="role" defaultValue="employee" aria-describedby="staff-create-role-help">
+                        <select
+                          id="staff-create-role"
+                          name="role"
+                          defaultValue="employee"
+                          aria-describedby="staff-create-role-help"
+                        >
                           <option value="employee">{localize('Mitarbeiter')}</option>
-                          <option value="self-admin">{localize('Firmenadmin (eigenes Konto)')}</option>
+                          <option value="self-admin">
+                            {localize('Firmenadmin (eigenes Konto)')}
+                          </option>
                         </select>
                         <small id="staff-create-role-help">
-                          {localize('Firmenadmin verbindet dieses Profil mit Ihrem bestehenden Admin-Konto.')}
+                          {localize(
+                            'Firmenadmin verbindet dieses Profil mit Ihrem bestehenden Admin-Konto.',
+                          )}
                         </small>
                       </div>
                     )}
@@ -860,7 +895,7 @@ export default function StaffScreen() {
                                   />
                                 </label>
                                 <label>
-                                  <InterfaceLabel label={localize("Geburtsdatum")} />
+                                  <InterfaceLabel label={localize('Geburtsdatum')} />
                                   <input
                                     name="date_of_birth"
                                     type="date"
@@ -942,7 +977,7 @@ export default function StaffScreen() {
                             disabled={busy}
                             onClick={() => setIssue(false)}
                           >
-                            <InterfaceLabel label={localize("Abbrechen")} />
+                            <InterfaceLabel label={localize('Abbrechen')} />
                           </button>
                         </form>
                       )}
@@ -950,9 +985,13 @@ export default function StaffScreen() {
                         <div className="staff-secret" role="status">
                           <h4>Zugang jetzt persönlich übergeben</h4>
                           <dl>
-                            <dt><InterfaceLabel label={localize("Firmencode")} /></dt>
+                            <dt>
+                              <InterfaceLabel label={localize('Firmencode')} />
+                            </dt>
                             <dd>{issued.companyCode}</dd>
-                            <dt><InterfaceLabel label={localize("Personal-ID")} /></dt>
+                            <dt>
+                              <InterfaceLabel label={localize('Personal-ID')} />
+                            </dt>
                             <dd>{issued.personnelNumber}</dd>
                           </dl>
                           <p>
@@ -991,8 +1030,8 @@ export default function StaffScreen() {
                                 {c.annual_leave_days !== undefined &&
                                   c.annual_leave_days !== null && (
                                     <small>
-                                      {c.annual_leave_days.toLocaleString(interfaceLocale)} Urlaubstage /
-                                      Jahr
+                                      {c.annual_leave_days.toLocaleString(interfaceLocale)}{' '}
+                                      Urlaubstage / Jahr
                                     </small>
                                   )}
                                 {(c.job_title || c.department) && (
@@ -1010,7 +1049,7 @@ export default function StaffScreen() {
                                   setContractFormOpen(true);
                                 }}
                               >
-                                <InterfaceLabel label={localize("Bearbeiten")} />
+                                <InterfaceLabel label={localize('Bearbeiten')} />
                               </button>
                               <button
                                 className="button staff-button-secondary"
@@ -1090,7 +1129,7 @@ export default function StaffScreen() {
                                 className="button staff-button-secondary"
                                 onClick={() => setEndingContract(null)}
                               >
-                                <InterfaceLabel label={localize("Abbrechen")} />
+                                <InterfaceLabel label={localize('Abbrechen')} />
                               </button>
                             </div>
                           </fieldset>
@@ -1123,107 +1162,107 @@ export default function StaffScreen() {
                             <div className="staff-contract-fields">
                               <fieldset className="staff-grid staff-contract-group">
                                 <legend>Vertrag und Zeitraum</legend>
-                              <label>
-                                Beschäftigungsart *
-                                <select
-                                  name="employment_type"
-                                  defaultValue={contract?.employment_type ?? ''}
-                                  required
-                                >
-                                  <option value="" disabled>
-                                    Bitte wählen
-                                  </option>
-                                  {Object.entries(types).map(([k, v]) => (
-                                    <option key={k} value={k}>
-                                      {v}
+                                <label>
+                                  Beschäftigungsart *
+                                  <select
+                                    name="employment_type"
+                                    defaultValue={contract?.employment_type ?? ''}
+                                    required
+                                  >
+                                    <option value="" disabled>
+                                      Bitte wählen
                                     </option>
-                                  ))}
-                                </select>
-                              </label>
-                              <label>
-                                Beginn *
-                                <input
-                                  name="valid_from"
-                                  type="date"
-                                  required
-                                  defaultValue={contract?.valid_from ?? ''}
-                                />
-                              </label>
-                              <label>
-                                Ende
-                                <input
-                                  name="valid_until"
-                                  type="date"
-                                  defaultValue={contract?.valid_until ?? ''}
-                                />
-                                <small className="staff-muted">
-                                  Leer lassen bei unbefristeter Beschäftigung.
-                                </small>
-                              </label>
+                                    {Object.entries(types).map(([k, v]) => (
+                                      <option key={k} value={k}>
+                                        {v}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                                <label>
+                                  Beginn *
+                                  <input
+                                    name="valid_from"
+                                    type="date"
+                                    required
+                                    defaultValue={contract?.valid_from ?? ''}
+                                  />
+                                </label>
+                                <label>
+                                  Ende
+                                  <input
+                                    name="valid_until"
+                                    type="date"
+                                    defaultValue={contract?.valid_until ?? ''}
+                                  />
+                                  <small className="staff-muted">
+                                    Leer lassen bei unbefristeter Beschäftigung.
+                                  </small>
+                                </label>
                               </fieldset>
                               <fieldset className="staff-grid staff-contract-group">
                                 <legend>Einsatz</legend>
-                              <label>
-                                Tätigkeit
-                                <input
-                                  name="job_title"
-                                  maxLength={120}
-                                  defaultValue={contract?.job_title ?? ''}
-                                />
-                              </label>
-                              <label>
-                                Abteilung
-                                <input
-                                  name="department"
-                                  maxLength={120}
-                                  defaultValue={contract?.department ?? ''}
-                                />
-                              </label>
+                                <label>
+                                  Tätigkeit
+                                  <input
+                                    name="job_title"
+                                    maxLength={120}
+                                    defaultValue={contract?.job_title ?? ''}
+                                  />
+                                </label>
+                                <label>
+                                  Abteilung
+                                  <input
+                                    name="department"
+                                    maxLength={120}
+                                    defaultValue={contract?.department ?? ''}
+                                  />
+                                </label>
                               </fieldset>
                               <fieldset className="staff-grid staff-contract-group">
                                 <legend>Vereinbarte Arbeitszeit</legend>
-                              <label>
-                                Stundenbasis *
-                                <select
-                                  name="hours_basis"
-                                  defaultValue={contract?.hours_basis ?? 'week'}
-                                >
-                                  <option value="week">Pro Woche</option>
-                                  <option value="month">Pro Monat</option>
-                                </select>
-                              </label>
-                              <label>
-                                Stunden *
-                                <input
-                                  name="hours"
-                                  type="number"
-                                  min="0"
-                                  max="744"
-                                  step="1"
-                                  required
-                                  defaultValue={
-                                    contract ? Math.floor(contract.target_minutes / 60) : ''
-                                  }
-                                />
-                              </label>
-                              <label>
-                                Minuten *
-                                <input
-                                  name="minutes"
-                                  type="number"
-                                  min="0"
-                                  max="59"
-                                  step="1"
-                                  required
-                                  defaultValue={contract ? contract.target_minutes % 60 : 0}
-                                />
-                              </label>
+                                <label>
+                                  Stundenbasis *
+                                  <select
+                                    name="hours_basis"
+                                    defaultValue={contract?.hours_basis ?? 'week'}
+                                  >
+                                    <option value="week">Pro Woche</option>
+                                    <option value="month">Pro Monat</option>
+                                  </select>
+                                </label>
+                                <label>
+                                  Stunden *
+                                  <input
+                                    name="hours"
+                                    type="number"
+                                    min="0"
+                                    max="744"
+                                    step="1"
+                                    required
+                                    defaultValue={
+                                      contract ? Math.floor(contract.target_minutes / 60) : ''
+                                    }
+                                  />
+                                </label>
+                                <label>
+                                  Minuten *
+                                  <input
+                                    name="minutes"
+                                    type="number"
+                                    min="0"
+                                    max="59"
+                                    step="1"
+                                    required
+                                    defaultValue={contract ? contract.target_minutes % 60 : 0}
+                                  />
+                                </label>
                               </fieldset>
                               {!management && (
                                 <fieldset className="staff-grid staff-contract-group">
                                   <legend>Urlaub und Nachweise</legend>
                                   <EmploymentDetails
-                                  key={(contract?.id ?? 'new') + ':' + employmentFormVersion}
+                                    key={(contract?.id ?? 'new') + ':' + employmentFormVersion}
                                     contract={contract}
                                   />
                                 </fieldset>
@@ -1250,7 +1289,7 @@ export default function StaffScreen() {
                                 setContractFormOpen(false);
                               }}
                             >
-                              <InterfaceLabel label={localize("Abbrechen")} />
+                              <InterfaceLabel label={localize('Abbrechen')} />
                             </button>
                           </fieldset>
                         </form>

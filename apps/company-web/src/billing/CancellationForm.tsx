@@ -49,7 +49,11 @@ export function CancellationForm({
     }
   }
   return (
-    <BillingDialog title={trial ? 'Gratisabo widerrufen' : 'Vertrag kündigen'} busy={busy} onClose={onClose}>
+    <BillingDialog
+      title={trial ? 'Gratisabo widerrufen' : 'Vertrag kündigen'}
+      busy={busy}
+      onClose={onClose}
+    >
       <form className="billing-contract-form" onSubmit={submit}>
         <label>
           Kündigungsgrund
@@ -84,7 +88,7 @@ export function CancellationForm({
         )}
         <div className="billing-actions">
           <button type="button" className="button" disabled={busy} onClick={onClose}>
-            <InterfaceLabel label={localize("Zurück")} />
+            <InterfaceLabel label={localize('Zurück')} />
           </button>
           <button className="primary" disabled={!reason || busy}>
             {busy ? 'Wird gesendet …' : trial ? 'Widerruf senden' : 'Kündigung verbindlich senden'}

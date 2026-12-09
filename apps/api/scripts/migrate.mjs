@@ -882,59 +882,150 @@ try {
     );
   } else if (subscriptionsCurrent.version !== subscriptionsVersion)
     throw new Error('Angewendete Abo-Migration wurde verändert.');
-  const fixedSql = await readFile(new URL('../db/0037-fixed-package-prices.sql', import.meta.url), 'utf8');
+  const fixedSql = await readFile(
+    new URL('../db/0037-fixed-package-prices.sql', import.meta.url),
+    'utf8',
+  );
   const fingerprint37 = createHash('sha256').update(fixedSql).digest('hex');
-  const fixedRule = (await client.query("SELECT obj_description(oid,'pg_constraint') fingerprint FROM pg_constraint WHERE conrelid='billing_prices'::regclass AND conname='billing_package_price_rules'")).rows[0];
+  const fixedRule = (
+    await client.query(
+      "SELECT obj_description(oid,'pg_constraint') fingerprint FROM pg_constraint WHERE conrelid='billing_prices'::regclass AND conname='billing_package_price_rules'",
+    )
+  ).rows[0];
   if (!fixedRule) {
     await client.query(fixedSql);
-    await client.query("COMMENT ON CONSTRAINT billing_package_price_rules ON billing_prices IS '" + fingerprint37 + "'");
-  } else if (fixedRule.fingerprint !== fingerprint37) throw Error('Angewendete Festpreismigration wurde verändert.');
-  const referenceSql = await readFile(new URL('../db/0038-package-reference-prices.sql', import.meta.url), 'utf8');
+    await client.query(
+      "COMMENT ON CONSTRAINT billing_package_price_rules ON billing_prices IS '" +
+        fingerprint37 +
+        "'",
+    );
+  } else if (fixedRule.fingerprint !== fingerprint37)
+    throw Error('Angewendete Festpreismigration wurde verändert.');
+  const referenceSql = await readFile(
+    new URL('../db/0038-package-reference-prices.sql', import.meta.url),
+    'utf8',
+  );
   const fingerprint38 = createHash('sha256').update(referenceSql).digest('hex');
-  const referenceRule = (await client.query("SELECT obj_description(oid,'pg_constraint') fingerprint FROM pg_constraint WHERE conrelid='billing_prices'::regclass AND conname='billing_price_reference_limits'")).rows[0];
+  const referenceRule = (
+    await client.query(
+      "SELECT obj_description(oid,'pg_constraint') fingerprint FROM pg_constraint WHERE conrelid='billing_prices'::regclass AND conname='billing_price_reference_limits'",
+    )
+  ).rows[0];
   if (!referenceRule) {
     await client.query(referenceSql);
-    await client.query("COMMENT ON CONSTRAINT billing_price_reference_limits ON billing_prices IS '" + fingerprint38 + "'");
-  } else if (referenceRule.fingerprint !== fingerprint38) throw Error('Angewendete Vergleichspreismigration wurde verändert.');
-  const termsSql = await readFile(new URL('../db/0039-contract-terms.sql', import.meta.url), 'utf8');
+    await client.query(
+      "COMMENT ON CONSTRAINT billing_price_reference_limits ON billing_prices IS '" +
+        fingerprint38 +
+        "'",
+    );
+  } else if (referenceRule.fingerprint !== fingerprint38)
+    throw Error('Angewendete Vergleichspreismigration wurde verändert.');
+  const termsSql = await readFile(
+    new URL('../db/0039-contract-terms.sql', import.meta.url),
+    'utf8',
+  );
   const hash39 = createHash('sha256').update(termsSql).digest('hex');
-  const termsRule = (await client.query("SELECT obj_description(oid,'pg_constraint') fingerprint FROM pg_constraint WHERE conrelid='billing_subscriptions'::regclass AND conname='billing_free_window'")).rows[0];
+  const termsRule = (
+    await client.query(
+      "SELECT obj_description(oid,'pg_constraint') fingerprint FROM pg_constraint WHERE conrelid='billing_subscriptions'::regclass AND conname='billing_free_window'",
+    )
+  ).rows[0];
   if (!termsRule) {
     await client.query(termsSql);
-    await client.query("COMMENT ON CONSTRAINT billing_free_window ON billing_subscriptions IS '" + hash39 + "'");
-  } else if (termsRule.fingerprint !== hash39) throw Error('Angewendete Vertragsmigration wurde verändert.');
-  const offersSql = await readFile(new URL('../db/0040-company-offers.sql', import.meta.url), 'utf8');
+    await client.query(
+      "COMMENT ON CONSTRAINT billing_free_window ON billing_subscriptions IS '" + hash39 + "'",
+    );
+  } else if (termsRule.fingerprint !== hash39)
+    throw Error('Angewendete Vertragsmigration wurde verändert.');
+  const offersSql = await readFile(
+    new URL('../db/0040-company-offers.sql', import.meta.url),
+    'utf8',
+  );
   const hash40 = createHash('sha256').update(offersSql).digest('hex');
-  const offers = (await client.query("SELECT obj_description(oid,'pg_class') fingerprint FROM pg_class WHERE oid=to_regclass('public.billing_offers')")).rows[0];
+  const offers = (
+    await client.query(
+      "SELECT obj_description(oid,'pg_class') fingerprint FROM pg_class WHERE oid=to_regclass('public.billing_offers')",
+    )
+  ).rows[0];
   if (!offers) {
     await client.query(offersSql);
     await client.query("COMMENT ON TABLE billing_offers IS '" + hash40 + "'");
-  } else if (offers.fingerprint !== hash40) throw Error('Angewendete Angebotsmigration wurde verändert.');
-  const renewalSql = await readFile(new URL('../db/0041-offer-order-renewals.sql', import.meta.url), 'utf8');
+  } else if (offers.fingerprint !== hash40)
+    throw Error('Angewendete Angebotsmigration wurde verändert.');
+  const renewalSql = await readFile(
+    new URL('../db/0041-offer-order-renewals.sql', import.meta.url),
+    'utf8',
+  );
   const hash41 = createHash('sha256').update(renewalSql).digest('hex');
-  const renewal = (await client.query("SELECT obj_description(oid,'pg_constraint') fingerprint FROM pg_constraint WHERE conrelid='billing_catalogs'::regclass AND conname='billing_catalogs_renewal_basis_check'")).rows[0];
+  const renewal = (
+    await client.query(
+      "SELECT obj_description(oid,'pg_constraint') fingerprint FROM pg_constraint WHERE conrelid='billing_catalogs'::regclass AND conname='billing_catalogs_renewal_basis_check'",
+    )
+  ).rows[0];
   if (!renewal) {
     await client.query(renewalSql);
-    await client.query("COMMENT ON CONSTRAINT billing_catalogs_renewal_basis_check ON billing_catalogs IS '" + hash41 + "'");
+    await client.query(
+      "COMMENT ON CONSTRAINT billing_catalogs_renewal_basis_check ON billing_catalogs IS '" +
+        hash41 +
+        "'",
+    );
   } else if (renewal.fingerprint !== hash41) throw Error('Verlängerungsmigration wurde verändert.');
-  const contractSql = await readFile(new URL('../db/0042-reviewed-contracts.sql', import.meta.url), 'utf8');
+  const contractSql = await readFile(
+    new URL('../db/0042-reviewed-contracts.sql', import.meta.url),
+    'utf8',
+  );
   const hash42 = createHash('sha256').update(contractSql).digest('hex');
-  const existingContracts = (await client.query("SELECT obj_description(oid,'pg_class') fingerprint FROM pg_class WHERE oid=to_regclass('public.billing_contract_versions')")).rows[0];
+  const existingContracts = (
+    await client.query(
+      "SELECT obj_description(oid,'pg_class') fingerprint FROM pg_class WHERE oid=to_regclass('public.billing_contract_versions')",
+    )
+  ).rows[0];
   if (!existingContracts) {
     await client.query(contractSql);
     await client.query("COMMENT ON TABLE billing_contract_versions IS '" + hash42 + "'");
-  } else if (existingContracts.fingerprint !== hash42) throw Error('Vertragsmigration wurde verändert.');
-  const paidAccessSql = await readFile(new URL('../db/0043-paid-package-access.sql', import.meta.url), 'utf8');
+  } else if (existingContracts.fingerprint !== hash42)
+    throw Error('Vertragsmigration wurde verändert.');
+  const paidAccessSql = await readFile(
+    new URL('../db/0043-paid-package-access.sql', import.meta.url),
+    'utf8',
+  );
   await client.query(paidAccessSql);
-  await client.query(await readFile(new URL('../db/0044-offer-archive.sql', import.meta.url), 'utf8'));
-  if (!(await client.query("SELECT to_regclass('dashboard_platform_days') relation")).rows[0].relation) await client.query(await readFile(new URL('../db/0045-dashboard.sql', import.meta.url), 'utf8'));
-  if (!(await client.query("SELECT to_regclass('language_usage') relation")).rows[0].relation) await client.query(await readFile(new URL('../db/0046-language-usage.sql', import.meta.url), 'utf8'));
-  await client.query(await readFile(new URL('../db/0047-notification-mailbox-recipients.sql', import.meta.url), 'utf8'));
-  await client.query(await readFile(new URL('../db/0048-notification-category-routing.sql', import.meta.url), 'utf8'));
-  await client.query(await readFile(new URL('../db/0049-absence-display-duration.sql', import.meta.url), 'utf8'));
+  await client.query(
+    await readFile(new URL('../db/0044-offer-archive.sql', import.meta.url), 'utf8'),
+  );
+  if (
+    !(await client.query("SELECT to_regclass('dashboard_platform_days') relation")).rows[0].relation
+  )
+    await client.query(
+      await readFile(new URL('../db/0045-dashboard.sql', import.meta.url), 'utf8'),
+    );
+  if (!(await client.query("SELECT to_regclass('language_usage') relation")).rows[0].relation)
+    await client.query(
+      await readFile(new URL('../db/0046-language-usage.sql', import.meta.url), 'utf8'),
+    );
+  await client.query(
+    await readFile(
+      new URL('../db/0047-notification-mailbox-recipients.sql', import.meta.url),
+      'utf8',
+    ),
+  );
+  await client.query(
+    await readFile(
+      new URL('../db/0048-notification-category-routing.sql', import.meta.url),
+      'utf8',
+    ),
+  );
+  await client.query(
+    await readFile(new URL('../db/0049-absence-display-duration.sql', import.meta.url), 'utf8'),
+  );
   const draftDeletion = 'public.finance_delete_draft(uuid,uuid,integer)';
-  if (!(await client.query('SELECT to_regprocedure($1) AS installed', [draftDeletion])).rows[0].installed)
-    await client.query(await readFile(new URL('../db/0050-finance-draft-deletion.sql', import.meta.url), 'utf8'));
+  if (
+    !(await client.query('SELECT to_regprocedure($1) AS installed', [draftDeletion])).rows[0]
+      .installed
+  )
+    await client.query(
+      await readFile(new URL('../db/0050-finance-draft-deletion.sql', import.meta.url), 'utf8'),
+    );
   await client.query('COMMIT');
   console.log('Migrationen 0001 bis 0050 bereit.');
 } catch (error) {

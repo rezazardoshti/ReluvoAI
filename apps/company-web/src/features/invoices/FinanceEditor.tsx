@@ -1,4 +1,7 @@
-import { invoiceUnitCode, invoiceUnitGroups } from '../../../../../packages/finance/invoice-fields.mjs';
+import {
+  invoiceUnitCode,
+  invoiceUnitGroups,
+} from '../../../../../packages/finance/invoice-fields.mjs';
 import { useInterfaceText } from '../../InterfaceLanguage';
 import { InterfaceLabel } from '../../InterfaceLanguage';
 import { useRef, useState, type FormEvent } from 'react';
@@ -356,12 +359,17 @@ export function FinanceEditor({
                       {invoiceUnitGroups.map(({ label, units }) => (
                         <optgroup key={label} label={localize(label)}>
                           {Object.keys(units).map((value) => (
-                            <option key={value} value={value}>{localize(value)}</option>
+                            <option key={value} value={value}>
+                              {localize(value)}
+                            </option>
                           ))}
                         </optgroup>
                       ))}
                       {!invoiceUnitGroups.some(({ units }) => Object.hasOwn(units, r.unit)) && (
-                        <option value={r.unit}>{r.unit}{invoiceUnitCode(r.unit) ? '' : ' (bisherige Einheit)'}</option>
+                        <option value={r.unit}>
+                          {r.unit}
+                          {invoiceUnitCode(r.unit) ? '' : ' (bisherige Einheit)'}
+                        </option>
                       )}
                     </select>
                   </label>
@@ -438,7 +446,7 @@ export function FinanceEditor({
           <span>Speichern stellt keine Rechnung aus und löst keine Zahlung aus.</span>
           <div className="finance-actions">
             <button type="button" className="button secondary" disabled={busy} onClick={close}>
-              <InterfaceLabel label={localize("Abbrechen")} />
+              <InterfaceLabel label={localize('Abbrechen')} />
             </button>
             <button type="submit" className="button primary" disabled={busy}>
               {busy

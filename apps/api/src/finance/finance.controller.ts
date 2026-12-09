@@ -52,7 +52,11 @@ export class FinanceController {
   @Get('project-balances') projectBalances(@Req() r: Request, @Param('companyId') company: string) {
     return this.workflows.projectBalances(r.headers.cookie, company);
   }
-  @Get('project-balances/:project') projectBalance(@Req() r: Request, @Param('companyId') company: string, @Param('project') project: string) {
+  @Get('project-balances/:project') projectBalance(
+    @Req() r: Request,
+    @Param('companyId') company: string,
+    @Param('project') project: string,
+  ) {
     return this.workflows.projectBalances(r.headers.cookie, company, project);
   }
   @Get('profile') profile(@Req() r: Request, @Param('companyId') company: string) {

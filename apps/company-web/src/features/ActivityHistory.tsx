@@ -24,15 +24,19 @@ export function ActivityHistory({ items }: { items: Activity[] }) {
       </summary>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBlock: 12 }}>
         <label>
-          <InterfaceLabel label={localize("Von")} /> <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          <InterfaceLabel label={localize('Von')} />{' '}
+          <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
         </label>
         <label>
-          <InterfaceLabel label={localize("Bis")} /> <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          <InterfaceLabel label={localize('Bis')} />{' '}
+          <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         </label>
         <label>
           Aktivität{' '}
           <select value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value=""><InterfaceLabel label={localize("Alle")} /></option>
+            <option value="">
+              <InterfaceLabel label={localize('Alle')} />
+            </option>
             {categories.map((value) => (
               <option key={value}>{value}</option>
             ))}

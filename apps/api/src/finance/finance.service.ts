@@ -333,19 +333,29 @@ export class FinanceService {
   async deleteDraft(cookie: string | undefined, company: string, id: string, body: unknown) {
     uuidValue(id);
     const { version, confirmed } = objectBody(body);
-    if (confirmed !== true || typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > 2147483647)
+    if (
+      confirmed !== true ||
+      typeof version !== 'number' ||
+      !Number.isInteger(version) ||
+      version < 1 ||
+      version > 2147483647
+    )
       throw new BadRequestException('Bitte das endgültige Löschen bestätigen.');
     return this.db.transaction(async (c) => {
       await this.access(c, cookie, company);
-      const { rows } = await c.query(
-        'SELECT public.finance_delete_draft($1,$2,$3) AS result',
-        [company, id, version],
-      );
+      const { rows } = await c.query('SELECT public.finance_delete_draft($1,$2,$3) AS result', [
+        company,
+        id,
+        version,
+      ]);
       const result = rows[0]?.result;
       if (result === 'missing') throw new NotFoundException('Beleg nicht gefunden.');
-      if (result === 'changed') throw new ConflictException('Der Beleg wurde inzwischen geändert. Bitte neu öffnen.');
+      if (result === 'changed')
+        throw new ConflictException('Der Beleg wurde inzwischen geändert. Bitte neu öffnen.');
       if (result !== 'deleted')
-        throw new ConflictException('Dieser Beleg bleibt wegen seiner Rechnungsnummer, Dateien, Zahlungen oder Verknüpfungen erhalten.');
+        throw new ConflictException(
+          'Dieser Beleg bleibt wegen seiner Rechnungsnummer, Dateien, Zahlungen oder Verknüpfungen erhalten.',
+        );
       return { id };
     });
   }

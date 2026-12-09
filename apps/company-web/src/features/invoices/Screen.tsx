@@ -177,7 +177,9 @@ function Support({ company }: { company: string }) {
                 {data.events.map((event, i) => (
                   <li key={i}>
                     <strong>{historyLabels[event.action] ?? 'Finanzvorgang aktualisiert'}</strong>
-                    <time dateTime={event.at}>{new Date(event.at).toLocaleString(interfaceLocale)}</time>
+                    <time dateTime={event.at}>
+                      {new Date(event.at).toLocaleString(interfaceLocale)}
+                    </time>
                   </li>
                 ))}
               </ol>
@@ -235,7 +237,9 @@ function Workspace({ company }: { company: string }) {
       setCursors([null]);
       setRefresh((v) => v + 1);
     } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : 'Der Beleg konnte nicht gelöscht werden.');
+      setDeleteError(
+        error instanceof Error ? error.message : 'Der Beleg konnte nicht gelöscht werden.',
+      );
     } finally {
       setDeleting(false);
     }
@@ -404,20 +408,24 @@ function Workspace({ company }: { company: string }) {
           </div>
           <form className="finance-filters" onSubmit={apply}>
             <label className="finance-field finance-search">
-              <span><InterfaceLabel label={localize("Suche")} /></span>
+              <span>
+                <InterfaceLabel label={localize('Suche')} />
+              </span>
               <div className="finance-search-input">
                 <Icon name="search" />
                 <input
                   type="search"
                   value={filters.q}
                   maxLength={200}
-                  placeholder={localize("Name oder Rechnungsnummer")}
+                  placeholder={localize('Name oder Rechnungsnummer')}
                   onChange={(e) => setFilters((v) => ({ ...v, q: e.target.value }))}
                 />
               </div>
             </label>
             <label className="finance-field">
-              <span><InterfaceLabel label={localize("Monat")} /></span>
+              <span>
+                <InterfaceLabel label={localize('Monat')} />
+              </span>
               <input
                 type="month"
                 value={filters.month}
@@ -425,23 +433,27 @@ function Workspace({ company }: { company: string }) {
               />
             </label>
             <label className="finance-field">
-              <span><InterfaceLabel label={localize("Status")} /></span>
+              <span>
+                <InterfaceLabel label={localize('Status')} />
+              </span>
               <select
                 value={filters.state}
                 onChange={(e) => setFilters((v) => ({ ...v, state: e.target.value }))}
               >
-                <option value="all"><InterfaceLabel label={localize("Alle")} /></option>
-                <option value="draft">{financeStateLabel("draft", area)}</option>
-                <option value="review">{financeStateLabel("review", area)}</option>
+                <option value="all">
+                  <InterfaceLabel label={localize('Alle')} />
+                </option>
+                <option value="draft">{financeStateLabel('draft', area)}</option>
+                <option value="review">{financeStateLabel('review', area)}</option>
                 <option value="finalized">Bestätigt / ausgestellt</option>
               </select>
             </label>
             <div className="finance-actions">
               <button type="submit" className="button primary">
-                <InterfaceLabel label={localize("Filtern")} />
+                <InterfaceLabel label={localize('Filtern')} />
               </button>
               <button type="button" className="button secondary" onClick={reset}>
-                <InterfaceLabel label={localize("Zurücksetzen")} />
+                <InterfaceLabel label={localize('Zurücksetzen')} />
               </button>
             </div>
           </form>
@@ -484,17 +496,29 @@ function Workspace({ company }: { company: string }) {
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col"><InterfaceLabel label={localize("Datum")} /></th>
-                    <th scope="col">{area === 'purchase' ? 'Lieferant' : 'Kunde'}</th>
-                    <th scope="col"><InterfaceLabel label={localize("Belegnummer")} /></th>
-                    <th scope="col" className="finance-align-right">
-                      <InterfaceLabel label={localize("Brutto")} />
-                    </th>
-                    <th scope="col"><InterfaceLabel label={localize("Status")} /></th>
-                    <th scope="col"><InterfaceLabel label={localize("Zahlung")} /></th>
-                    <th scope="col"><InterfaceLabel label={localize("Anhänge")} /></th>
                     <th scope="col">
-                      <span className="finance-sr-only"><InterfaceLabel label={localize("Aktion")} /></span>
+                      <InterfaceLabel label={localize('Datum')} />
+                    </th>
+                    <th scope="col">{area === 'purchase' ? 'Lieferant' : 'Kunde'}</th>
+                    <th scope="col">
+                      <InterfaceLabel label={localize('Belegnummer')} />
+                    </th>
+                    <th scope="col" className="finance-align-right">
+                      <InterfaceLabel label={localize('Brutto')} />
+                    </th>
+                    <th scope="col">
+                      <InterfaceLabel label={localize('Status')} />
+                    </th>
+                    <th scope="col">
+                      <InterfaceLabel label={localize('Zahlung')} />
+                    </th>
+                    <th scope="col">
+                      <InterfaceLabel label={localize('Anhänge')} />
+                    </th>
+                    <th scope="col">
+                      <span className="finance-sr-only">
+                        <InterfaceLabel label={localize('Aktion')} />
+                      </span>
                     </th>
                   </tr>
                 </thead>
@@ -527,7 +551,7 @@ function Workspace({ company }: { company: string }) {
                               disabled={!!opening}
                               onClick={() => void open(d.id, 'edit')}
                             >
-                              <InterfaceLabel label={localize("Bearbeiten")} />
+                              <InterfaceLabel label={localize('Bearbeiten')} />
                             </button>
                           ) : financeOutstanding(d) !== null && financeOutstanding(d) !== '0.00' ? (
                             <button
@@ -585,7 +609,7 @@ function Workspace({ company }: { company: string }) {
                 disabled={loading || page === 0}
                 onClick={() => setPage((v) => v - 1)}
               >
-                <InterfaceLabel label={localize("Zurück")} />
+                <InterfaceLabel label={localize('Zurück')} />
               </button>
               <button
                 type="button"
@@ -597,7 +621,7 @@ function Workspace({ company }: { company: string }) {
                   setPage((v) => v + 1);
                 }}
               >
-                <InterfaceLabel label={localize("Weiter")} />
+                <InterfaceLabel label={localize('Weiter')} />
               </button>
             </div>
           </footer>
@@ -680,12 +704,27 @@ function Workspace({ company }: { company: string }) {
           busy={deleting}
           onClose={() => setWorkflow(null)}
         >
-          {deleteError && <p className="finance-dialog-body finance-error" role="alert">{deleteError}</p>}
+          {deleteError && (
+            <p className="finance-dialog-body finance-error" role="alert">
+              {deleteError}
+            </p>
+          )}
           <footer className="finance-dialog-footer">
-            <button type="button" className="button secondary" disabled={deleting} onClick={() => setWorkflow(null)} autoFocus>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={deleting}
+              onClick={() => setWorkflow(null)}
+              autoFocus
+            >
               Abbrechen
             </button>
-            <button type="button" className="button finance-delete-button" disabled={deleting} onClick={() => void deleteDraft(detail)}>
+            <button
+              type="button"
+              className="button finance-delete-button"
+              disabled={deleting}
+              onClick={() => void deleteDraft(detail)}
+            >
               {deleting ? 'Wird gelöscht …' : 'Endgültig löschen'}
             </button>
           </footer>
@@ -718,7 +757,7 @@ function Workspace({ company }: { company: string }) {
                       className="button secondary"
                       onClick={() => setEditor({ direction: detail.document.direction, detail })}
                     >
-                      <InterfaceLabel label={localize("Bearbeiten")} />
+                      <InterfaceLabel label={localize('Bearbeiten')} />
                     </button>
                     <button
                       type="button"
@@ -797,7 +836,9 @@ function Workspace({ company }: { company: string }) {
                       <th>Menge</th>
                       <th>Einzelpreis netto</th>
                       <th>Steuer</th>
-                      <th><InterfaceLabel label={localize("Brutto")} /></th>
+                      <th>
+                        <InterfaceLabel label={localize('Brutto')} />
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -853,10 +894,18 @@ function Workspace({ company }: { company: string }) {
                       <caption className="finance-sr-only">Letzte 100 Zahlungen</caption>
                       <thead>
                         <tr>
-                          <th><InterfaceLabel label={localize("Datum")} /></th>
-                          <th><InterfaceLabel label={localize("Betrag")} /></th>
-                          <th><InterfaceLabel label={localize("Status")} /></th>
-                          <th><InterfaceLabel label={localize("Aktion")} /></th>
+                          <th>
+                            <InterfaceLabel label={localize('Datum')} />
+                          </th>
+                          <th>
+                            <InterfaceLabel label={localize('Betrag')} />
+                          </th>
+                          <th>
+                            <InterfaceLabel label={localize('Status')} />
+                          </th>
+                          <th>
+                            <InterfaceLabel label={localize('Aktion')} />
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -887,7 +936,9 @@ function Workspace({ company }: { company: string }) {
               </section>
             )}
             <section className="finance-form-section">
-              <h3><InterfaceLabel label={localize("Anhänge")} /></h3>
+              <h3>
+                <InterfaceLabel label={localize('Anhänge')} />
+              </h3>
               {detail.attachments.length ? (
                 <div className="finance-attachments">
                   {detail.attachments.map((a) => (
@@ -953,16 +1004,22 @@ function Workspace({ company }: { company: string }) {
             </span>
             <div className="finance-actions">
               {(detail.document.state === 'draft' || detail.document.state === 'review') &&
-                !detail.document.invoice_number && !detail.attachments.length && !detail.payments.length && (
-                <button type="button" className="button finance-delete-button" onClick={() => {
-                  setDeleteError('');
-                  setWorkflow({ kind: 'delete' });
-                }}>
-                  Beleg löschen
-                </button>
-              )}
+                !detail.document.invoice_number &&
+                !detail.attachments.length &&
+                !detail.payments.length && (
+                  <button
+                    type="button"
+                    className="button finance-delete-button"
+                    onClick={() => {
+                      setDeleteError('');
+                      setWorkflow({ kind: 'delete' });
+                    }}
+                  >
+                    Beleg löschen
+                  </button>
+                )}
               <button type="button" className="button secondary" onClick={() => setDetail(null)}>
-                <InterfaceLabel label={localize("Schließen")} />
+                <InterfaceLabel label={localize('Schließen')} />
               </button>
             </div>
           </footer>

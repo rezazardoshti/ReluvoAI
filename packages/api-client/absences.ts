@@ -210,27 +210,38 @@ export function absenceDurationLabel(
   status?: string | null,
 ) {
   if (!duration) return '—';
-  const unit = kind === 'leave'
-    ? (duration.days === 1 ? ' Urlaubstag' : ' Urlaubstage')
-    : (duration.days === 1 ? ' Kalendertag' : ' Kalendertage');
-  const prefix = duration.ongoing ? 'Bisher ' : duration.provisional && status !== 'approved' ? 'Vsl. ' : '';
+  const unit =
+    kind === 'leave'
+      ? duration.days === 1
+        ? ' Urlaubstag'
+        : ' Urlaubstage'
+      : duration.days === 1
+        ? ' Kalendertag'
+        : ' Kalendertage';
+  const prefix = duration.ongoing
+    ? 'Bisher '
+    : duration.provisional && status !== 'approved'
+      ? 'Vsl. '
+      : '';
   return prefix + duration.days.toLocaleString('de-DE') + unit;
 }
 
 export function absenceDraftDuration(draft: AbsenceDraft, today: string): AbsenceDuration | null {
   const end = draft.end_date || (draft.kind === 'sick' ? today : '');
   if (!draft.start_date || !end) return null;
-  const span = (Date.parse(end + 'T00:00:00Z') - Date.parse(draft.start_date + 'T00:00:00Z')) / 86400000;
+  const span =
+    (Date.parse(end + 'T00:00:00Z') - Date.parse(draft.start_date + 'T00:00:00Z')) / 86400000;
   if (!Number.isFinite(span) || span >= 732) return null;
   if (draft.kind !== 'leave')
-    return { days: Math.max(0,span + 1), provisional: false, ongoing: !draft.end_date };
+    return { days: Math.max(0, span + 1), provisional: false, ongoing: !draft.end_date };
   if (span < 0) return null;
-  const days = absenceDays(draft.start_date,end).reduce((sum,date) => {
+  const days = absenceDays(draft.start_date, end).reduce((sum, date) => {
     const weekday = new Date(date + 'T00:00:00Z').getUTCDay();
     if (weekday === 0 || weekday === 6) return sum;
-    const part = date === draft.start_date ? draft.firstPart : date === end ? draft.lastPart : 'full';
-    return sum + (part === 'full' ? 1 : .5);
-  },0);
+    const part =
+      date === draft.start_date ? draft.firstPart : date === end ? draft.lastPart : 'full';
+    return sum + (part === 'full' ? 1 : 0.5);
+  }, 0);
   return { days, provisional: true, ongoing: false };
 }
 

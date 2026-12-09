@@ -32,12 +32,20 @@ export interface CompanyOffer {
   company_id?: string | null;
 }
 export interface ContractVersion {
-  id:string; title:string; company_id:string; firm:string; created_at:string;
-  reviewed_at:string|null; sent_at:string|null; withdrawn_at:string|null; state:string; cents:number;
+  id: string;
+  title: string;
+  company_id: string;
+  firm: string;
+  created_at: string;
+  reviewed_at: string | null;
+  sent_at: string | null;
+  withdrawn_at: string | null;
+  state: string;
+  cents: number;
 }
 export interface BillingState {
   contracts: ContractVersion[];
-  trialEnd: string|null;
+  trialEnd: string | null;
   bookedTrialEnd: string | null;
   offers: CompanyOffer[];
   grants: { modules: string[]; ends_at: string | null }[];

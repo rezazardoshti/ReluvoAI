@@ -147,7 +147,9 @@ export default function WorkScheduleScreen({
             Veröffentlicht · Version {view.version.revision} · {hours(total)} Sollzeit
           </AppearanceText>
         ) : (
-          <AppearanceText style={styles.text}>Für diese KW liegt noch kein veröffentlichter Plan vor.</AppearanceText>
+          <AppearanceText style={styles.text}>
+            Für diese KW liegt noch kein veröffentlichter Plan vor.
+          </AppearanceText>
         )}
         <View style={styles.actions}>
           <Action label="‹ Vorherige KW" onPress={() => setWeek(moveDay(view.week, -7))} />
@@ -168,7 +170,7 @@ export default function WorkScheduleScreen({
                   nestedScrollEnabled
                   showsVerticalScrollIndicator={publishedWeeks.length > 3}
                   keyboardShouldPersistTaps="handled"
-                  accessibilityLabel={localize("Veröffentlichte Wochen")}
+                  accessibilityLabel={localize('Veröffentlichte Wochen')}
                 >
                   {publishedWeeks.map((item, index) => (
                     <View
@@ -199,7 +201,10 @@ export default function WorkScheduleScreen({
             )}
           </View>
         )}
-        <Action label={localize("Aktualisieren")} onPress={() => setRefresh((value) => value + 1)} />
+        <Action
+          label={localize('Aktualisieren')}
+          onPress={() => setRefresh((value) => value + 1)}
+        />
       </View>
       {mode === 'team' && view.teamPlanHidden === false && (
         <TeamPlanTable key={view.week} token={token} week={view.week} onHidden={hideTeam} />
@@ -211,7 +216,9 @@ export default function WorkScheduleScreen({
           return (
             <View style={styles.card} key={day}>
               <AppearanceText style={styles.heading}>{dayLabel(day, 'long')}</AppearanceText>
-              {!items.length && <AppearanceText style={styles.text}>Keine Schicht geplant.</AppearanceText>}
+              {!items.length && (
+                <AppearanceText style={styles.text}>Keine Schicht geplant.</AppearanceText>
+              )}
               {items.map(({ shift, days: appearances }) => (
                 <View style={styles.shift} key={shift.id}>
                   <AppearanceText style={styles.label}>
@@ -219,10 +226,14 @@ export default function WorkScheduleScreen({
                     {shiftTime(shift, view.timezone)}
                   </AppearanceText>
                   {shift.project_name && (
-                    <AppearanceText style={styles.text}>Projekt · {shift.project_name}</AppearanceText>
+                    <AppearanceText style={styles.text}>
+                      Projekt · {shift.project_name}
+                    </AppearanceText>
                   )}
                   {shift.location_label && (
-                    <AppearanceText style={styles.text}>Einsatzort · {shift.location_label}</AppearanceText>
+                    <AppearanceText style={styles.text}>
+                      Einsatzort · {shift.location_label}
+                    </AppearanceText>
                   )}
                   {shift.planned_breaks.map((pause) => (
                     <AppearanceText style={styles.text} key={pause.start}>

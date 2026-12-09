@@ -23,7 +23,11 @@ export default function LeaveBalance({ summary }: { summary: LeaveYearSummary })
             style={[styles.metric, label === 'Resturlaub' && styles.remaining]}
           >
             <AppearanceText style={styles.label}>{label}</AppearanceText>
-            <AppearanceText style={styles.value}>{label === 'Resturlaub' ? leaveRemainingLabel(summary) : leaveDaysLabel(value as number | null)}</AppearanceText>
+            <AppearanceText style={styles.value}>
+              {label === 'Resturlaub'
+                ? leaveRemainingLabel(summary)
+                : leaveDaysLabel(value as number | null)}
+            </AppearanceText>
           </View>
         ))}
       </View>
@@ -43,7 +47,9 @@ export default function LeaveBalance({ summary }: { summary: LeaveYearSummary })
         </AppearanceText>
       ))}
       {summary.ready && (
-        <AppearanceText style={styles.small}>Ganzes Jahr · {summary.basis} · Feiertage berücksichtigt</AppearanceText>
+        <AppearanceText style={styles.small}>
+          Ganzes Jahr · {summary.basis} · Feiertage berücksichtigt
+        </AppearanceText>
       )}
     </View>
   );

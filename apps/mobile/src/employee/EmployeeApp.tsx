@@ -6,7 +6,12 @@ import { useInterfaceText } from '../InterfaceLanguage';
 import { InterfaceLabel, InterfaceLanguage } from '../InterfaceLanguage';
 import * as languageStore from 'expo-secure-store';
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
-import {languages,isLanguage,translate,type Language} from '../../../../packages/api-client/languages';
+import {
+  languages,
+  isLanguage,
+  translate,
+  type Language,
+} from '../../../../packages/api-client/languages';
 import type { Entitlements } from '../../../../packages/api-client/billing';
 import { FinishTime } from './FinishTime';
 import PayrollScreen from './PayrollScreen';
@@ -266,7 +271,9 @@ function Field({
 
   return (
     <View style={styles.field}>
-      <AppearanceText style={styles.label}><InterfaceLabel label={label} /></AppearanceText>
+      <AppearanceText style={styles.label}>
+        <InterfaceLabel label={label} />
+      </AppearanceText>
 
       <View style={styles.inputRow}>
         <AppearanceInput
@@ -299,7 +306,9 @@ function Field({
 
             style={styles.eye}
           >
-            <AppearanceText style={styles.eyeText}>{visible ? 'Verbergen' : 'Anzeigen'}</AppearanceText>
+            <AppearanceText style={styles.eyeText}>
+              {visible ? 'Verbergen' : 'Anzeigen'}
+            </AppearanceText>
           </Pressable>
         )}
       </View>
@@ -363,8 +372,11 @@ function MobileRecovery({
     setError('');
     try {
       if (setup && !confirmRepeat) {
-        const previous = await languageStore.getItemAsync(await setupRequestKey())
-          .then(raw => raw ? JSON.parse(raw) as { challenge: string; requestedAt: number } : null)
+        const previous = await languageStore
+          .getItemAsync(await setupRequestKey())
+          .then((raw) =>
+            raw ? (JSON.parse(raw) as { challenge: string; requestedAt: number }) : null,
+          )
           .catch(() => null);
         const saved = stage === 'reset' ? { challenge, requestedAt } : previous;
         if (saved) {
@@ -385,10 +397,14 @@ function MobileRecovery({
                   setStage('reset');
                 },
               },
-              ...(age >= 60_000 ? [{
-                text: 'Neuen Code anfordern',
-                onPress: () => void requestCode(true),
-              }] : []),
+              ...(age >= 60_000
+                ? [
+                    {
+                      text: 'Neuen Code anfordern',
+                      onPress: () => void requestCode(true),
+                    },
+                  ]
+                : []),
             ],
           );
           return;
@@ -401,14 +417,20 @@ function MobileRecovery({
         setup,
       });
       if (!/^[a-f0-9]{64}$/.test(result.challenge ?? ''))
-        throw Error('Die Code-Anfrage konnte nicht zugeordnet werden. Bitte laden Sie die App neu.');
+        throw Error(
+          'Die Code-Anfrage konnte nicht zugeordnet werden. Bitte laden Sie die App neu.',
+        );
 
       const now = Date.now();
       if (setup) {
-        await setupRequestKey().then(key => languageStore.setItemAsync(
-          key,
-          JSON.stringify({ challenge: result.challenge, requestedAt: now }),
-        )).catch(() => {});
+        await setupRequestKey()
+          .then((key) =>
+            languageStore.setItemAsync(
+              key,
+              JSON.stringify({ challenge: result.challenge, requestedAt: now }),
+            ),
+          )
+          .catch(() => {});
       }
       setRequestedAt(now);
       setCode('');
@@ -435,10 +457,14 @@ function MobileRecovery({
 
       await request('/auth/recovery/reset', null, { code, challenge, password });
       if (setup) {
-        await setupRequestKey().then(key => languageStore.setItemAsync(
-          key,
-          JSON.stringify({ challenge: '', requestedAt: Date.now() }),
-        )).catch(() => {});
+        await setupRequestKey()
+          .then((key) =>
+            languageStore.setItemAsync(
+              key,
+              JSON.stringify({ challenge: '', requestedAt: Date.now() }),
+            ),
+          )
+          .catch(() => {});
       }
       close({ companyCode: companyCode.trim().toUpperCase(), identity: identity.trim() });
     } catch (error) {
@@ -467,9 +493,16 @@ function MobileRecovery({
       {stage === 'request' ? (
         <>
           <AppearanceText style={styles.text}>
-            {setup ? 'Schritt 1 von 2. Firmencode und Personal-ID erhalten Sie von Ihrer Firma.' : 'Geben Sie Ihre Zugangsdaten ein, um einen Code anzufordern.'}
+            {setup
+              ? 'Schritt 1 von 2. Firmencode und Personal-ID erhalten Sie von Ihrer Firma.'
+              : 'Geben Sie Ihre Zugangsdaten ein, um einen Code anzufordern.'}
           </AppearanceText>
-          <Field label={localize("Firmencode")} value={companyCode} onChange={setCompanyCode} max={12} />
+          <Field
+            label={localize('Firmencode')}
+            value={companyCode}
+            onChange={setCompanyCode}
+            max={12}
+          />
 
           <Field
             label={setup ? 'Personal-ID' : 'Personal-ID oder E-Mail'}
@@ -484,7 +517,8 @@ function MobileRecovery({
       ) : (
         <>
           <AppearanceText style={styles.text}>
-            {setup ? 'Schritt 2 von 2. ' : ''}Öffnen Sie die E-Mail von ReluvoAI. Kopieren Sie den sechsstelligen Code und wählen Sie ein Passwort.
+            {setup ? 'Schritt 2 von 2. ' : ''}Öffnen Sie die E-Mail von ReluvoAI. Kopieren Sie den
+            sechsstelligen Code und wählen Sie ein Passwort.
           </AppearanceText>
 
           <Field
@@ -541,7 +575,7 @@ function MobileRecovery({
 
           disabled={busy}
 
-          onPress={() => setup ? void requestCode() : setStage('request')}
+          onPress={() => (setup ? void requestCode() : setStage('request'))}
         />
       )}
 
@@ -680,15 +714,18 @@ function Shell() {
   const { dark } = useMobileAppearance();
   const { localize, language: interfaceLocale } = useInterfaceText();
 
-  const [lang,setLang]=useState<Language>('de');
-  const [loaded,setLoaded]=useState(false);
+  const [lang, setLang] = useState<Language>('de');
+  const [loaded, setLoaded] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [returning, setReturning] = useState(false);
   const [showLoginHelp, setShowLoginHelp] = useState(false);
   useEffect(() => {
-    void languageStore.getItemAsync('reluvo.mobile.account-ready').then(value => {
-      if (value === 'yes') setReturning(true);
-    }).catch(() => {});
+    void languageStore
+      .getItemAsync('reluvo.mobile.account-ready')
+      .then((value) => {
+        if (value === 'yes') setReturning(true);
+      })
+      .catch(() => {});
   }, []);
 
   function rememberAccountReady() {
@@ -696,8 +733,16 @@ function Shell() {
     setShowLoginHelp(false);
     void languageStore.setItemAsync('reluvo.mobile.account-ready', 'yes').catch(() => {});
   }
-  useEffect(()=>{void languageStore.getItemAsync('reluvo.language').then(v=>{if(isLanguage(v))setLang(v);else if(v)return languageStore.setItemAsync('reluvo.language','de')}).finally(()=>setLoaded(true))},[]);
-  const t=(key:string)=>translate(lang,key);
+  useEffect(() => {
+    void languageStore
+      .getItemAsync('reluvo.language')
+      .then((v) => {
+        if (isLanguage(v)) setLang(v);
+        else if (v) return languageStore.setItemAsync('reluvo.language', 'de');
+      })
+      .finally(() => setLoaded(true));
+  }, []);
+  const t = (key: string) => translate(lang, key);
   const [auth, setAuth] = useState<string | null>(null),
     [me, setMe] = useState<Me | null>(null),
     [company, setCompany] = useState(''),
@@ -759,12 +804,20 @@ function Shell() {
 
   const mainScroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  useEffect(()=>{
-    if(!auth || !loaded)return;
-    const record=()=>{if(AppState.currentState==='active')void request('/language',auth,{language:lang}).catch(()=>{});};
-    record();const sub=AppState.addEventListener('change',record);const timer=setInterval(record,3600000);
-    return ()=>{sub.remove();clearInterval(timer)};
-  },[auth,loaded,lang]);
+  useEffect(() => {
+    if (!auth || !loaded) return;
+    const record = () => {
+      if (AppState.currentState === 'active')
+        void request('/language', auth, { language: lang }).catch(() => {});
+    };
+    record();
+    const sub = AppState.addEventListener('change', record);
+    const timer = setInterval(record, 3600000);
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
+  }, [auth, loaded, lang]);
   useEffect(() => {
     mainScroll.current?.scrollTo({ y: 0, animated: false });
   }, [tab]);
@@ -836,8 +889,9 @@ function Shell() {
   useEffect(() => {
     if (!auth) return;
     const session = watchIdleSession({
-      request: active => request<{ idleMs: number }>('/auth/activity', auth, active ? {} : undefined),
-      isExpired: error => error instanceof MobileApiError && error.status === 401,
+      request: (active) =>
+        request<{ idleMs: number }>('/auth/activity', auth, active ? {} : undefined),
+      isExpired: (error) => error instanceof MobileApiError && error.status === 401,
       onExpired: () => {
         if (authRef.current === auth) {
           setError('');
@@ -847,13 +901,15 @@ function Shell() {
       },
       visible: () => AppState.currentState === 'active',
       refresh: () => {
-        void request<Me>('/auth/me', auth).then(data => {
-          if (authRef.current === auth) setMe(data);
-        }).catch(() => {});
+        void request<Me>('/auth/me', auth)
+          .then((data) => {
+            if (authRef.current === auth) setMe(data);
+          })
+          .catch(() => {});
       },
     });
     idleSession.current = session;
-    const foreground = AppState.addEventListener('change', state => {
+    const foreground = AppState.addEventListener('change', (state) => {
       if (state === 'active') session.resume();
     });
     return () => {
@@ -1109,1072 +1165,1144 @@ function Shell() {
     );
 
   return (
-    <InterfaceLanguage.Provider value={lang}><SafeAreaView style={[styles.safe, { direction: "ltr" }]}
-      onTouchStart={() => idleSession.current?.activity()}
-      onTouchMove={() => idleSession.current?.activity()}>
-      <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-
-        style={styles.flex}
+    <InterfaceLanguage.Provider value={lang}>
+      <SafeAreaView
+        style={[styles.safe, { direction: 'ltr' }]}
+        onTouchStart={() => idleSession.current?.activity()}
+        onTouchMove={() => idleSession.current?.activity()}
       >
-        <View style={styles.header}>
-          {auth && me && !checking ? (
-            <Pressable
-              accessibilityRole="button"
+        <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
 
-              accessibilityLabel={localize("Menü öffnen")}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
 
-              accessibilityState={{ expanded: menuOpen }}
+          style={styles.flex}
+        >
+          <View style={styles.header}>
+            {auth && me && !checking ? (
+              <Pressable
+                accessibilityRole="button"
 
-              hitSlop={4}
+                accessibilityLabel={localize('Menü öffnen')}
 
-              onPress={() => {
-                Keyboard.dismiss();
+                accessibilityState={{ expanded: menuOpen }}
 
-                setMenuOpen(true);
-              }}
+                hitSlop={4}
 
-              style={({ pressed }) => [styles.menuToggle, pressed && styles.rowPressed]}
-            >
-              <AppIcon name="menu" />
-            </Pressable>
-          ) : (
-            <View style={styles.headerSpacer} />
+                onPress={() => {
+                  Keyboard.dismiss();
+
+                  setMenuOpen(true);
+                }}
+
+                style={({ pressed }) => [styles.menuToggle, pressed && styles.rowPressed]}
+              >
+                <AppIcon name="menu" />
+              </Pressable>
+            ) : (
+              <View style={styles.headerSpacer} />
+            )}
+
+            <Image
+              source={logo}
+
+              style={styles.logo}
+
+              resizeMode="contain"
+
+              accessibilityLabel="ReluvoAI"
+            />
+          </View>
+
+          {auth && (
+            <MobileNotificationBridge
+              token={auth}
+              onOpen={openNotification}
+              visible={!!me && !checking}
+            />
           )}
 
-          <Image
-            source={logo}
+          <Modal
+            visible={!!auth && !!me && !checking && menuOpen}
 
-            style={styles.logo}
+            transparent
 
-            resizeMode="contain"
+            animationType="fade"
 
-            accessibilityLabel="ReluvoAI"
-          />
-        </View>
+            presentationStyle="overFullScreen"
 
-        {auth && (
-          <MobileNotificationBridge
-            token={auth}
-            onOpen={openNotification}
-            visible={!!me && !checking}
-          />
-        )}
+            onRequestClose={() => setMenuOpen(false)}
+          >
+            <View style={styles.drawerBackdrop}>
+              <Pressable
+                style={StyleSheet.absoluteFill}
 
-        <Modal
-          visible={!!auth && !!me && !checking && menuOpen}
+                accessibilityRole="button"
 
-          transparent
+                accessibilityLabel={localize('Menü schließen')}
 
-          animationType="fade"
+                onPress={() => setMenuOpen(false)}
+              />
 
-          presentationStyle="overFullScreen"
+              <SafeAreaView
+                style={styles.drawer}
 
-          onRequestClose={() => setMenuOpen(false)}
-        >
-          <View style={styles.drawerBackdrop}>
-            <Pressable
-              style={StyleSheet.absoluteFill}
+                edges={['top', 'bottom', 'left']}
 
-              accessibilityRole="button"
+                accessibilityViewIsModal
+              >
+                <View style={styles.drawerHeader}>
+                  <AppearanceText style={styles.drawerTitle}>Menü</AppearanceText>
 
-              accessibilityLabel={localize("Menü schließen")}
+                  <Pressable
+                    accessibilityRole="button"
 
-              onPress={() => setMenuOpen(false)}
-            />
+                    accessibilityLabel={localize('Menü schließen')}
 
-            <SafeAreaView
-              style={styles.drawer}
+                    onPress={() => setMenuOpen(false)}
 
-              edges={['top', 'bottom', 'left']}
+                    style={styles.menuToggle}
+                  >
+                    <AppIcon name="close" />
+                  </Pressable>
+                </View>
 
-              accessibilityViewIsModal
-            >
-              <View style={styles.drawerHeader}>
-                <AppearanceText style={styles.drawerTitle}>Menü</AppearanceText>
+                <View style={styles.drawerIdentity}>
+                  <View style={styles.drawerAvatar}>
+                    <AppearanceText style={styles.drawerInitials}>
+                      {me?.employee.first_name.slice(0, 1)}
 
-                <Pressable
-                  accessibilityRole="button"
+                      {me?.employee.last_name.slice(0, 1)}
+                    </AppearanceText>
+                  </View>
 
-                  accessibilityLabel={localize("Menü schließen")}
+                  <View style={styles.identityCopy}>
+                    <AppearanceText style={styles.drawerName}>
+                      {me?.employee.first_name} {me?.employee.last_name}
+                    </AppearanceText>
 
-                  onPress={() => setMenuOpen(false)}
+                    <AppearanceText style={styles.drawerCompany}>{me?.company.name}</AppearanceText>
+                  </View>
+                </View>
 
-                  style={styles.menuToggle}
+                <ScrollView
+                  style={styles.flex}
+
+                  contentContainerStyle={styles.drawerItems}
+
+                  showsVerticalScrollIndicator={false}
                 >
-                  <AppIcon name="close" />
-                </Pressable>
-              </View>
+                  <AppearanceText style={styles.drawerGroup}>{t('Mein Arbeitstag')}</AppearanceText>
 
-              <View style={styles.drawerIdentity}>
-                <View style={styles.drawerAvatar}>
-                  <AppearanceText style={styles.drawerInitials}>
-                    {me?.employee.first_name.slice(0, 1)}
+                  {(
+                    [
+                      ['today', 'Heute'],
 
-                    {me?.employee.last_name.slice(0, 1)}
-                  </AppearanceText>
+                      ['time', 'Zeiterfassung'],
+
+                      ['schedule', 'Arbeitsplan'],
+
+                      ['documents', 'Postfach'],
+                      ['payroll', 'Abrechnungen'],
+
+                      ['absences', 'Abwesenheiten'],
+
+                      ['profile', 'Mein Konto'],
+                    ] as const
+                  )
+                    .filter(([id]) => tabAllowed(id))
+                    .map(([id, label]) => {
+                      const active = tab === id || (id === 'profile' && tab === 'access');
+
+                      return (
+                        <Pressable
+                          key={id}
+
+                          accessibilityRole="button"
+
+                          accessibilityState={{ selected: active, disabled: busy }}
+
+                          disabled={busy}
+
+                          style={({ pressed }) => [
+                            styles.drawerItem,
+
+                            active && styles.drawerItemActive,
+
+                            pressed && styles.rowPressed,
+
+                            busy && styles.disabled,
+                          ]}
+
+                          onPress={() => {
+                            if (id === 'time' && tab !== 'time') setStampProject('');
+
+                            setTab(id);
+
+                            setMenuOpen(false);
+                          }}
+                        >
+                          <View style={[styles.drawerIcon, active && styles.drawerIconActive]}>
+                            <AppIcon
+                              name={id === 'payroll' ? 'documents' : id}
+                              color={active ? '#542d86' : '#79648b'}
+                            />
+                          </View>
+
+                          <AppearanceText
+                            style={[styles.drawerItemText, active && styles.drawerItemTextActive]}
+                          >
+                            {t(label)}
+                          </AppearanceText>
+
+                          {active && <View style={styles.activeDot} />}
+                        </Pressable>
+                      );
+                    })}
+                  <View style={styles.drawerPreferences}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: settingsOpen }}
+                      style={({ pressed }) => [styles.drawerItem, pressed && styles.rowPressed]}
+                      onPress={() => setSettingsOpen((value) => !value)}
+                    >
+                      <AppearanceText style={styles.drawerName}>
+                        {t('Einstellungen')}
+                      </AppearanceText>
+                      <AppearanceText style={styles.drawerCompany}>
+                        {settingsOpen ? '−' : '+'}
+                      </AppearanceText>
+                    </Pressable>
+                    {settingsOpen && (
+                      <View style={styles.drawerSettingsBody}>
+                        <AppearanceText style={styles.label}>{t('Sprache')}</AppearanceText>
+                        <View style={styles.languageChoices}>
+                          {Object.entries(languages).map(([id, name]) => {
+                            const active = lang === id;
+                            return (
+                              <Pressable
+                                key={id}
+                                accessibilityRole="radio"
+                                accessibilityState={{ checked: active }}
+                                style={[
+                                  styles.languageChoice,
+                                  active && styles.languageChoiceActive,
+                                ]}
+                                onPress={() => {
+                                  if (!isLanguage(id)) return;
+                                  setLang(id);
+                                  void languageStore
+                                    .setItemAsync('reluvo.language', id)
+                                    .catch(() => {});
+                                }}
+                              >
+                                <AppearanceText
+                                  style={active ? styles.drawerItemTextActive : styles.drawerName}
+                                >
+                                  {name}
+                                </AppearanceText>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                        <AppearanceMenu english={lang === 'en'} />
+                      </View>
+                    )}
+                  </View>
+                </ScrollView>
+
+                <View style={styles.drawerFooter}>
+                  <Pressable
+                    accessibilityRole="button"
+
+                    accessibilityState={{ disabled: busy }}
+
+                    disabled={busy}
+
+                    style={({ pressed }) => [
+                      styles.drawerItem,
+
+                      pressed && styles.rowPressed,
+
+                      busy && styles.disabled,
+                    ]}
+
+                    onPress={() =>
+                      Alert.alert('Abmelden?', 'Möchten Sie sich auf diesem Gerät abmelden?', [
+                        { text: 'Abbrechen', style: 'cancel' },
+
+                        {
+                          text: 'Abmelden',
+
+                          style: 'destructive',
+
+                          onPress: () => {
+                            setMenuOpen(false);
+
+                            void logout();
+                          },
+                        },
+                      ])
+                    }
+                  >
+                    <View style={styles.logoutIcon}>
+                      <AppIcon name="logout" color="#a22b46" />
+                    </View>
+
+                    <AppearanceText style={styles.logoutText}>{t('Abmelden')}</AppearanceText>
+                  </Pressable>
                 </View>
+              </SafeAreaView>
+            </View>
+          </Modal>
 
-                <View style={styles.identityCopy}>
-                  <AppearanceText style={styles.drawerName}>
-                    {me?.employee.first_name} {me?.employee.last_name}
-                  </AppearanceText>
+          <Modal
+            visible={countryPicker && editingProfile && !!me}
 
-                  <AppearanceText style={styles.drawerCompany}>{me?.company.name}</AppearanceText>
-                </View>
+            animationType="slide"
+
+            onRequestClose={() => setCountryPicker(false)}
+          >
+            <SafeAreaView style={styles.safe}>
+              <View style={styles.content}>
+                <AppearanceText style={styles.cardTitle}>Land auswählen</AppearanceText>
+
+                <Field label="Land suchen" value={countrySearch} onChange={setCountrySearch} />
+
+                <Button
+                  title={localize('Schließen')}
+                  secondary
+                  onPress={() => setCountryPicker(false)}
+                />
               </View>
 
               <ScrollView
-                style={styles.flex}
+                keyboardShouldPersistTaps="handled"
 
-                contentContainerStyle={styles.drawerItems}
-
-                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 22 }}
               >
-                <AppearanceText style={styles.drawerGroup}>{t('Mein Arbeitstag')}</AppearanceText>
+                <Button
+                  title="Keine Angabe"
 
-                {(
-                  [
-                    ['today', 'Heute'],
+                  secondary
 
-                    ['time', 'Zeiterfassung'],
+                  onPress={() => {
+                    setContacts((values) => ({ ...values, country_code: '' }));
 
-                    ['schedule', 'Arbeitsplan'],
+                    setCountryPicker(false);
+                  }}
+                />
 
-                    ['documents', 'Postfach'],
-                    ['payroll', 'Abrechnungen'],
+                {countries
 
-                    ['absences', 'Abwesenheiten'],
+                  .filter(([, name]) =>
+                    name
 
-                    ['profile', 'Mein Konto'],
-                  ] as const
-                )
-                  .filter(([id]) => tabAllowed(id))
-                  .map(([id, label]) => {
-                    const active = tab === id || (id === 'profile' && tab === 'access');
+                      .toLocaleLowerCase('de-DE')
 
-                    return (
-                      <Pressable
-                        key={id}
+                      .includes(countrySearch.trim().toLocaleLowerCase('de-DE')),
+                  )
 
-                        accessibilityRole="button"
+                  .map(([code, name]) => (
+                    <Pressable
+                      key={code}
 
-                        accessibilityState={{ selected: active, disabled: busy }}
+                      accessibilityRole="radio"
 
-                        disabled={busy}
+                      accessibilityState={{ checked: contacts.country_code === code }}
 
-                        style={({ pressed }) => [
-                          styles.drawerItem,
+                      style={[styles.tab, styles.profileRow]}
 
-                          active && styles.drawerItemActive,
-
-                          pressed && styles.rowPressed,
-
-                          busy && styles.disabled,
-                        ]}
-
-                        onPress={() => {
-                          if (id === 'time' && tab !== 'time') setStampProject('');
-
-                          setTab(id);
-
-                          setMenuOpen(false);
-                        }}
-                      >
-                        <View style={[styles.drawerIcon, active && styles.drawerIconActive]}>
-                          <AppIcon
-                            name={id === 'payroll' ? 'documents' : id}
-                            color={active ? '#542d86' : '#79648b'}
-                          />
-                        </View>
-
-                        <AppearanceText
-                          style={[styles.drawerItemText, active && styles.drawerItemTextActive]}
-                        >
-                          {t(label)}
-                        </AppearanceText>
-
-                        {active && <View style={styles.activeDot} />}
-                      </Pressable>
-                    );
-                  })}
-                <View style={styles.drawerPreferences}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: settingsOpen }}
-                    style={({ pressed }) => [styles.drawerItem, pressed && styles.rowPressed]}
-                    onPress={() => setSettingsOpen(value => !value)}
-                  >
-                    <AppearanceText style={styles.drawerName}>{t('Einstellungen')}</AppearanceText>
-                    <AppearanceText style={styles.drawerCompany}>{settingsOpen ? '−' : '+'}</AppearanceText>
-                  </Pressable>
-                  {settingsOpen && (
-                    <View style={styles.drawerSettingsBody}>
-                      <AppearanceText style={styles.label}>{t('Sprache')}</AppearanceText>
-                      <View style={styles.languageChoices}>
-                        {Object.entries(languages).map(([id, name]) => {
-                          const active = lang === id;
-                          return (
-                            <Pressable key={id}
-                              accessibilityRole="radio"
-                              accessibilityState={{ checked: active }}
-                              style={[styles.languageChoice, active && styles.languageChoiceActive]}
-                              onPress={() => {
-                                if (!isLanguage(id)) return;
-                                setLang(id);
-                                void languageStore.setItemAsync('reluvo.language', id).catch(() => {});
-                              }}
-                            >
-                              <AppearanceText style={active ? styles.drawerItemTextActive : styles.drawerName}>
-                                {name}
-                              </AppearanceText>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                      <AppearanceMenu english={lang === 'en'} />
-                    </View>
-                  )}
-                </View>
-              </ScrollView>
-
-              <View style={styles.drawerFooter}>
-                <Pressable
-                  accessibilityRole="button"
-
-                  accessibilityState={{ disabled: busy }}
-
-                  disabled={busy}
-
-                  style={({ pressed }) => [
-                    styles.drawerItem,
-
-                    pressed && styles.rowPressed,
-
-                    busy && styles.disabled,
-                  ]}
-
-                  onPress={() =>
-                    Alert.alert('Abmelden?', 'Möchten Sie sich auf diesem Gerät abmelden?', [
-                      { text: 'Abbrechen', style: 'cancel' },
-
-                      {
-                        text: 'Abmelden',
-
-                        style: 'destructive',
-
-                        onPress: () => {
-                          setMenuOpen(false);
-
-                          void logout();
-                        },
-                      },
-                    ])
-                  }
-                >
-                  <View style={styles.logoutIcon}>
-                    <AppIcon name="logout" color="#a22b46" />
-                  </View>
-
-                  <AppearanceText style={styles.logoutText}>{t('Abmelden')}</AppearanceText>
-                </Pressable>
-              </View>
-            </SafeAreaView>
-          </View>
-        </Modal>
-
-        <Modal
-          visible={countryPicker && editingProfile && !!me}
-
-          animationType="slide"
-
-          onRequestClose={() => setCountryPicker(false)}
-        >
-          <SafeAreaView style={styles.safe}>
-            <View style={styles.content}>
-              <AppearanceText style={styles.cardTitle}>Land auswählen</AppearanceText>
-
-              <Field label="Land suchen" value={countrySearch} onChange={setCountrySearch} />
-
-              <Button title={localize("Schließen")} secondary onPress={() => setCountryPicker(false)} />
-            </View>
-
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-
-              contentContainerStyle={{ paddingHorizontal: 22 }}
-            >
-              <Button
-                title="Keine Angabe"
-
-                secondary
-
-                onPress={() => {
-                  setContacts((values) => ({ ...values, country_code: '' }));
-
-                  setCountryPicker(false);
-                }}
-              />
-
-              {countries
-
-                .filter(([, name]) =>
-                  name
-
-                    .toLocaleLowerCase('de-DE')
-
-                    .includes(countrySearch.trim().toLocaleLowerCase('de-DE')),
-                )
-
-                .map(([code, name]) => (
-                  <Pressable
-                    key={code}
-
-                    accessibilityRole="radio"
-
-                    accessibilityState={{ checked: contacts.country_code === code }}
-
-                    style={[styles.tab, styles.profileRow]}
-
-                    onPress={() => {
-                      setContacts((values) => ({ ...values, country_code: code }));
-
-                      setCountryPicker(false);
-                    }}
-                  >
-                    <AppearanceText style={styles.label}>{name}</AppearanceText>
-                  </Pressable>
-                ))}
-            </ScrollView>
-          </SafeAreaView>
-        </Modal>
-
-        <ScrollView
-          ref={mainScroll}
-
-          keyboardShouldPersistTaps="handled"
-
-          keyboardDismissMode="on-drag"
-
-          showsVerticalScrollIndicator={false}
-
-          contentContainerStyle={styles.content}
-        >
-          <View accessibilityLiveRegion="polite">
-            {!!error && (
-              <AppearanceText accessibilityRole="alert" style={styles.error}>
-                {error}
-              </AppearanceText>
-            )}
-
-            {!!notice && <AppearanceText style={styles.notice}>{notice}</AppearanceText>}
-          </View>
-
-          {checking ? (
-            <AppearanceText style={styles.text}>Zugang wird geprüft …</AppearanceText>
-          ) : !auth ? (
-            recover ? (
-              <MobileRecovery
-                key={recover + ':' + recoveryCode}
-
-                initialCompany={company}
-                initialIdentity={number}
-
-                setup={recover === 'setup'}
-
-                initialCode={recoveryCode}
-
-                openReset={(firm, personnelId) => {
-                  setCompany(firm.trim().toUpperCase());
-                  if (/^\d+$/.test(personnelId.trim())) setNumber(personnelId.trim());
-                  setRecoveryCode('');
-                  setRecover('reset');
-                }}
-
-                close={(credentials) => {
-                  setRecover(null);
-                  setRecoveryCode('');
-                  if (!credentials) return;
-                  rememberAccountReady();
-                  if (credentials.companyCode) setCompany(credentials.companyCode);
-                  if (/^\d+$/.test(credentials.identity)) setNumber(credentials.identity);
-                  setPassword('');
-                  setNotice('Passwort gespeichert. Melden Sie sich mit Ihrem neuen Passwort an.');
-                }}
-              />
-            ) : (
-              <>
-                <AppearanceText style={styles.title}>Anmelden</AppearanceText>
-                <AppearanceText style={styles.text}>Mit Ihrem Firmenkonto anmelden.</AppearanceText>
-                {!returning && (
-                  <View style={styles.firstAccess}>
-                    <AppearanceText style={styles.label}>Zum ersten Mal hier?</AppearanceText>
-                    <Button title="Ersten Zugang einrichten" secondary disabled={busy} onPress={() => {
-                      setError('');
-                      setNotice('');
-                      setRecover('setup');
-                    }} />
-                  </View>
-                )}
-
-                <View style={styles.card}>
-                  <Field label="Firmencode *" value={company} onChange={setCompany} max={12} />
-
-                  <Field
-                    label="Personal-ID *"
-
-                    value={number}
-
-                    onChange={(v) => setNumber(v.replace(/\D/g, ''))}
-
-                    keyboard="number-pad"
-
-                    max={19}
-                  />
-
-                  <Field label="Passwort *" value={password} onChange={setPassword} secure />
-
-                  <Button
-                    title={busy ? 'Wird angemeldet …' : 'Anmelden'}
-
-                    disabled={busy}
-
-                    onPress={() => void login()}
-                  />
-
-                  <Button
-                    title="Passwort vergessen?"
-
-                    secondary
-
-                    disabled={busy}
-
-                    onPress={() => {
-                      setError('');
-
-                      setNotice('');
-
-                      setRecover('reset');
-                    }}
-                  />
-                </View>
-                {returning && (
-                  <View>
-                    <Button title="Hilfe zur Anmeldung" secondary disabled={busy}
-                      onPress={() => setShowLoginHelp(value => !value)} />
-                    {showLoginHelp && <Button title="Weiteres Konto einrichten" secondary disabled={busy}
                       onPress={() => {
-                        setError('');
-                        setNotice('');
-                        setRecover('setup');
-                      }} />}
-                  </View>
-                )}
-              </>
-            )
-          ) : !me ? (
-            <View style={styles.card}>
-              <AppearanceText style={styles.text}>
-                Ihre Daten werden erst nach einer erfolgreichen Zugangsprüfung angezeigt.
-              </AppearanceText>
+                        setContacts((values) => ({ ...values, country_code: code }));
 
-              <Button
-                title="Erneut verbinden"
+                        setCountryPicker(false);
+                      }}
+                    >
+                      <AppearanceText style={styles.label}>{name}</AppearanceText>
+                    </Pressable>
+                  ))}
+              </ScrollView>
+            </SafeAreaView>
+          </Modal>
 
-                disabled={busy}
+          <ScrollView
+            ref={mainScroll}
 
-                onPress={() => {
-                  if (auth) void load(auth);
-                }}
-              />
+            keyboardShouldPersistTaps="handled"
 
-              <Button
-                title="Auf diesem Gerät abmelden"
+            keyboardDismissMode="on-drag"
 
-                secondary
+            showsVerticalScrollIndicator={false}
 
-                disabled={busy}
-
-                onPress={() => void logout()}
-              />
-            </View>
-          ) : (
-            <>
-              <View style={styles.pageHeading}>
-                <AppearanceText style={styles.eyebrow}>{me.company.name}</AppearanceText>
-
-                <AppearanceText style={styles.title}>
-                  {tab === 'today'
-                    ? 'Hallo, ' + me.employee.first_name
-                    : tab === 'time'
-                      ? 'Zeiterfassung'
-                      : tab === 'schedule'
-                        ? 'Arbeitsplan'
-                        : tab === 'payroll'
-                          ? 'Abrechnungen'
-                          : tab === 'documents'
-                            ? 'Postfach'
-                            : tab === 'absences'
-                              ? 'Abwesenheiten'
-                              : tab === 'profile'
-                                ? 'Mein Konto'
-                                : 'Mein Konto'}
+            contentContainerStyle={styles.content}
+          >
+            <View accessibilityLiveRegion="polite">
+              {!!error && (
+                <AppearanceText accessibilityRole="alert" style={styles.error}>
+                  {error}
                 </AppearanceText>
-              </View>
-
-              {(tab === 'profile' || tab === 'access') && (
-                <View style={styles.accountTabs}>
-                  <Button
-                    title={localize("Profil")}
-
-                    secondary={tab !== 'profile'}
-
-                    onPress={() => setTab('profile')}
-
-                    disabled={busy}
-                  />
-
-                  <Button
-                    title="Passwort ändern"
-
-                    secondary={tab !== 'access'}
-
-                    onPress={() => void security()}
-
-                    disabled={busy}
-                  />
-                </View>
               )}
 
-              {tab === 'today' ? (
-                <>
-                  {tabAllowed('time') && (
-                    <View style={styles.hero}>
-                      <AppearanceText style={styles.heroTitle}><InterfaceLabel label={localize("Arbeitszeit")} /></AppearanceText>
+              {!!notice && <AppearanceText style={styles.notice}>{notice}</AppearanceText>}
+            </View>
 
-                      <AppearanceText style={styles.heroText}>Projekt wählen und Arbeitszeit erfassen.</AppearanceText>
+            {checking ? (
+              <AppearanceText style={styles.text}>Zugang wird geprüft …</AppearanceText>
+            ) : !auth ? (
+              recover ? (
+                <MobileRecovery
+                  key={recover + ':' + recoveryCode}
 
-                      <Pressable
-                        accessibilityRole="button"
+                  initialCompany={company}
+                  initialIdentity={number}
 
-                        style={styles.heroAction}
+                  setup={recover === 'setup'}
 
-                        onPress={() => {
-                          setStampProject('');
+                  initialCode={recoveryCode}
 
-                          setTab('time');
-                        }}
-                      >
-                        <AppearanceText style={styles.heroActionText}>Zeiterfassung öffnen</AppearanceText>
-                      </Pressable>
-                    </View>
-                  )}
-                  {licenseError && (
-                    <View style={styles.card}>
-                      <AppearanceText style={styles.text}>
-                        Ihre Arbeitsbereiche konnten noch nicht geladen werden.
-                      </AppearanceText>
-                      <Button
-                        title="Erneut laden"
-                        onPress={() => {
-                          if (auth) void load(auth);
-                        }}
-                      />
-                    </View>
-                  )}
-                  {license && license.modules.length === 0 && !license.closingTime && (
-                    <View style={styles.card}>
-                      <AppearanceText style={styles.text}>
-                        Ihr Konto ist bereit. Sobald der Firmenadmin Apps freischaltet, finden Sie
-                        diese hier.
-                      </AppearanceText>
-                    </View>
-                  )}
+                  openReset={(firm, personnelId) => {
+                    setCompany(firm.trim().toUpperCase());
+                    if (/^\d+$/.test(personnelId.trim())) setNumber(personnelId.trim());
+                    setRecoveryCode('');
+                    setRecover('reset');
+                  }}
 
-                  <View style={styles.quickSection}>
-                    <AppearanceText style={styles.sectionLabel}>Schnellzugriff</AppearanceText>
-
-                    <View style={styles.quickList}>
-                      {(
-                        [
-                          ['schedule', 'Arbeitsplan', 'Ihre nächsten Einsätze'],
-
-                          ['documents', 'Postfach', 'Nachrichten und Anhänge'],
-                          ['payroll', 'Abrechnungen', 'Ihre freigegebenen Gehaltsunterlagen'],
-
-                          ['absences', 'Abwesenheiten', 'Urlaub und Krankmeldung'],
-
-                          ['profile', 'Mein Konto', 'Profil und Passwort'],
-                        ] as const
-                      )
-                        .filter(([id]) => tabAllowed(id))
-                        .map(([id, title, hint], index) => (
-                          <Pressable
-                            key={id}
-
-                            accessibilityRole="button"
-
-                            onPress={() => setTab(id)}
-
-                            style={({ pressed }) => [
-                              styles.quickRow,
-
-                              index > 0 && styles.quickDivider,
-
-                              pressed && styles.rowPressed,
-                            ]}
-                          >
-                            <View style={styles.quickIcon}>
-                              <AppIcon name={id === 'payroll' ? 'documents' : id} />
-                            </View>
-
-                            <View style={styles.quickCopy}>
-                              <AppearanceText style={styles.quickTitle}>{title}</AppearanceText>
-
-                              <AppearanceText style={styles.quickHint}>{hint}</AppearanceText>
-                            </View>
-
-                            <AppIcon name="arrow" color="#a28cb3" />
-                          </Pressable>
-                        ))}
-                    </View>
-                  </View>
-                </>
-              ) : !tabAllowed(tab) ? (
-                <View style={styles.card}>
-                  <AppearanceText style={styles.text}>
-                    Dieser Bereich ist derzeit nicht verfügbar. Bitte wenden Sie sich an den
-                    Firmenadmin.
-                  </AppearanceText>
-                  <Button title="Zur Übersicht" onPress={() => setTab('today')} />
-                </View>
-              ) : tab === 'time' && auth && !license?.modules.includes('zeiten') ? (
-                <FinishTime
-                  token={auth}
-                  onDone={() => {
-                    setTab('today');
-                    void load(auth);
+                  close={(credentials) => {
+                    setRecover(null);
+                    setRecoveryCode('');
+                    if (!credentials) return;
+                    rememberAccountReady();
+                    if (credentials.companyCode) setCompany(credentials.companyCode);
+                    if (/^\d+$/.test(credentials.identity)) setNumber(credentials.identity);
+                    setPassword('');
+                    setNotice('Passwort gespeichert. Melden Sie sich mit Ihrem neuen Passwort an.');
                   }}
                 />
-              ) : tab === 'time' && auth ? (
-                <TimeScreen
-                  key={auth + ':' + stampProject}
-
-                  token={auth}
-
-                  pending={pendingTime}
-
-                  preferredProject={stampProject}
-
-                  notificationTarget={notificationTarget ?? undefined}
-                />
-              ) : tab === 'schedule' && auth ? (
-                <WorkScheduleScreen
-                  key={auth}
-
-                  token={auth}
-
-                  initialWeek={
-                    notificationTarget?.area === 'schedule' ? notificationTarget.week : undefined
-                  }
-
-                  onStamp={(project) => {
-                    if (!license?.modules.includes('zeiten')) {
-                      Alert.alert(
-                        'Zeiterfassung nicht verfügbar',
-                        'Bitte wenden Sie sich an den Firmenadmin.',
-                      );
-                      return;
-                    }
-                    setStampProject(project);
-
-                    setTab('time');
-                  }}
-                />
-              ) : tab === 'payroll' && auth ? (
-                <PayrollScreen
-                  key={auth + String(notificationTarget?.id)}
-                  token={auth}
-                  selectedDocument={
-                    notificationTarget?.area === 'payroll' ? notificationTarget.id : undefined
-                  }
-                />
-              ) : tab === 'documents' && auth ? (
-                <DocumentsScreen
-                  key={auth + String(notificationTarget?.id)}
-                  token={auth}
-                  notificationTarget={
-                    notificationTarget?.area === 'documents' ? notificationTarget : undefined
-                  }
-                />
-              ) : tab === 'absences' && auth ? (
-                <AbsencesScreen
-                  key={auth + String(notificationTarget?.id)}
-                  token={auth}
-                  notificationTarget={
-                    notificationTarget?.area === 'absences' ? notificationTarget : undefined
-                  }
-                />
-              ) : tab === 'profile' ? (
-                <>
-                  <Button
-                    title={
-                      notificationSettings
-                        ? 'Mitteilungseinstellungen schließen'
-                        : 'Mitteilungseinstellungen'
-                    }
-                    secondary
-                    onPress={() => setNotificationSettings((v) => !v)}
-                  />
-
-                  {notificationSettings && auth && <MobileNotificationSettings token={auth} />}
-
-                  <View style={styles.profileSection}>
-                    <View style={styles.profileIdentity}>
-                      {auth && (
-                        <EmployeePhoto
-                          key={auth}
-
-                          token={auth}
-
-                          initials={(
-                            me.employee.first_name.slice(0, 1) + me.employee.last_name.slice(0, 1)
-                          ).toLocaleUpperCase('de-DE')}
-                        />
-                      )}
-
-                      <View style={styles.profileIdentityText}>
-                        <AppearanceText style={styles.cardTitle}>
-                          {me.employee.first_name} {me.employee.last_name}
-                        </AppearanceText>
-
-                        <AppearanceText style={styles.text}><InterfaceLabel label={localize("Personal-ID")} /> {me.employee.personnel_number}</AppearanceText>
-                      </View>
-                    </View>
-
-                    <AppearanceText style={styles.text}>
-                      Die Personal-ID bleibt unverändert. Namensänderungen übernimmt Ihr
-                      Firmenadmin.
-                    </AppearanceText>
-
-                    <View style={styles.profileRow}>
-                      <AppearanceText style={styles.label}><InterfaceLabel label={localize("Geburtsdatum")} /></AppearanceText>
-
-                      <AppearanceText selectable style={styles.text}>
-                        {me.employee.date_of_birth?.split('-').reverse().join('.') || '–'}
-                      </AppearanceText>
-                    </View>
-
-                    {!editingProfile &&
-                      contactFields.map(([key, label]) => (
-                        <View key={key} style={styles.profileRow}>
-                          <AppearanceText style={styles.label}><InterfaceLabel label={label} /></AppearanceText>
-
-                          <AppearanceText selectable style={styles.text}>
-                            {(key === 'country_code'
-                              ? countryName(me.employee[key])
-                              : me.employee[key]) || '–'}
-                          </AppearanceText>
-                        </View>
-                      ))}
-
-                    {!editingProfile && (
-                      <Button
-                        title="Kontaktangaben bearbeiten"
-
-                        secondary
-
-                        onPress={() => setEditingProfile(true)}
-                      />
-                    )}
-
-                    {editingProfile &&
-                      contactFields.map(([key, label, keyboard, max]) =>
-                        key === 'country_code' ? (
-                          <View key={key} style={styles.field}>
-                            <AppearanceText style={styles.label}><InterfaceLabel label={localize("Land")} /></AppearanceText>
-
-                            <Button
-                              title={countryName(contacts.country_code) || 'Land auswählen'}
-
-                              secondary
-
-                              onPress={() => {
-                                setCountrySearch('');
-
-                                setCountryPicker(true);
-                              }}
-                            />
-                          </View>
-                        ) : (
-                          <Field
-                            key={key}
-
-                            label={label}
-
-                            value={contacts[key] ?? ''}
-
-                            keyboard={keyboard}
-
-                            max={max}
-
-                            onChange={(v) => setContacts((c) => ({ ...c, [key]: v }))}
-                          />
-                        ),
-                      )}
-
-                    {editingProfile && (
-                      <Button
-                        title="Kontaktangaben speichern"
-
-                        disabled={busy}
-
-                        onPress={() =>
-                          void work(async () => {
-                            await request(
-                              '/profile',
-
-                              auth,
-
-                              { ...contacts, version: me.employee.version },
-
-                              'PATCH',
-                            );
-
-                            await load(auth!);
-
-                            setEditingProfile(false);
-
-                            setNotice('Kontaktangaben gespeichert.');
-                          })
-                        }
-                      />
-                    )}
-
-                    {editingProfile && (
-                      <Button
-                        title={localize("Abbrechen")}
-
-                        secondary
-
-                        disabled={busy}
-
-                        onPress={() => {
-                          show(me);
-
-                          setEditingProfile(false);
-                        }}
-                      />
-                    )}
-                  </View>
-
-                  <View style={styles.profileSection}>
-                    <AppearanceText style={styles.cardTitle}>Meine Beschäftigung</AppearanceText>
-
-                    {!me.contracts.length ? (
-                      <AppearanceText style={styles.text}>
-                        Ihre Firma hat noch keine Beschäftigungsdaten hinterlegt.
-                      </AppearanceText>
-                    ) : (
-                      me.contracts.map((c) => (
-                        <View key={c.id} style={styles.contract}>
-                          <AppearanceText style={styles.label}>{types[c.employment_type]}</AppearanceText>
-
-                          <AppearanceText style={styles.text}>
-                            Beginn: {c.valid_from.split('-').reverse().join('.')} ·{' '}
-                            {c.valid_until
-                              ? 'Ende: ' + c.valid_until.split('-').reverse().join('.')
-                              : 'Unbefristet'}
-                          </AppearanceText>
-
-                          <AppearanceText style={styles.text}>
-                            {Math.floor(c.target_minutes / 60)} Std. {c.target_minutes % 60} Min.
-                            pro {c.hours_basis === 'week' ? 'Woche' : 'Monat'}
-                          </AppearanceText>
-
-                          {!!c.job_title && <AppearanceText style={styles.text}>{c.job_title}</AppearanceText>}
-
-                          {!!c.department && <AppearanceText style={styles.text}>{c.department}</AppearanceText>}
-                        </View>
-                      ))
-                    )}
-                  </View>
-                </>
               ) : (
                 <>
-                  <RecoveryEmail auth={auth} email={me.employee.contact_email} />
+                  <AppearanceText style={styles.title}>Anmelden</AppearanceText>
+                  <AppearanceText style={styles.text}>
+                    Mit Ihrem Firmenkonto anmelden.
+                  </AppearanceText>
+                  {!returning && (
+                    <View style={styles.firstAccess}>
+                      <AppearanceText style={styles.label}>Zum ersten Mal hier?</AppearanceText>
+                      <Button
+                        title="Ersten Zugang einrichten"
+                        secondary
+                        disabled={busy}
+                        onPress={() => {
+                          setError('');
+                          setNotice('');
+                          setRecover('setup');
+                        }}
+                      />
+                    </View>
+                  )}
 
                   <View style={styles.card}>
-                    <AppearanceText style={styles.cardTitle}>Passwort freiwillig ändern</AppearanceText>
-
-                    <AppearanceText style={styles.text}>
-                      Sie können Ihr bisheriges Passwort weiterverwenden oder hier ein persönliches
-                      Passwort wählen.
-                    </AppearanceText>
+                    <Field label="Firmencode *" value={company} onChange={setCompany} max={12} />
 
                     <Field
-                      label="Bisheriges Passwort"
+                      label="Personal-ID *"
 
-                      value={current}
+                      value={number}
 
-                      onChange={setCurrent}
+                      onChange={(v) => setNumber(v.replace(/\D/g, ''))}
 
-                      secure
+                      keyboard="number-pad"
+
+                      max={19}
                     />
 
-                    <Field
-                      label="Neues Passwort (12–128 Zeichen)"
-
-                      value={next}
-
-                      onChange={setNext}
-
-                      secure
-                    />
-
-                    <Field
-                      label="Neues Passwort wiederholen"
-
-                      value={repeat}
-
-                      onChange={setRepeat}
-
-                      secure
-                    />
+                    <Field label="Passwort *" value={password} onChange={setPassword} secure />
 
                     <Button
-                      title="Passwort ändern"
+                      title={busy ? 'Wird angemeldet …' : 'Anmelden'}
 
                       disabled={busy}
 
-                      onPress={() =>
-                        void work(async () => {
-                          if (next !== repeat)
-                            throw new Error('Die neuen Passwörter stimmen nicht überein.');
-
-                          if (next.length < 12)
-                            throw new Error('Das neue Passwort benötigt mindestens zwölf Zeichen.');
-
-                          const data = { currentPassword: current, newPassword: next };
-
-                          setCurrent('');
-
-                          setNext('');
-
-                          setRepeat('');
-
-                          const r = await request<{ token: string }>('/auth/password', auth, data);
-
-                          await adopt(r.token);
-
-                          setSessions([]);
-
-                          setNotice('Passwort geändert. Andere Geräte wurden abgemeldet.');
-                        })
-                      }
+                      onPress={() => void login()}
                     />
-                  </View>
-
-                  <View style={styles.card}>
-                    <AppearanceText style={styles.cardTitle}>Angemeldete Geräte</AppearanceText>
 
                     <Button
-                      title="Sitzungen aktualisieren"
+                      title="Passwort vergessen?"
 
                       secondary
 
                       disabled={busy}
 
-                      onPress={() => void security()}
+                      onPress={() => {
+                        setError('');
+
+                        setNotice('');
+
+                        setRecover('reset');
+                      }}
+                    />
+                  </View>
+                  {returning && (
+                    <View>
+                      <Button
+                        title="Hilfe zur Anmeldung"
+                        secondary
+                        disabled={busy}
+                        onPress={() => setShowLoginHelp((value) => !value)}
+                      />
+                      {showLoginHelp && (
+                        <Button
+                          title="Weiteres Konto einrichten"
+                          secondary
+                          disabled={busy}
+                          onPress={() => {
+                            setError('');
+                            setNotice('');
+                            setRecover('setup');
+                          }}
+                        />
+                      )}
+                    </View>
+                  )}
+                </>
+              )
+            ) : !me ? (
+              <View style={styles.card}>
+                <AppearanceText style={styles.text}>
+                  Ihre Daten werden erst nach einer erfolgreichen Zugangsprüfung angezeigt.
+                </AppearanceText>
+
+                <Button
+                  title="Erneut verbinden"
+
+                  disabled={busy}
+
+                  onPress={() => {
+                    if (auth) void load(auth);
+                  }}
+                />
+
+                <Button
+                  title="Auf diesem Gerät abmelden"
+
+                  secondary
+
+                  disabled={busy}
+
+                  onPress={() => void logout()}
+                />
+              </View>
+            ) : (
+              <>
+                <View style={styles.pageHeading}>
+                  <AppearanceText style={styles.eyebrow}>{me.company.name}</AppearanceText>
+
+                  <AppearanceText style={styles.title}>
+                    {tab === 'today'
+                      ? 'Hallo, ' + me.employee.first_name
+                      : tab === 'time'
+                        ? 'Zeiterfassung'
+                        : tab === 'schedule'
+                          ? 'Arbeitsplan'
+                          : tab === 'payroll'
+                            ? 'Abrechnungen'
+                            : tab === 'documents'
+                              ? 'Postfach'
+                              : tab === 'absences'
+                                ? 'Abwesenheiten'
+                                : tab === 'profile'
+                                  ? 'Mein Konto'
+                                  : 'Mein Konto'}
+                  </AppearanceText>
+                </View>
+
+                {(tab === 'profile' || tab === 'access') && (
+                  <View style={styles.accountTabs}>
+                    <Button
+                      title={localize('Profil')}
+
+                      secondary={tab !== 'profile'}
+
+                      onPress={() => setTab('profile')}
+
+                      disabled={busy}
                     />
 
-                    {sessions.map((s) => (
-                      <View style={styles.contract} key={s.id}>
-                        <AppearanceText style={styles.label}>
-                          {s.device_label ?? 'Gerät'}
+                    <Button
+                      title="Passwort ändern"
 
-                          {s.current ? ' · dieses Gerät' : ''}
+                      secondary={tab !== 'access'}
+
+                      onPress={() => void security()}
+
+                      disabled={busy}
+                    />
+                  </View>
+                )}
+
+                {tab === 'today' ? (
+                  <>
+                    {tabAllowed('time') && (
+                      <View style={styles.hero}>
+                        <AppearanceText style={styles.heroTitle}>
+                          <InterfaceLabel label={localize('Arbeitszeit')} />
                         </AppearanceText>
 
-                        <AppearanceText style={styles.small}>
-                          Angemeldet: {new Date(s.created_at).toLocaleString(interfaceLocale)}
+                        <AppearanceText style={styles.heroText}>
+                          Projekt wählen und Arbeitszeit erfassen.
                         </AppearanceText>
 
+                        <Pressable
+                          accessibilityRole="button"
+
+                          style={styles.heroAction}
+
+                          onPress={() => {
+                            setStampProject('');
+
+                            setTab('time');
+                          }}
+                        >
+                          <AppearanceText style={styles.heroActionText}>
+                            Zeiterfassung öffnen
+                          </AppearanceText>
+                        </Pressable>
+                      </View>
+                    )}
+                    {licenseError && (
+                      <View style={styles.card}>
+                        <AppearanceText style={styles.text}>
+                          Ihre Arbeitsbereiche konnten noch nicht geladen werden.
+                        </AppearanceText>
                         <Button
-                          title={s.current ? 'Dieses Gerät abmelden' : 'Gerät abmelden'}
+                          title="Erneut laden"
+                          onPress={() => {
+                            if (auth) void load(auth);
+                          }}
+                        />
+                      </View>
+                    )}
+                    {license && license.modules.length === 0 && !license.closingTime && (
+                      <View style={styles.card}>
+                        <AppearanceText style={styles.text}>
+                          Ihr Konto ist bereit. Sobald der Firmenadmin Apps freischaltet, finden Sie
+                          diese hier.
+                        </AppearanceText>
+                      </View>
+                    )}
+
+                    <View style={styles.quickSection}>
+                      <AppearanceText style={styles.sectionLabel}>Schnellzugriff</AppearanceText>
+
+                      <View style={styles.quickList}>
+                        {(
+                          [
+                            ['schedule', 'Arbeitsplan', 'Ihre nächsten Einsätze'],
+
+                            ['documents', 'Postfach', 'Nachrichten und Anhänge'],
+                            ['payroll', 'Abrechnungen', 'Ihre freigegebenen Gehaltsunterlagen'],
+
+                            ['absences', 'Abwesenheiten', 'Urlaub und Krankmeldung'],
+
+                            ['profile', 'Mein Konto', 'Profil und Passwort'],
+                          ] as const
+                        )
+                          .filter(([id]) => tabAllowed(id))
+                          .map(([id, title, hint], index) => (
+                            <Pressable
+                              key={id}
+
+                              accessibilityRole="button"
+
+                              onPress={() => setTab(id)}
+
+                              style={({ pressed }) => [
+                                styles.quickRow,
+
+                                index > 0 && styles.quickDivider,
+
+                                pressed && styles.rowPressed,
+                              ]}
+                            >
+                              <View style={styles.quickIcon}>
+                                <AppIcon name={id === 'payroll' ? 'documents' : id} />
+                              </View>
+
+                              <View style={styles.quickCopy}>
+                                <AppearanceText style={styles.quickTitle}>{title}</AppearanceText>
+
+                                <AppearanceText style={styles.quickHint}>{hint}</AppearanceText>
+                              </View>
+
+                              <AppIcon name="arrow" color="#a28cb3" />
+                            </Pressable>
+                          ))}
+                      </View>
+                    </View>
+                  </>
+                ) : !tabAllowed(tab) ? (
+                  <View style={styles.card}>
+                    <AppearanceText style={styles.text}>
+                      Dieser Bereich ist derzeit nicht verfügbar. Bitte wenden Sie sich an den
+                      Firmenadmin.
+                    </AppearanceText>
+                    <Button title="Zur Übersicht" onPress={() => setTab('today')} />
+                  </View>
+                ) : tab === 'time' && auth && !license?.modules.includes('zeiten') ? (
+                  <FinishTime
+                    token={auth}
+                    onDone={() => {
+                      setTab('today');
+                      void load(auth);
+                    }}
+                  />
+                ) : tab === 'time' && auth ? (
+                  <TimeScreen
+                    key={auth + ':' + stampProject}
+
+                    token={auth}
+
+                    pending={pendingTime}
+
+                    preferredProject={stampProject}
+
+                    notificationTarget={notificationTarget ?? undefined}
+                  />
+                ) : tab === 'schedule' && auth ? (
+                  <WorkScheduleScreen
+                    key={auth}
+
+                    token={auth}
+
+                    initialWeek={
+                      notificationTarget?.area === 'schedule' ? notificationTarget.week : undefined
+                    }
+
+                    onStamp={(project) => {
+                      if (!license?.modules.includes('zeiten')) {
+                        Alert.alert(
+                          'Zeiterfassung nicht verfügbar',
+                          'Bitte wenden Sie sich an den Firmenadmin.',
+                        );
+                        return;
+                      }
+                      setStampProject(project);
+
+                      setTab('time');
+                    }}
+                  />
+                ) : tab === 'payroll' && auth ? (
+                  <PayrollScreen
+                    key={auth + String(notificationTarget?.id)}
+                    token={auth}
+                    selectedDocument={
+                      notificationTarget?.area === 'payroll' ? notificationTarget.id : undefined
+                    }
+                  />
+                ) : tab === 'documents' && auth ? (
+                  <DocumentsScreen
+                    key={auth + String(notificationTarget?.id)}
+                    token={auth}
+                    notificationTarget={
+                      notificationTarget?.area === 'documents' ? notificationTarget : undefined
+                    }
+                  />
+                ) : tab === 'absences' && auth ? (
+                  <AbsencesScreen
+                    key={auth + String(notificationTarget?.id)}
+                    token={auth}
+                    notificationTarget={
+                      notificationTarget?.area === 'absences' ? notificationTarget : undefined
+                    }
+                  />
+                ) : tab === 'profile' ? (
+                  <>
+                    <Button
+                      title={
+                        notificationSettings
+                          ? 'Mitteilungseinstellungen schließen'
+                          : 'Mitteilungseinstellungen'
+                      }
+                      secondary
+                      onPress={() => setNotificationSettings((v) => !v)}
+                    />
+
+                    {notificationSettings && auth && <MobileNotificationSettings token={auth} />}
+
+                    <View style={styles.profileSection}>
+                      <View style={styles.profileIdentity}>
+                        {auth && (
+                          <EmployeePhoto
+                            key={auth}
+
+                            token={auth}
+
+                            initials={(
+                              me.employee.first_name.slice(0, 1) + me.employee.last_name.slice(0, 1)
+                            ).toLocaleUpperCase('de-DE')}
+                          />
+                        )}
+
+                        <View style={styles.profileIdentityText}>
+                          <AppearanceText style={styles.cardTitle}>
+                            {me.employee.first_name} {me.employee.last_name}
+                          </AppearanceText>
+
+                          <AppearanceText style={styles.text}>
+                            <InterfaceLabel label={localize('Personal-ID')} />{' '}
+                            {me.employee.personnel_number}
+                          </AppearanceText>
+                        </View>
+                      </View>
+
+                      <AppearanceText style={styles.text}>
+                        Die Personal-ID bleibt unverändert. Namensänderungen übernimmt Ihr
+                        Firmenadmin.
+                      </AppearanceText>
+
+                      <View style={styles.profileRow}>
+                        <AppearanceText style={styles.label}>
+                          <InterfaceLabel label={localize('Geburtsdatum')} />
+                        </AppearanceText>
+
+                        <AppearanceText selectable style={styles.text}>
+                          {me.employee.date_of_birth?.split('-').reverse().join('.') || '–'}
+                        </AppearanceText>
+                      </View>
+
+                      {!editingProfile &&
+                        contactFields.map(([key, label]) => (
+                          <View key={key} style={styles.profileRow}>
+                            <AppearanceText style={styles.label}>
+                              <InterfaceLabel label={label} />
+                            </AppearanceText>
+
+                            <AppearanceText selectable style={styles.text}>
+                              {(key === 'country_code'
+                                ? countryName(me.employee[key])
+                                : me.employee[key]) || '–'}
+                            </AppearanceText>
+                          </View>
+                        ))}
+
+                      {!editingProfile && (
+                        <Button
+                          title="Kontaktangaben bearbeiten"
 
                           secondary
+
+                          onPress={() => setEditingProfile(true)}
+                        />
+                      )}
+
+                      {editingProfile &&
+                        contactFields.map(([key, label, keyboard, max]) =>
+                          key === 'country_code' ? (
+                            <View key={key} style={styles.field}>
+                              <AppearanceText style={styles.label}>
+                                <InterfaceLabel label={localize('Land')} />
+                              </AppearanceText>
+
+                              <Button
+                                title={countryName(contacts.country_code) || 'Land auswählen'}
+
+                                secondary
+
+                                onPress={() => {
+                                  setCountrySearch('');
+
+                                  setCountryPicker(true);
+                                }}
+                              />
+                            </View>
+                          ) : (
+                            <Field
+                              key={key}
+
+                              label={label}
+
+                              value={contacts[key] ?? ''}
+
+                              keyboard={keyboard}
+
+                              max={max}
+
+                              onChange={(v) => setContacts((c) => ({ ...c, [key]: v }))}
+                            />
+                          ),
+                        )}
+
+                      {editingProfile && (
+                        <Button
+                          title="Kontaktangaben speichern"
 
                           disabled={busy}
 
                           onPress={() =>
                             void work(async () => {
-                              const r = await request<{ current: boolean }>(
-                                '/sessions/' + s.id + '/revoke',
+                              await request(
+                                '/profile',
 
                                 auth,
 
-                                {},
+                                { ...contacts, version: me.employee.version },
+
+                                'PATCH',
                               );
 
-                              if (r.current) await clear();
-                              else setSessions(sessions.filter((x) => x.id !== s.id));
+                              await load(auth!);
+
+                              setEditingProfile(false);
+
+                              setNotice('Kontaktangaben gespeichert.');
                             })
                           }
                         />
-                      </View>
-                    ))}
-                  </View>
+                      )}
 
-                  <View style={styles.card}>
-                    <AppearanceText style={styles.cardTitle}>Zugangsverlauf</AppearanceText>
+                      {editingProfile && (
+                        <Button
+                          title={localize('Abbrechen')}
 
-                    {!history.length && <AppearanceText style={styles.text}>Keine Einträge vorhanden.</AppearanceText>}
+                          secondary
 
-                    {!!history.length && (
-                      <ScrollView nestedScrollEnabled style={styles.historyList}>
-                        {(showHistory ? history : history.slice(0, 5)).map((h, i) => (
-                          <AppearanceText style={styles.small} key={i}>
-                            {h.action === 'credentials.changed'
-                              ? 'Passwort geändert'
-                              : h.action === 'credentials.reset'
-                                ? 'Passwort zurückgesetzt'
-                                : h.action === 'credentials.issued'
-                                  ? 'Zugang ausgegeben'
-                                  : 'Sitzung beendet'}{' '}
-                            · {new Date(h.created_at).toLocaleString(interfaceLocale)}
-                          </AppearanceText>
-                        ))}
-                      </ScrollView>
-                    )}
+                          disabled={busy}
 
-                    {history.length > 5 && (
+                          onPress={() => {
+                            show(me);
+
+                            setEditingProfile(false);
+                          }}
+                        />
+                      )}
+                    </View>
+
+                    <View style={styles.profileSection}>
+                      <AppearanceText style={styles.cardTitle}>Meine Beschäftigung</AppearanceText>
+
+                      {!me.contracts.length ? (
+                        <AppearanceText style={styles.text}>
+                          Ihre Firma hat noch keine Beschäftigungsdaten hinterlegt.
+                        </AppearanceText>
+                      ) : (
+                        me.contracts.map((c) => (
+                          <View key={c.id} style={styles.contract}>
+                            <AppearanceText style={styles.label}>
+                              {types[c.employment_type]}
+                            </AppearanceText>
+
+                            <AppearanceText style={styles.text}>
+                              Beginn: {c.valid_from.split('-').reverse().join('.')} ·{' '}
+                              {c.valid_until
+                                ? 'Ende: ' + c.valid_until.split('-').reverse().join('.')
+                                : 'Unbefristet'}
+                            </AppearanceText>
+
+                            <AppearanceText style={styles.text}>
+                              {Math.floor(c.target_minutes / 60)} Std. {c.target_minutes % 60} Min.
+                              pro {c.hours_basis === 'week' ? 'Woche' : 'Monat'}
+                            </AppearanceText>
+
+                            {!!c.job_title && (
+                              <AppearanceText style={styles.text}>{c.job_title}</AppearanceText>
+                            )}
+
+                            {!!c.department && (
+                              <AppearanceText style={styles.text}>{c.department}</AppearanceText>
+                            )}
+                          </View>
+                        ))
+                      )}
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <RecoveryEmail auth={auth} email={me.employee.contact_email} />
+
+                    <View style={styles.card}>
+                      <AppearanceText style={styles.cardTitle}>
+                        Passwort freiwillig ändern
+                      </AppearanceText>
+
+                      <AppearanceText style={styles.text}>
+                        Sie können Ihr bisheriges Passwort weiterverwenden oder hier ein
+                        persönliches Passwort wählen.
+                      </AppearanceText>
+
+                      <Field
+                        label="Bisheriges Passwort"
+
+                        value={current}
+
+                        onChange={setCurrent}
+
+                        secure
+                      />
+
+                      <Field
+                        label="Neues Passwort (12–128 Zeichen)"
+
+                        value={next}
+
+                        onChange={setNext}
+
+                        secure
+                      />
+
+                      <Field
+                        label="Neues Passwort wiederholen"
+
+                        value={repeat}
+
+                        onChange={setRepeat}
+
+                        secure
+                      />
+
                       <Button
-                        title={showHistory ? 'Weniger anzeigen' : 'Mehr anzeigen'}
+                        title="Passwort ändern"
+
+                        disabled={busy}
+
+                        onPress={() =>
+                          void work(async () => {
+                            if (next !== repeat)
+                              throw new Error('Die neuen Passwörter stimmen nicht überein.');
+
+                            if (next.length < 12)
+                              throw new Error(
+                                'Das neue Passwort benötigt mindestens zwölf Zeichen.',
+                              );
+
+                            const data = { currentPassword: current, newPassword: next };
+
+                            setCurrent('');
+
+                            setNext('');
+
+                            setRepeat('');
+
+                            const r = await request<{ token: string }>(
+                              '/auth/password',
+                              auth,
+                              data,
+                            );
+
+                            await adopt(r.token);
+
+                            setSessions([]);
+
+                            setNotice('Passwort geändert. Andere Geräte wurden abgemeldet.');
+                          })
+                        }
+                      />
+                    </View>
+
+                    <View style={styles.card}>
+                      <AppearanceText style={styles.cardTitle}>Angemeldete Geräte</AppearanceText>
+
+                      <Button
+                        title="Sitzungen aktualisieren"
 
                         secondary
 
-                        onPress={() => setShowHistory((open) => !open)}
+                        disabled={busy}
+
+                        onPress={() => void security()}
                       />
-                    )}
-                  </View>
-                </>
-              )}
-            </>
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView></InterfaceLanguage.Provider>
+
+                      {sessions.map((s) => (
+                        <View style={styles.contract} key={s.id}>
+                          <AppearanceText style={styles.label}>
+                            {s.device_label ?? 'Gerät'}
+
+                            {s.current ? ' · dieses Gerät' : ''}
+                          </AppearanceText>
+
+                          <AppearanceText style={styles.small}>
+                            Angemeldet: {new Date(s.created_at).toLocaleString(interfaceLocale)}
+                          </AppearanceText>
+
+                          <Button
+                            title={s.current ? 'Dieses Gerät abmelden' : 'Gerät abmelden'}
+
+                            secondary
+
+                            disabled={busy}
+
+                            onPress={() =>
+                              void work(async () => {
+                                const r = await request<{ current: boolean }>(
+                                  '/sessions/' + s.id + '/revoke',
+
+                                  auth,
+
+                                  {},
+                                );
+
+                                if (r.current) await clear();
+                                else setSessions(sessions.filter((x) => x.id !== s.id));
+                              })
+                            }
+                          />
+                        </View>
+                      ))}
+                    </View>
+
+                    <View style={styles.card}>
+                      <AppearanceText style={styles.cardTitle}>Zugangsverlauf</AppearanceText>
+
+                      {!history.length && (
+                        <AppearanceText style={styles.text}>
+                          Keine Einträge vorhanden.
+                        </AppearanceText>
+                      )}
+
+                      {!!history.length && (
+                        <ScrollView nestedScrollEnabled style={styles.historyList}>
+                          {(showHistory ? history : history.slice(0, 5)).map((h, i) => (
+                            <AppearanceText style={styles.small} key={i}>
+                              {h.action === 'credentials.changed'
+                                ? 'Passwort geändert'
+                                : h.action === 'credentials.reset'
+                                  ? 'Passwort zurückgesetzt'
+                                  : h.action === 'credentials.issued'
+                                    ? 'Zugang ausgegeben'
+                                    : 'Sitzung beendet'}{' '}
+                              · {new Date(h.created_at).toLocaleString(interfaceLocale)}
+                            </AppearanceText>
+                          ))}
+                        </ScrollView>
+                      )}
+
+                      {history.length > 5 && (
+                        <Button
+                          title={showHistory ? 'Weniger anzeigen' : 'Mehr anzeigen'}
+
+                          secondary
+
+                          onPress={() => setShowHistory((open) => !open)}
+                        />
+                      )}
+                    </View>
+                  </>
+                )}
+              </>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </InterfaceLanguage.Provider>
   );
 }
 
 export function App() {
   return (
-    <SafeAreaProvider><AppearanceProvider>
-      <Shell />
-    </AppearanceProvider></SafeAreaProvider>
+    <SafeAreaProvider>
+      <AppearanceProvider>
+        <Shell />
+      </AppearanceProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -2222,8 +2350,13 @@ const styles = StyleSheet.create({
   drawerSettingsBody: { padding: 12, gap: 10, borderRadius: 14, backgroundColor: '#f6f1fb' },
   languageChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   languageChoice: {
-    minHeight: 44, justifyContent: 'center', paddingHorizontal: 12,
-    borderRadius: 10, borderWidth: 1, borderColor: '#ded2e8', backgroundColor: '#ffffff',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#ded2e8',
+    backgroundColor: '#ffffff',
   },
   languageChoiceActive: { backgroundColor: '#eee6f6', borderColor: '#64358d' },
 
@@ -2477,7 +2610,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
 
-  drawerItemActive: { backgroundColor: '#eee6f6', borderStartWidth: 3, borderStartColor: '#64358d', paddingStart: 9 },
+  drawerItemActive: {
+    backgroundColor: '#eee6f6',
+    borderStartWidth: 3,
+    borderStartColor: '#64358d',
+    paddingStart: 9,
+  },
 
   drawerIcon: {
     width: 38,

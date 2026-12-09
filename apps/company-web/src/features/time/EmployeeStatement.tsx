@@ -203,27 +203,28 @@ export function EmployeeStatement({
             <h2 id="employee-statement-title">Monatsübersicht Mitarbeiter</h2>
           </div>
           <button type="button" className="button" onClick={close}>
-            <InterfaceLabel label={localize("Schließen")} />
+            <InterfaceLabel label={localize('Schließen')} />
           </button>
         </div>
         <div className="employee-statement-controls">
           <label>
-            <InterfaceLabel label={localize("Monat")} />
+            <InterfaceLabel label={localize('Monat')} />
             <select
               value={monthValue}
               onChange={(event) => changeMonth(yearValue, Number(event.target.value))}
             >
               {Array.from({ length: 12 }, (_, index) => (
                 <option key={index} value={index + 1}>
-                  {new Intl.DateTimeFormat(interfaceLocale, { month: 'long', timeZone: 'UTC' }).format(
-                    new Date(Date.UTC(2024, index, 1)),
-                  )}
+                  {new Intl.DateTimeFormat(interfaceLocale, {
+                    month: 'long',
+                    timeZone: 'UTC',
+                  }).format(new Date(Date.UTC(2024, index, 1)))}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            <InterfaceLabel label={localize("Jahr")} />
+            <InterfaceLabel label={localize('Jahr')} />
             <input
               type="number"
               min="1900"
@@ -294,7 +295,10 @@ export function EmployeeStatement({
                 <h1>
                   {data.employee.first_name} {data.employee.last_name}
                 </h1>
-                <p><InterfaceLabel label={localize("Personal-ID")} /> {data.employee.personnel_number}</p>
+                <p>
+                  <InterfaceLabel label={localize('Personal-ID')} />{' '}
+                  {data.employee.personnel_number}
+                </p>
               </div>
               <p>
                 Zeitzone {timezone}
@@ -306,13 +310,25 @@ export function EmployeeStatement({
               <table className="employee-statement-table">
                 <thead>
                   <tr>
-                    <th><InterfaceLabel label={localize("Datum")} /></th>
-                    <th><InterfaceLabel label={localize("Projekt")} /></th>
-                    <th><InterfaceLabel label={localize("Start")} /></th>
-                    <th><InterfaceLabel label={localize("Ende")} /></th>
+                    <th>
+                      <InterfaceLabel label={localize('Datum')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Projekt')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Start')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Ende')} />
+                    </th>
                     <th>Pause / Abzug</th>
-                    <th><InterfaceLabel label={localize("Arbeitszeit")} /></th>
-                    <th><InterfaceLabel label={localize("Status")} /></th>
+                    <th>
+                      <InterfaceLabel label={localize('Arbeitszeit')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Status')} />
+                    </th>
                     <th>Anmerkungen</th>
                   </tr>
                 </thead>

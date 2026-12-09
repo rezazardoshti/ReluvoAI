@@ -62,10 +62,16 @@ export function FinanceFinalize({ company, detail, onClose, onSaved }: Props) {
   const [projectsError, setProjectsError] = useState(false);
   useEffect(() => {
     let active = true;
-    financeRequest<{items: ProjectBalance[]}>(company, '/project-balances')
-      .then(result => { if (active) setProjects(result.items); })
-      .catch(() => { if (active) setProjectsError(true); });
-    return () => { active = false; };
+    financeRequest<{ items: ProjectBalance[] }>(company, '/project-balances')
+      .then((result) => {
+        if (active) setProjects(result.items);
+      })
+      .catch(() => {
+        if (active) setProjectsError(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [company]);
   const touched = useRef(new Set<string>());
   const request = useRef({ body: '', key: crypto.randomUUID() });
@@ -128,7 +134,9 @@ export function FinanceFinalize({ company, detail, onClose, onSaved }: Props) {
       buyer_reference: values.buyer_reference,
       iban: values.iban,
       seller_phone: values.seller_phone,
-      ...(sale && values.seller_tax_number.trim() ? { seller_tax_number: values.seller_tax_number } : {}),
+      ...(sale && values.seller_tax_number.trim()
+        ? { seller_tax_number: values.seller_tax_number }
+        : {}),
     };
     const json = JSON.stringify(body);
     if (request.current.body !== json) request.current = { body: json, key: crypto.randomUUID() };
@@ -192,18 +200,31 @@ export function FinanceFinalize({ company, detail, onClose, onSaved }: Props) {
               {field('seller_tax_number', 'Steuernummer des Finanzamts', true, 'text', 32)}
               <p className="finance-help">
                 Alternativ eine USt-IdNr. in den{' '}
-                <a href={'/app/einstellungen?firma=' + encodeURIComponent(company)}>Firmeneinstellungen</a>{' '}
+                <a href={'/app/einstellungen?firma=' + encodeURIComponent(company)}>
+                  Firmeneinstellungen
+                </a>{' '}
                 hinterlegen.
               </p>
             </div>
           )}
-          <label className="finance-field"><span>Projekt (optional)</span>
-            <select value={projectId} disabled={busy} onChange={event => {
-              setProjectId(event.target.value); setConfirmed(false);
-            }}>
+          <label className="finance-field">
+            <span>Projekt (optional)</span>
+            <select
+              value={projectId}
+              disabled={busy}
+              onChange={(event) => {
+                setProjectId(event.target.value);
+                setConfirmed(false);
+              }}
+            >
               <option value="">Ohne Projekt</option>
-              {projects.filter(p => p.currency === 'EUR').map(p =>
-                <option key={p.id} value={p.id}>{p.name} · PRJ-{p.project_number}</option>)}
+              {projects
+                .filter((p) => p.currency === 'EUR')
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · PRJ-{p.project_number}
+                  </option>
+                ))}
             </select>
           </label>
           {projectsError && <p role="status">Die Projektliste konnte nicht geladen werden.</p>}
@@ -246,7 +267,9 @@ export function FinanceFinalize({ company, detail, onClose, onSaved }: Props) {
               {field('postal_code', 'Postleitzahl', sale, 'text', 20)}
               {field('city', 'Ort', sale)}
               <label className="finance-field">
-                <span><InterfaceLabel label={localize("Land")} /></span>
+                <span>
+                  <InterfaceLabel label={localize('Land')} />
+                </span>
                 <input value="Deutschland" readOnly />
               </label>
             </div>
@@ -297,7 +320,8 @@ export function FinanceFinalize({ company, detail, onClose, onSaved }: Props) {
           )}
           {zeroRated && !allZeroRated && (
             <p className="finance-error" role="alert">
-              Für eine Kleinunternehmerrechnung müssen alle Positionen auf 0 % stehen. Prüfen Sie die Positionen im Beleg.
+              Für eine Kleinunternehmerrechnung müssen alle Positionen auf 0 % stehen. Prüfen Sie
+              die Positionen im Beleg.
             </p>
           )}
           <label className="finance-check">
@@ -320,9 +344,14 @@ export function FinanceFinalize({ company, detail, onClose, onSaved }: Props) {
           </span>
           <div className="finance-actions">
             <button type="button" className="button secondary" disabled={busy} onClick={onClose}>
-              <InterfaceLabel label={localize("Zurück")} />
+              <InterfaceLabel label={localize('Zurück')} />
             </button>
-            <button className="button primary" disabled={busy || !profile || !confirmed || (zeroRated && (!allZeroRated || !smallBusiness))}>
+            <button
+              className="button primary"
+              disabled={
+                busy || !profile || !confirmed || (zeroRated && (!allZeroRated || !smallBusiness))
+              }
+            >
               {busy ? 'Wird geprüft …' : sale ? 'Rechnung ausstellen' : 'Beleg bestätigen'}
             </button>
           </div>
@@ -487,7 +516,7 @@ export function FinancePayment({
           <span>Hier dokumentieren Sie eine erfolgte Zahlung. Es wird kein Geld überwiesen.</span>
           <div className="finance-actions">
             <button type="button" className="button secondary" disabled={busy} onClick={onClose}>
-              <InterfaceLabel label={localize("Zurück")} />
+              <InterfaceLabel label={localize('Zurück')} />
             </button>
             <button className="button primary" disabled={busy}>
               {busy ? 'Wird gespeichert …' : payment ? 'Zahlung stornieren' : 'Zahlung speichern'}
@@ -779,7 +808,7 @@ export function FinanceExtraction({
           <span>Nur ausgewählte und bestätigte Angaben werden übernommen.</span>
           <div className="finance-actions">
             <button type="button" className="button secondary" disabled={saving} onClick={onClose}>
-              <InterfaceLabel label={localize("Schließen")} />
+              <InterfaceLabel label={localize('Schließen')} />
             </button>
             {result?.state === 'review' && (
               <button

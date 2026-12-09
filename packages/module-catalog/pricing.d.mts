@@ -3,8 +3,8 @@ export interface PriceCatalog {
   id: string | null;
   number: number;
   includedEmployees: number;
-  renewals?: Record<string,number>;
-  terms?: Record<string,number>;
+  renewals?: Record<string, number>;
+  terms?: Record<string, number>;
   referencePrices?: Record<string, number>;
   fixedPrices?: Record<string, number>;
   baseCents: number;

@@ -93,7 +93,7 @@ export function CompanyLogin() {
                 </div>
                 <div className="registration-field">
                   <label htmlFor="company-password">
-                    <InterfaceLabel label={localize("Passwort")} />{' '}
+                    <InterfaceLabel label={localize('Passwort')} />{' '}
                     <span className="registration-required" aria-hidden="true">
                       *
                     </span>

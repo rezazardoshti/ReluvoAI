@@ -126,14 +126,18 @@ export class FinanceWorkflowService {
                         FROM finance_documents WHERE company_id=$1 AND state='finalized') d
              ON d.project_id=p.id AND d.currency=p.currency
           WHERE p.company_id=$1 AND ($2::uuid IS NULL OR p.id=$2)
-          GROUP BY p.id ORDER BY p.name,p.project_number`, [company, project ? uuidValue(project) : null]);
-      if (!project) return {items: result.rows};
+          GROUP BY p.id ORDER BY p.name,p.project_number`,
+        [company, project ? uuidValue(project) : null],
+      );
+      if (!project) return { items: result.rows };
       const purchases = await c.query(
         `SELECT invoice_number,issued_on::text,currency,
                 CASE WHEN document_kind='credit_note' THEN -net_amount ELSE net_amount END AS net
            FROM finance_documents WHERE company_id=$1 AND project_id=$2 AND direction='purchase'
-             AND state='finalized' ORDER BY issued_on DESC,id DESC LIMIT 25`, [company, project]);
-      return {items: result.rows, purchases: purchases.rows};
+             AND state='finalized' ORDER BY issued_on DESC,id DESC LIMIT 25`,
+        [company, project],
+      );
+      return { items: result.rows, purchases: purchases.rows };
     });
   }
 
@@ -226,14 +230,17 @@ export class FinanceWorkflowService {
             'Die E-Rechnungsprüfung ist noch nicht eingerichtet.',
           );
         if (ownParty.country_code !== 'DE')
-          throw new BadRequestException('Die Rechnungsausgabe unterstützt derzeit Firmen mit Sitz in Deutschland.');
+          throw new BadRequestException(
+            'Die Rechnungsausgabe unterstützt derzeit Firmen mit Sitz in Deutschland.',
+          );
         const vatId = germanVatId(own.vat_id);
         const taxNumber = germanTaxNumber(financeText(data.seller_tax_number, 32));
         if (vatId) ownParty.vat_id = vatId;
         else if (taxNumber) ownParty.tax_number = taxNumber;
-        else throw new BadRequestException(
-          'Bitte in den Firmeneinstellungen eine USt-IdNr. (DE und neun Ziffern) oder hier die Steuernummer des Finanzamts eintragen.',
-        );
+        else
+          throw new BadRequestException(
+            'Bitte in den Firmeneinstellungen eine USt-IdNr. (DE und neun Ziffern) oder hier die Steuernummer des Finanzamts eintragen.',
+          );
         if (!due || !from || !to)
           throw new BadRequestException('Bitte Fälligkeit und Leistungszeitraum ergänzen.');
         if (!ownParty.address_line_1 || !ownParty.postal_code || !ownParty.city)
@@ -267,7 +274,9 @@ export class FinanceWorkflowService {
       throw new BadRequestException('Der Beleg konnte nicht vorbereitet werden.');
     const smallBusiness = doc.direction === 'sale' && data.small_business === true;
     if (smallBusiness && contact.country_code !== 'DE')
-      throw new BadRequestException('Die Kleinunternehmerrechnung ist derzeit für deutsche Rechnungsadressen verfügbar.');
+      throw new BadRequestException(
+        'Die Kleinunternehmerrechnung ist derzeit für deutsche Rechnungsadressen verfügbar.',
+      );
     const output: InvoiceOutput = {
       smallBusiness,
       invoice_number: 'VALIDATION-PREVIEW',
@@ -301,9 +310,13 @@ export class FinanceWorkflowService {
       if (projectId) {
         await c.query("SELECT set_config('app.projects_company',$1,true)", [company]);
         const project = await c.query(
-          'SELECT currency FROM projects WHERE company_id=$1 AND id=$2 FOR SHARE', [company, projectId]);
+          'SELECT currency FROM projects WHERE company_id=$1 AND id=$2 FOR SHARE',
+          [company, projectId],
+        );
         if (project.rows[0]?.currency !== doc.currency)
-          throw new BadRequestException('Bitte ein Projekt der Firma mit passender Währung wählen.');
+          throw new BadRequestException(
+            'Bitte ein Projekt der Firma mit passender Währung wählen.',
+          );
       }
       if (data.contact_id) {
         contactId = uuidValue(String(data.contact_id));

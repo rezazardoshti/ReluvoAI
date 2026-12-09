@@ -267,24 +267,49 @@ try {
   assert.ok(claimSql);
   await db.transaction(async (c) => {
     await c.query("SELECT set_config('app.billing_worker','true',true)");
-    assert.ok((await c.query('EXPLAIN ' + claimSql,[true])).rows.length > 0);
+    assert.ok((await c.query('EXPLAIN ' + claimSql, [true])).rows.length > 0);
   });
   await c.query('SAVEPOINT offer_case');
   try {
-    const offer=await billing.createOffer(platformCookie,{name:'Testangebot',companyId:company,modules:['zeiten'],cents:2999,months:3,renewal:6});
-    const before=await billing.companyState(cookie,company);
-    assert.ok(before.offers.some(o=>o.id===offer.id));
-    const q=await billing.quote(cookie,company,{offerId:offer.id,addons:['zeiten'],request_key:randomUUID()});
-    assert.equal(q.totalCents,2999); assert.equal(q.termMonths,3); assert.equal(q.renewalMonths,6);
-    await billing.manageContract(platformCookie,company,{version:before.subscription.version,action:'modules',modules:['zeiten']});
-    assert.deepEqual((await billing.mobileEntitlements(employees[0].header)).modules,['zeiten']);
-    const platform=await billing.platformState(platformCookie);
-    const grant=platform.grants.find(g=>g.company_id===company);
-    await billing.manageContract(platformCookie,company,{version:(await billing.companyState(cookie,company)).subscription.version,action:'removeModules',grantId:grant.id});
-    assert.deepEqual((await billing.mobileEntitlements(employees[0].header)).modules,[]);
-    const next=await c.query("SELECT billing_renewal_end('2026-01-31 12:00Z'::timestamptz,3,6,'2026-05-01'::timestamptz) result");
-    assert.equal(next.rows[0].result.toISOString(),'2026-10-30T12:00:00.000Z');
-  } finally {await c.query('ROLLBACK TO SAVEPOINT offer_case');}
+    const offer = await billing.createOffer(platformCookie, {
+      name: 'Testangebot',
+      companyId: company,
+      modules: ['zeiten'],
+      cents: 2999,
+      months: 3,
+      renewal: 6,
+    });
+    const before = await billing.companyState(cookie, company);
+    assert.ok(before.offers.some((o) => o.id === offer.id));
+    const q = await billing.quote(cookie, company, {
+      offerId: offer.id,
+      addons: ['zeiten'],
+      request_key: randomUUID(),
+    });
+    assert.equal(q.totalCents, 2999);
+    assert.equal(q.termMonths, 3);
+    assert.equal(q.renewalMonths, 6);
+    await billing.manageContract(platformCookie, company, {
+      version: before.subscription.version,
+      action: 'modules',
+      modules: ['zeiten'],
+    });
+    assert.deepEqual((await billing.mobileEntitlements(employees[0].header)).modules, ['zeiten']);
+    const platform = await billing.platformState(platformCookie);
+    const grant = platform.grants.find((g) => g.company_id === company);
+    await billing.manageContract(platformCookie, company, {
+      version: (await billing.companyState(cookie, company)).subscription.version,
+      action: 'removeModules',
+      grantId: grant.id,
+    });
+    assert.deepEqual((await billing.mobileEntitlements(employees[0].header)).modules, []);
+    const next = await c.query(
+      "SELECT billing_renewal_end('2026-01-31 12:00Z'::timestamptz,3,6,'2026-05-01'::timestamptz) result",
+    );
+    assert.equal(next.rows[0].result.toISOString(), '2026-10-30T12:00:00.000Z');
+  } finally {
+    await c.query('ROLLBACK TO SAVEPOINT offer_case');
+  }
   const initial = await billing.companyState(cookie, company);
   const guard = new BillingGuard(billing),
     context = (path, method = 'GET', body = {}) => ({
@@ -320,19 +345,22 @@ try {
   assert.equal((await billing.companyState(restricted, company)).canManage, false);
   assert.deepEqual((await billing.mobileEntitlements(employees[0].header)).modules, []);
   await assert.rejects(billing.companyState(cookie, randomUUID()));
-  async function reviewContract(service,id) {
-    await assert.rejects(service.confirm(cookie,company,id,{confirmed:true}),e=>e.getStatus?.()===409);
-    await assert.rejects(service.contractAction(cookie,company,id,'pdf',false));
-    const draft=await service.contractAction(platformCookie,company,id,'pdf',true);
-    assert.equal(Buffer.from(draft.pdf,'base64').subarray(0,4).toString(),'%PDF');
-    await service.contractAction(platformCookie,company,id,'review',true);
-    await service.contractAction(platformCookie,company,id,'sent',true);
-    await service.contractAction(platformCookie,company,id,'review',true);
-    await service.contractAction(platformCookie,company,id,'sent',true);
-    assert.equal((await service.contractAction(cookie,company,id,'pdf',false)).pdf,draft.pdf);
+  async function reviewContract(service, id) {
+    await assert.rejects(
+      service.confirm(cookie, company, id, { confirmed: true }),
+      (e) => e.getStatus?.() === 409,
+    );
+    await assert.rejects(service.contractAction(cookie, company, id, 'pdf', false));
+    const draft = await service.contractAction(platformCookie, company, id, 'pdf', true);
+    assert.equal(Buffer.from(draft.pdf, 'base64').subarray(0, 4).toString(), '%PDF');
+    await service.contractAction(platformCookie, company, id, 'review', true);
+    await service.contractAction(platformCookie, company, id, 'sent', true);
+    await service.contractAction(platformCookie, company, id, 'review', true);
+    await service.contractAction(platformCookie, company, id, 'sent', true);
+    assert.equal((await service.contractAction(cookie, company, id, 'pdf', false)).pdf, draft.pdf);
   }
   const key = randomUUID(),
-    body = { addons: ['zeiten'], requestContract:true, request_key: key };
+    body = { addons: ['zeiten'], requestContract: true, request_key: key };
   const q = await billing.quote(cookie, company, body);
   assert.equal(q.totalCents, quoteNet(initial.catalog, 2, ['zeiten']).totalCents);
   assert.equal((await billing.quote(cookie, company, body)).id, q.id);
@@ -341,7 +369,7 @@ try {
     billing.quote(restricted, company, { addons: [], request_key: randomUUID() }),
     (e) => e.getStatus?.() === 403,
   );
-  await reviewContract(billing,q.id);
+  await reviewContract(billing, q.id);
   await assert.rejects(
     billing.confirm(cookie, company, q.id, { confirmed: true }),
     (e) => e.getStatus?.() === 503,
@@ -454,150 +482,259 @@ try {
   live.tick = async () => {};
   await c.query('SAVEPOINT trial_case');
   try {
-    await c.query("UPDATE companies SET status='pending_verification' WHERE id=$1",[company]);
-    await c.query("UPDATE companies SET status='active' WHERE id=$1",[company]);
-    const trial=await live.companyState(cookie,company);
-    assert.ok(new Date(trial.trialEnd)>new Date());
-    assert.equal(trial.modules.length,7);
-    assert.deepEqual((await live.mobileEntitlements(employees[0].header)).modules,trial.modules);
-    const draft=await live.quote(cookie,company,{requestContract:true,addons:['zeiten'],request_key:randomUUID()});
-    await reviewContract(live,draft.id);
-    await live.confirm(cookie,company,draft.id,{confirmed:true});
-    const job=(await c.query("SELECT next_at,state FROM billing_outbox WHERE change_id=$1 AND kind='checkout'",[draft.id])).rows[0];
-    assert.equal(job.state,'pending');
-    assert.equal(+job.next_at,+new Date(trial.trialEnd));
-    await live.contractAction(cookie,company,draft.id,'stop',false);
-    assert.equal((await c.query('SELECT state FROM billing_changes WHERE id=$1',[draft.id])).rows[0].state,'superseded');
-    await c.query("UPDATE billing_subscriptions SET trial_started_at=now()-interval '31 days',trial_ends_at=now()-interval '31 days'+interval '720 hours',version=version+1 WHERE company_id=$1",[company]);
-    assert.deepEqual((await live.companyState(cookie,company)).modules,[]);
-    assert.deepEqual((await live.mobileEntitlements(employees[0].header)).modules,[]);
+    await c.query("UPDATE companies SET status='pending_verification' WHERE id=$1", [company]);
+    await c.query("UPDATE companies SET status='active' WHERE id=$1", [company]);
+    const trial = await live.companyState(cookie, company);
+    assert.ok(new Date(trial.trialEnd) > new Date());
+    assert.equal(trial.modules.length, 7);
+    assert.deepEqual((await live.mobileEntitlements(employees[0].header)).modules, trial.modules);
+    const draft = await live.quote(cookie, company, {
+      requestContract: true,
+      addons: ['zeiten'],
+      request_key: randomUUID(),
+    });
+    await reviewContract(live, draft.id);
+    await live.confirm(cookie, company, draft.id, { confirmed: true });
+    const job = (
+      await c.query(
+        "SELECT next_at,state FROM billing_outbox WHERE change_id=$1 AND kind='checkout'",
+        [draft.id],
+      )
+    ).rows[0];
+    assert.equal(job.state, 'pending');
+    assert.equal(+job.next_at, +new Date(trial.trialEnd));
+    await live.contractAction(cookie, company, draft.id, 'stop', false);
+    assert.equal(
+      (await c.query('SELECT state FROM billing_changes WHERE id=$1', [draft.id])).rows[0].state,
+      'superseded',
+    );
+    await c.query(
+      "UPDATE billing_subscriptions SET trial_started_at=now()-interval '31 days',trial_ends_at=now()-interval '31 days'+interval '720 hours',version=version+1 WHERE company_id=$1",
+      [company],
+    );
+    assert.deepEqual((await live.companyState(cookie, company)).modules, []);
+    assert.deepEqual((await live.mobileEntitlements(employees[0].header)).modules, []);
     console.log('PASS verified trial, mobile permissions, deferred payment, withdrawal and expiry');
-  } finally {await c.query('ROLLBACK TO SAVEPOINT trial_case');}
+  } finally {
+    await c.query('ROLLBACK TO SAVEPOINT trial_case');
+  }
   await c.query('SAVEPOINT custom_payment_case');
   try {
-    await c.query("UPDATE billing_subscriptions SET trial_started_at=now(),trial_ends_at=now()+interval '720 hours',version=version+1 WHERE company_id=$1",[company]);
-    const offer=await live.createOffer(platformCookie,{name:'Nur Postfach',companyId:company,modules:['dokumente'],cents:1499,months:4,renewal:2});
-    const customQuote=await live.quote(cookie,company,{directCheckout:true,offerId:offer.id,addons:['dokumente'],request_key:randomUUID()});
-    await live.confirm(cookie,company,customQuote.id,{confirmed:true,method:'online'});
-    const job=await db.transaction(async c=>{
+    await c.query(
+      "UPDATE billing_subscriptions SET trial_started_at=now(),trial_ends_at=now()+interval '720 hours',version=version+1 WHERE company_id=$1",
+      [company],
+    );
+    const offer = await live.createOffer(platformCookie, {
+      name: 'Nur Postfach',
+      companyId: company,
+      modules: ['dokumente'],
+      cents: 1499,
+      months: 4,
+      renewal: 2,
+    });
+    const customQuote = await live.quote(cookie, company, {
+      directCheckout: true,
+      offerId: offer.id,
+      addons: ['dokumente'],
+      request_key: randomUUID(),
+    });
+    await live.confirm(cookie, company, customQuote.id, { confirmed: true, method: 'online' });
+    const job = await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      return (await c.query("SELECT * FROM billing_outbox WHERE change_id=$1 AND kind='checkout'",[customQuote.id])).rows[0];
+      return (
+        await c.query("SELECT * FROM billing_outbox WHERE change_id=$1 AND kind='checkout'", [
+          customQuote.id,
+        ])
+      ).rows[0];
     });
     await live.run(job);
-    const items=cache.values().next().value.items;
-    assert.equal(items.length,1);assert.equal(items[0].quantity,1);
-  remote = {
-    id: 'sub_synthetic',
-    customer: 'cus_synthetic',
-    status: 'active',
-    metadata: { reluvo_company: company, reluvo_change: customQuote.id },
-    latest_invoice: 'in_synthetic',
-    items: {
-      data: items.map((i, n) => ({
-        id: 'si_' + n,
-        price: { id: i.price },
-        quantity: i.quantity,
-        current_period_start: now,
-        current_period_end: end,
-      })),
-    },
-  };
-  invoice = {
-    id: 'in_synthetic',
-    customer: 'cus_synthetic',
-    parent: { subscription_details: { subscription: 'sub_synthetic' } },
-    currency: 'eur',
-    status: 'open',
-    amount_paid: 0,
-    amount_remaining: customQuote.totalCents,
-    total: customQuote.totalCents,
-    total_excluding_tax: customQuote.totalCents,
-    lines: {
-      data: [
-        { description: 'Month', amount: customQuote.totalCents, quantity: 1, period: { start: now, end } },
-      ],
-      has_more: false,
-    },
-  };
-  assert.equal(customQuote.freeTrialDays,30);
-  await c.query('SAVEPOINT stripe_trial_case');
-  try {
-    const paidPeriod = remote;
-    const paidInvoice = invoice;
-    remote = {...remote,status:'trialing',trial_end:now+30*86400};
-    invoice = {...invoice,status:'paid',total:0,total_excluding_tax:0,amount_paid:0,amount_remaining:0};
+    const items = cache.values().next().value.items;
+    assert.equal(items.length, 1);
+    assert.equal(items[0].quantity, 1);
+    remote = {
+      id: 'sub_synthetic',
+      customer: 'cus_synthetic',
+      status: 'active',
+      metadata: { reluvo_company: company, reluvo_change: customQuote.id },
+      latest_invoice: 'in_synthetic',
+      items: {
+        data: items.map((i, n) => ({
+          id: 'si_' + n,
+          price: { id: i.price },
+          quantity: i.quantity,
+          current_period_start: now,
+          current_period_end: end,
+        })),
+      },
+    };
+    invoice = {
+      id: 'in_synthetic',
+      customer: 'cus_synthetic',
+      parent: { subscription_details: { subscription: 'sub_synthetic' } },
+      currency: 'eur',
+      status: 'open',
+      amount_paid: 0,
+      amount_remaining: customQuote.totalCents,
+      total: customQuote.totalCents,
+      total_excluding_tax: customQuote.totalCents,
+      lines: {
+        data: [
+          {
+            description: 'Month',
+            amount: customQuote.totalCents,
+            quantity: 1,
+            period: { start: now, end },
+          },
+        ],
+        has_more: false,
+      },
+    };
+    assert.equal(customQuote.freeTrialDays, 30);
+    await c.query('SAVEPOINT stripe_trial_case');
+    try {
+      const paidPeriod = remote;
+      const paidInvoice = invoice;
+      remote = { ...remote, status: 'trialing', trial_end: now + 30 * 86400 };
+      invoice = {
+        ...invoice,
+        status: 'paid',
+        total: 0,
+        total_excluding_tax: 0,
+        amount_paid: 0,
+        amount_remaining: 0,
+      };
+      await live.reconcile(company);
+      const trialState = await live.companyState(cookie, company);
+      assert.equal(+new Date(trialState.bookedTrialEnd), (now + 30 * 86400) * 1000);
+      assert.equal(trialState.subscription.paid_through, null);
+      const notice = await live.submitNotice(cookie, company, {
+        reason: 'undisclosed',
+        message: 'Test',
+      });
+      const job = await db.transaction(async (c) => {
+        await c.query("SELECT set_config('app.billing_worker','true',true)");
+        const mail = (
+          await c.query('SELECT safe_payload FROM billing_outbox WHERE operation_key=$1', [
+            'notice-mail:' + notice.id,
+          ])
+        ).rows[0];
+        assert.equal(mail.safe_payload.recipient, 'reluvoai@gmail.com');
+        return (
+          await c.query('SELECT * FROM billing_outbox WHERE operation_key=$1', [
+            'notice:' + notice.id,
+          ])
+        ).rows[0];
+      });
+      await live.run(job);
+      assert.equal(remote.cancel_at_period_end, true);
+      remote = paidPeriod;
+      invoice = paidInvoice;
+    } finally {
+      await c.query('ROLLBACK TO SAVEPOINT stripe_trial_case');
+    }
     await live.reconcile(company);
-    const trialState=await live.companyState(cookie,company);
-    assert.equal(+new Date(trialState.bookedTrialEnd),(now+30*86400)*1000);
-    assert.equal(trialState.subscription.paid_through,null);
-    const notice=await live.submitNotice(cookie,company,{reason:'undisclosed',message:'Test'});
-    const job=await db.transaction(async c=>{
-      await c.query("SELECT set_config('app.billing_worker','true',true)");
-      const mail = (await c.query("SELECT safe_payload FROM billing_outbox WHERE operation_key=$1",['notice-mail:'+notice.id])).rows[0];
-      assert.equal(mail.safe_payload.recipient,'reluvoai@gmail.com');
-      return (await c.query("SELECT * FROM billing_outbox WHERE operation_key=$1",['notice:'+notice.id])).rows[0];
-    });
-    await live.run(job);
-    assert.equal(remote.cancel_at_period_end,true);
-    remote=paidPeriod;
-    invoice=paidInvoice;
-  } finally {await c.query('ROLLBACK TO SAVEPOINT stripe_trial_case');}
-  await live.reconcile(company);
-  assert.deepEqual((await live.companyState(cookie, company)).modules, []);
-  invoice = {
-    ...invoice,
-    status: 'paid',
-    amount_paid: customQuote.totalCents,
-    amount_remaining: 0,
-    status_transitions: { paid_at: now },
-  };
-  await live.reconcile(company);
+    assert.deepEqual((await live.companyState(cookie, company)).modules, []);
+    invoice = {
+      ...invoice,
+      status: 'paid',
+      amount_paid: customQuote.totalCents,
+      amount_remaining: 0,
+      status_transitions: { paid_at: now },
+    };
+    await live.reconcile(company);
 
-    const state=await live.companyState(cookie,company);
-    assert.deepEqual(state.modules,['dokumente']);
-    assert.equal(state.trialEnd,null);
-    assert.ok((await live.platformState(platformCookie)).contracts.some(row=>row.id===customQuote.id));
-    await live.contractAction(platformCookie,company,customQuote.id,'sent',true);
-    assert.ok((await live.companyState(cookie,company)).contracts.some(row=>row.id===customQuote.id && row.sent_at));
-    assert.equal(state.subscription.renewalMonths,2);
-    assert.equal(state.subscription.termMonths,4);
-    assert.deepEqual((await live.mobileEntitlements(employees[0].header)).modules,['dokumente']);
-    const queued=await db.transaction(async c=>{
+    const state = await live.companyState(cookie, company);
+    assert.deepEqual(state.modules, ['dokumente']);
+    assert.equal(state.trialEnd, null);
+    assert.ok(
+      (await live.platformState(platformCookie)).contracts.some((row) => row.id === customQuote.id),
+    );
+    await live.contractAction(platformCookie, company, customQuote.id, 'sent', true);
+    assert.ok(
+      (await live.companyState(cookie, company)).contracts.some(
+        (row) => row.id === customQuote.id && row.sent_at,
+      ),
+    );
+    assert.equal(state.subscription.renewalMonths, 2);
+    assert.equal(state.subscription.termMonths, 4);
+    assert.deepEqual((await live.mobileEntitlements(employees[0].header)).modules, ['dokumente']);
+    const queued = await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      return (await c.query("SELECT * FROM billing_outbox WHERE change_id=$1 AND kind='contract_mail'",[customQuote.id])).rows;
+      return (
+        await c.query("SELECT * FROM billing_outbox WHERE change_id=$1 AND kind='contract_mail'", [
+          customQuote.id,
+        ])
+      ).rows;
     });
-    assert.equal(queued.length,1);
-    assert.equal(queued[0].safe_payload.documentTitle,undefined);
-    assert.match(queued[0].safe_payload.subject,/Paket ist aktiv/);
-    console.log('PASS custom private offer, monthly checkout, paid mobile permissions and contract confirmation');
-  } finally {await c.query('ROLLBACK TO SAVEPOINT custom_payment_case');cache.clear();calls.length=0;remote=null;invoice=null;}
+    assert.equal(queued.length, 1);
+    assert.equal(queued[0].safe_payload.documentTitle, undefined);
+    assert.match(queued[0].safe_payload.subject, /Paket ist aktiv/);
+    console.log(
+      'PASS custom private offer, monthly checkout, paid mobile permissions and contract confirmation',
+    );
+  } finally {
+    await c.query('ROLLBACK TO SAVEPOINT custom_payment_case');
+    cache.clear();
+    calls.length = 0;
+    remote = null;
+    invoice = null;
+  }
   await c.query('SAVEPOINT rebook_case');
   try {
-    await db.transaction(async c=>{
+    await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      await c.query("UPDATE billing_subscriptions SET state='canceled',provider_mode='test',stripe_customer_id='cus_synthetic',stripe_subscription_id='sub_old',paid_through=now()-interval '1 day',version=version+1 WHERE company_id=$1",[company]);
+      await c.query(
+        "UPDATE billing_subscriptions SET state='canceled',provider_mode='test',stripe_customer_id='cus_synthetic',stripe_subscription_id='sub_old',paid_through=now()-interval '1 day',version=version+1 WHERE company_id=$1",
+        [company],
+      );
     });
-    const newQuote=await live.quote(cookie,company,{requestContract:true,addons:['zeiten'],request_key:randomUUID()});
-    await reviewContract(live,newQuote.id);
-    await live.confirm(cookie,company,newQuote.id,{confirmed:true,method:'online'});
-    const job=await db.transaction(async c=>{
+    const newQuote = await live.quote(cookie, company, {
+      requestContract: true,
+      addons: ['zeiten'],
+      request_key: randomUUID(),
+    });
+    await reviewContract(live, newQuote.id);
+    await live.confirm(cookie, company, newQuote.id, { confirmed: true, method: 'online' });
+    const job = await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      await c.query("UPDATE billing_subscriptions SET stripe_subscription_id='sub_old',version=version+1 WHERE company_id=$1",[company]);
-      return (await c.query("SELECT * FROM billing_outbox WHERE change_id=$1 AND kind='checkout'",[newQuote.id])).rows[0];
+      await c.query(
+        "UPDATE billing_subscriptions SET stripe_subscription_id='sub_old',version=version+1 WHERE company_id=$1",
+        [company],
+      );
+      return (
+        await c.query("SELECT * FROM billing_outbox WHERE change_id=$1 AND kind='checkout'", [
+          newQuote.id,
+        ])
+      ).rows[0];
     });
     await live.run(job);
-    await db.transaction(async c=>{
+    await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      const sub=(await c.query('SELECT stripe_subscription_id,paid_through FROM billing_subscriptions WHERE company_id=$1',[company])).rows[0];
-      assert.equal(sub.stripe_subscription_id,null);
-      assert.equal(sub.paid_through,null);
+      const sub = (
+        await c.query(
+          'SELECT stripe_subscription_id,paid_through FROM billing_subscriptions WHERE company_id=$1',
+          [company],
+        )
+      ).rows[0];
+      assert.equal(sub.stripe_subscription_id, null);
+      assert.equal(sub.paid_through, null);
     });
-    assert.deepEqual((await live.companyState(cookie,company)).modules,[]);
+    assert.deepEqual((await live.companyState(cookie, company)).modules, []);
     console.log('PASS rebooking clears the previous subscription before online payment');
-  } finally {await c.query('ROLLBACK TO SAVEPOINT rebook_case');cache.clear();calls.length=0;remote=null;invoice=null;}
-  const q2 = await live.quote(cookie, company, { requestContract:true, addons: ['zeiten'], request_key: randomUUID() });
-  await reviewContract(live,q2.id);
-    await live.confirm(cookie, company, q2.id, { confirmed: true, method: 'online' });
+  } finally {
+    await c.query('ROLLBACK TO SAVEPOINT rebook_case');
+    cache.clear();
+    calls.length = 0;
+    remote = null;
+    invoice = null;
+  }
+  const q2 = await live.quote(cookie, company, {
+    requestContract: true,
+    addons: ['zeiten'],
+    request_key: randomUUID(),
+  });
+  await reviewContract(live, q2.id);
+  await live.confirm(cookie, company, q2.id, { confirmed: true, method: 'online' });
   await live.confirm(cookie, company, q2.id, { confirmed: true, method: 'online' });
   const jobs = await db.transaction(async (c) => {
     await c.query("SELECT set_config('app.billing_worker','true',true)");
@@ -657,73 +794,154 @@ try {
   assert.equal(active.subscription.state, 'active');
   await c.query('SAVEPOINT notice_case');
   try {
-    await assert.rejects(live.submitNotice(restricted,company,{reason:'other',message:''}));
-    await assert.rejects(live.submitNotice(cookie,company,{reason:'',message:''}));
-    const entry=await live.submitNotice(cookie,company,{reason:'undisclosed',message:''});
-    const repeated=await live.submitNotice(cookie,company,{reason:'undisclosed',message:''});
-    assert.equal(entry.id,repeated.id);
-    assert.equal((await live.companyState(cookie,company)).subscription.noticeStatus,'pending');
-    const job=await db.transaction(async c=>{
-      await c.query("SELECT set_config('app.billing_worker','true',true)");
-      return (await c.query("UPDATE billing_outbox SET state='failed',created_at=now()-interval '2 days' WHERE company_id=$1 AND kind='cancellation' RETURNING *",[company])).rows[0];
+    await assert.rejects(live.submitNotice(restricted, company, { reason: 'other', message: '' }));
+    await assert.rejects(live.submitNotice(cookie, company, { reason: '', message: '' }));
+    const entry = await live.submitNotice(cookie, company, { reason: 'undisclosed', message: '' });
+    const repeated = await live.submitNotice(cookie, company, {
+      reason: 'undisclosed',
+      message: '',
     });
-    assert.equal((await live.companyState(cookie,company)).subscription.noticeStatus,'failed');
-    await live.retry(platformCookie,job.id);
-    assert.equal((await live.companyState(cookie,company)).subscription.noticeStatus,'pending');
-    const originalCall=provider.call;
+    assert.equal(entry.id, repeated.id);
+    assert.equal((await live.companyState(cookie, company)).subscription.noticeStatus, 'pending');
+    const job = await db.transaction(async (c) => {
+      await c.query("SELECT set_config('app.billing_worker','true',true)");
+      return (
+        await c.query(
+          "UPDATE billing_outbox SET state='failed',created_at=now()-interval '2 days' WHERE company_id=$1 AND kind='cancellation' RETURNING *",
+          [company],
+        )
+      ).rows[0];
+    });
+    assert.equal((await live.companyState(cookie, company)).subscription.noticeStatus, 'failed');
+    await live.retry(platformCookie, job.id);
+    assert.equal((await live.companyState(cookie, company)).subscription.noticeStatus, 'pending');
+    const originalCall = provider.call;
     try {
-      await assert.rejects(live.run(job),/cancellation_not_confirmed/);
-      provider.call=async(method,path,body)=>{
-        assert.equal(path,'subscriptions/'+remote.id);
-        return {...remote,cancel_at:body.cancel_at};
+      await assert.rejects(live.run(job), /cancellation_not_confirmed/);
+      provider.call = async (method, path, body) => {
+        assert.equal(path, 'subscriptions/' + remote.id);
+        return { ...remote, cancel_at: body.cancel_at };
       };
-      assert.equal(await live.run(job),remote.id);
-    } finally {provider.call=originalCall;}
-    await db.transaction(async c=>{
+      assert.equal(await live.run(job), remote.id);
+    } finally {
+      provider.call = originalCall;
+    }
+    await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      await c.query("UPDATE billing_outbox SET state='done' WHERE id=$1",[job.id]);
+      await c.query("UPDATE billing_outbox SET state='done' WHERE id=$1", [job.id]);
     });
-    assert.equal((await live.companyState(cookie,company)).subscription.noticeStatus,'confirmed');
-    assert.equal((await live.platformState(platformCookie)).firms.find(f=>f.company_id===company).notice_status,'confirmed');
-    await db.transaction(async c=>{
+    assert.equal((await live.companyState(cookie, company)).subscription.noticeStatus, 'confirmed');
+    assert.equal(
+      (await live.platformState(platformCookie)).firms.find((f) => f.company_id === company)
+        .notice_status,
+      'confirmed',
+    );
+    await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      const {rows:[r]}=await c.query("UPDATE billing_subscriptions SET notice_end=date_trunc('second',now())+interval '13 days',version=version+1 WHERE company_id=$1 RETURNING notice_end",[company]);
-      await c.query("UPDATE billing_outbox SET safe_payload=jsonb_set(safe_payload,'{end}',to_jsonb($2::timestamptz)) WHERE id=$1",[job.id,r.notice_end]);
+      const {
+        rows: [r],
+      } = await c.query(
+        "UPDATE billing_subscriptions SET notice_end=date_trunc('second',now())+interval '13 days',version=version+1 WHERE company_id=$1 RETURNING notice_end",
+        [company],
+      );
+      await c.query(
+        "UPDATE billing_outbox SET safe_payload=jsonb_set(safe_payload,'{end}',to_jsonb($2::timestamptz)) WHERE id=$1",
+        [job.id, r.notice_end],
+      );
     });
     await live.queueEndReminders();
     await live.queueEndReminders();
-    await db.transaction(async c=>{
+    await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      const reminders=await c.query("SELECT id FROM billing_outbox WHERE company_id=$1 AND operation_key LIKE 'end-reminder:%'",[company]);
-      assert.equal(reminders.rowCount,1);
+      const reminders = await c.query(
+        "SELECT id FROM billing_outbox WHERE company_id=$1 AND operation_key LIKE 'end-reminder:%'",
+        [company],
+      );
+      assert.equal(reminders.rowCount, 1);
     });
 
-
-    assert.ok((await live.platformState(platformCookie)).notices.some(n=>n.id===entry.id));
-    await db.transaction(async c=>{
+    assert.ok((await live.platformState(platformCookie)).notices.some((n) => n.id === entry.id));
+    await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      const mail=await c.query("SELECT kind,safe_payload FROM billing_outbox WHERE company_id=$1 AND kind IN ('notice_mail','contract_mail')",[company]);
-      assert.equal(mail.rows.filter(r=>r.kind==='notice_mail' && r.safe_payload.recipient==='reluvoai@gmail.com').length,1);
-      assert.equal(mail.rows.filter(r=>r.kind==='contract_mail' && r.safe_payload.subject.includes('Ihr Paket ist aktiv') && !r.safe_payload.documentTitle).length,1);
-      assert.equal(mail.rows.filter(r=>r.kind==='contract_mail' && r.safe_payload.documentTitle?.includes('Kündigung')).length,1);
+      const mail = await c.query(
+        "SELECT kind,safe_payload FROM billing_outbox WHERE company_id=$1 AND kind IN ('notice_mail','contract_mail')",
+        [company],
+      );
+      assert.equal(
+        mail.rows.filter(
+          (r) => r.kind === 'notice_mail' && r.safe_payload.recipient === 'reluvoai@gmail.com',
+        ).length,
+        1,
+      );
+      assert.equal(
+        mail.rows.filter(
+          (r) =>
+            r.kind === 'contract_mail' &&
+            r.safe_payload.subject.includes('Ihr Paket ist aktiv') &&
+            !r.safe_payload.documentTitle,
+        ).length,
+        1,
+      );
+      assert.equal(
+        mail.rows.filter(
+          (r) => r.kind === 'contract_mail' && r.safe_payload.documentTitle?.includes('Kündigung'),
+        ).length,
+        1,
+      );
     });
-  } finally {await c.query('ROLLBACK TO SAVEPOINT notice_case');}
+  } finally {
+    await c.query('ROLLBACK TO SAVEPOINT notice_case');
+  }
 
   await c.query('SAVEPOINT renewal_mail_case');
-  const currentRemote=remote, currentInvoice=invoice;
+  const currentRemote = remote,
+    currentInvoice = invoice;
   try {
-    const nextEnd=end+30*86400;
-    remote={...remote,latest_invoice:'in_renewal',items:{data:remote.items.data.map(i=>({...i,current_period_start:end,current_period_end:nextEnd}))}};
-    invoice={...invoice,id:'in_renewal',billing_reason:'subscription_cycle',lines:{data:[{description:'Folgemonat',amount:q2.totalCents,quantity:1,period:{start:end,end:nextEnd}}]}};
+    const nextEnd = end + 30 * 86400;
+    remote = {
+      ...remote,
+      latest_invoice: 'in_renewal',
+      items: {
+        data: remote.items.data.map((i) => ({
+          ...i,
+          current_period_start: end,
+          current_period_end: nextEnd,
+        })),
+      },
+    };
+    invoice = {
+      ...invoice,
+      id: 'in_renewal',
+      billing_reason: 'subscription_cycle',
+      lines: {
+        data: [
+          {
+            description: 'Folgemonat',
+            amount: q2.totalCents,
+            quantity: 1,
+            period: { start: end, end: nextEnd },
+          },
+        ],
+      },
+    };
     await live.reconcile(company);
     await live.reconcile(company);
-    await db.transaction(async c=>{
+    await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
-      const rows=(await c.query("SELECT safe_payload FROM billing_outbox WHERE company_id=$1 AND operation_key LIKE 'contract-renewal:%'",[company])).rows;
-      assert.equal(rows.length,1);
-      assert.equal(rows[0].safe_payload.documentTitle,undefined);
+      const rows = (
+        await c.query(
+          "SELECT safe_payload FROM billing_outbox WHERE company_id=$1 AND operation_key LIKE 'contract-renewal:%'",
+          [company],
+        )
+      ).rows;
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].safe_payload.documentTitle, undefined);
     });
-  } finally {await c.query('ROLLBACK TO SAVEPOINT renewal_mail_case');remote=currentRemote;invoice=currentInvoice;}
+  } finally {
+    await c.query('ROLLBACK TO SAVEPOINT renewal_mail_case');
+    remote = currentRemote;
+    invoice = currentInvoice;
+  }
   assert.deepEqual(active.modules, ['personal', 'projekte', 'zeiten']);
   assert.deepEqual((await live.mobileEntitlements(employees[0].header)).modules, [
     'personal',

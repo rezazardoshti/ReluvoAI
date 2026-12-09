@@ -8,10 +8,10 @@ Alle Preise monatlich netto in EUR. Basis: 19 EUR pro Firma, Personal und Projek
 
 Basis, Team und Komplett sind Vorauswahlen desselben Katalogs. Team enthält Basis, Zeiterfassung, Arbeitsplan, Abwesenheiten. Komplett zusätzlich Postfach und Finanzen. Chat bleibt außerhalb des Verkaufsangebots.
 
-| Mitarbeiter | Basis | Team | Komplett |
-|---|---:|---:|---:|
-| 5 | 19,00 EUR | 44,00 EUR | 65,50 EUR |
-| 10 | 29,00 EUR | 79,00 EUR | 103,00 EUR |
+| Mitarbeiter |     Basis |      Team |   Komplett |
+| ----------- | --------: | --------: | ---------: |
+| 5           | 19,00 EUR | 44,00 EUR |  65,50 EUR |
+| 10          | 29,00 EUR | 79,00 EUR | 103,00 EUR |
 
 Änderungen von Preisen erzeugen eine neue unveränderliche Katalogversion. Bestehende Vertragsversionen werden nicht rückwirkend überschrieben. App-Erweiterungen werden mit Preisvorschau bestätigt; Reduzierungen und Kündigung wirken zum Ende des bezahlten Zeitraums. Für gleichzeitig hinzugefügte und entfernte Apps werden die Erweiterung und die vorgemerkte Reduzierung getrennt dargestellt.
 
@@ -31,16 +31,16 @@ Die folgenden neun Tabellen sind der konkrete Entwurf. Tabellen 1 und 2 sind ein
 
 Zweck: Ein globaler, versionierter Preiskatalog, aus dem alle drei Paketkombinationen dieselben Preise beziehen.
 
-| Feld | Typ und Pflicht | Bedeutung |
-|---|---|---|
-| id | uuid PK | Katalogversion |
-| number | integer, eindeutig, Pflicht | Fortlaufende Versionsnummer |
-| state | text, Pflicht, draft/published | Entwurf oder veröffentlicht |
-| currency | char(3), Pflicht, EUR | Einheitliche Währung |
-| included_employees | integer, Pflicht, initial 5 | Im Basispreis enthaltene Profile |
-| revision | integer, Pflicht, initial 1 | Schutz gegen gleichzeitiges Überschreiben |
-| created_at, published_at | timestamptz, created Pflicht | Entwurf und Veröffentlichung |
-| created_by_user_id, published_by_user_id | uuid FK users, veröffentlicht Pflicht | Verantwortliche Superadmins |
+| Feld                                     | Typ und Pflicht                       | Bedeutung                                 |
+| ---------------------------------------- | ------------------------------------- | ----------------------------------------- |
+| id                                       | uuid PK                               | Katalogversion                            |
+| number                                   | integer, eindeutig, Pflicht           | Fortlaufende Versionsnummer               |
+| state                                    | text, Pflicht, draft/published        | Entwurf oder veröffentlicht               |
+| currency                                 | char(3), Pflicht, EUR                 | Einheitliche Währung                      |
+| included_employees                       | integer, Pflicht, initial 5           | Im Basispreis enthaltene Profile          |
+| revision                                 | integer, Pflicht, initial 1           | Schutz gegen gleichzeitiges Überschreiben |
+| created_at, published_at                 | timestamptz, created Pflicht          | Entwurf und Veröffentlichung              |
+| created_by_user_id, published_by_user_id | uuid FK users, veröffentlicht Pflicht | Verantwortliche Superadmins               |
 
 Nur aktive Superadmins schreiben. Firmenadmins dürfen veröffentlichte Kataloge lesen, Mitarbeiter erhalten nur die daraus abgeleiteten App-Rechte. number ist global eindeutig. Entwürfe dürfen bearbeitet, veröffentlichte Beträge nicht verändert oder gelöscht werden. Ein teilweiser Katalog kann nicht veröffentlicht werden. Neue Veröffentlichungen überschreiben keine Vertragsbezüge.
 
@@ -48,15 +48,15 @@ Nur aktive Superadmins schreiben. Firmenadmins dürfen veröffentlichte Kataloge
 
 Zweck: Sieben normalisierte Preispositionen pro Katalog: Basis, zusätzliche Mitarbeiter und fünf Zusatz-Apps.
 
-| Feld | Typ und Pflicht | Bedeutung |
-|---|---|---|
-| id | uuid PK | Preisposition |
-| catalog_id | uuid FK billing_catalogs, Pflicht | Zugehöriger Katalog |
-| code | text, Pflicht | base, extra_employee, zeiten, arbeitsplan, abwesenheiten, dokumente, rechnungen |
-| basis | text, Pflicht | company, employee, employee_above_included |
-| unit_cents | bigint, Pflicht | Preis je Firma/Person und Monat |
-| stripe_test_price_id, stripe_live_price_id | text, optional | Getrennte Zahlungsanbieter-Preisreferenzen |
-| created_at | timestamptz, Pflicht | Anlagezeit |
+| Feld                                       | Typ und Pflicht                   | Bedeutung                                                                       |
+| ------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------- |
+| id                                         | uuid PK                           | Preisposition                                                                   |
+| catalog_id                                 | uuid FK billing_catalogs, Pflicht | Zugehöriger Katalog                                                             |
+| code                                       | text, Pflicht                     | base, extra_employee, zeiten, arbeitsplan, abwesenheiten, dokumente, rechnungen |
+| basis                                      | text, Pflicht                     | company, employee, employee_above_included                                      |
+| unit_cents                                 | bigint, Pflicht                   | Preis je Firma/Person und Monat                                                 |
+| stripe_test_price_id, stripe_live_price_id | text, optional                    | Getrennte Zahlungsanbieter-Preisreferenzen                                      |
+| created_at                                 | timestamptz, Pflicht              | Anlagezeit                                                                      |
 
 Eindeutig (catalog_id,code), Stripe-Referenzen je Betriebsart eindeutig. Veröffentlichte Positionen sind preislich unveränderlich; ausschließlich geprüfte Anbieterzuordnungen dürfen nachgetragen werden. Im Frontend werden die fünf Zusatz-Apps als einzelne Optionen gezeigt. Rechte wie beim Katalog; keine beliebigen App-Schlüssel oder negativen Preise.
 
@@ -64,21 +64,21 @@ Eindeutig (catalog_id,code), Stripe-Referenzen je Betriebsart eindeutig. Veröff
 
 Zweck: Genau ein aktueller Abozustand pro Firma einschließlich bezahltem Zeitraum, gebuchten Apps und vorgemerkten Reduzierungen.
 
-| Feld | Typ und Pflicht | Bedeutung |
-|---|---|---|
-| company_id | uuid PK/FK companies | Eindeutige Firmenzuordnung |
-| state | text, Pflicht | legacy, incomplete, active, past_due, canceled |
-| catalog_id | uuid FK billing_catalogs, optional bei legacy | Vereinbarte Preisversion |
-| addons | text[], Pflicht, kanonisch | Gebuchte Zusatz-Apps |
-| scheduled_addons | text[], optional | Auswahl ab kommendem Zeitraum |
-| cancel_at_period_end | boolean, Pflicht, false | Kündigung vorgemerkt |
-| current_period_start, current_period_end | timestamptz, optional bei legacy/incomplete | Anbieterzeitraum |
-| paid_through, grace_until | timestamptz, optional | Bestätigte Abdeckung und begrenzte Kulanz |
-| active_employee_count, charged_employee_count | integer, Pflicht, nicht negativ | Tatsächliche Profile und synchronisierte Menge |
-| provider_mode | text, Pflicht, disabled/test/live | Trennung der Betriebsarten |
-| stripe_customer_id, stripe_subscription_id | text, optional, je Modus eindeutig | Geprüfte Anbieterbezüge |
-| version | integer, Pflicht, initial 1 | Schutz vor parallelen Aboänderungen |
-| created_at, updated_at | timestamptz, Pflicht | Lebenszyklus |
+| Feld                                          | Typ und Pflicht                               | Bedeutung                                      |
+| --------------------------------------------- | --------------------------------------------- | ---------------------------------------------- |
+| company_id                                    | uuid PK/FK companies                          | Eindeutige Firmenzuordnung                     |
+| state                                         | text, Pflicht                                 | legacy, incomplete, active, past_due, canceled |
+| catalog_id                                    | uuid FK billing_catalogs, optional bei legacy | Vereinbarte Preisversion                       |
+| addons                                        | text[], Pflicht, kanonisch                    | Gebuchte Zusatz-Apps                           |
+| scheduled_addons                              | text[], optional                              | Auswahl ab kommendem Zeitraum                  |
+| cancel_at_period_end                          | boolean, Pflicht, false                       | Kündigung vorgemerkt                           |
+| current_period_start, current_period_end      | timestamptz, optional bei legacy/incomplete   | Anbieterzeitraum                               |
+| paid_through, grace_until                     | timestamptz, optional                         | Bestätigte Abdeckung und begrenzte Kulanz      |
+| active_employee_count, charged_employee_count | integer, Pflicht, nicht negativ               | Tatsächliche Profile und synchronisierte Menge |
+| provider_mode                                 | text, Pflicht, disabled/test/live             | Trennung der Betriebsarten                     |
+| stripe_customer_id, stripe_subscription_id    | text, optional, je Modus eindeutig            | Geprüfte Anbieterbezüge                        |
+| version                                       | integer, Pflicht, initial 1                   | Schutz vor parallelen Aboänderungen            |
+| created_at, updated_at                        | timestamptz, Pflicht                          | Lebenszyklus                                   |
 
 Firmenadmin liest eigenes Abo; verbindliche Änderung nur durch Firmeninhaber/Owner. Superadmin sieht technische Abo-, Rechnungs- und Firmenstände, erhält dadurch keine neuen Personal-/Finanzinhaltsrechte. Mitarbeiter erhalten ausschließlich eine reduzierte Liste freigeschalteter Apps. Bezahlt-Status wird nicht vom Browser gesetzt.
 
@@ -88,22 +88,22 @@ Bestehende Firmen starten als legacy mit ihren bisherigen Funktionen, ohne neue 
 
 Zweck: Verbindliche, befristete Preisangebote und nachvollziehbare Aboänderungen mit Schutz vor doppelter Bestätigung.
 
-| Feld | Typ und Pflicht | Bedeutung |
-|---|---|---|
-| id | uuid PK | Angebots-/Änderungsnummer intern |
-| company_id, actor_user_id | uuid FK, Pflicht | Firma und bestätigender Inhaber |
-| catalog_id | uuid FK billing_catalogs, Pflicht | Unveränderliche Preisversion |
-| kind | text, Pflicht | start, upgrade, downgrade, cancel, seat_update |
-| state | text, Pflicht | quoted, accepted, checkout_pending, scheduled, applied, failed, superseded |
-| base_version | integer, Pflicht | Abozustand bei Angebotserstellung |
-| target_addons, current_addons | text[], Pflicht | Geprüfte Änderung |
-| employee_count | integer, Pflicht | Serverseitig ermittelte aktive Profile |
-| monthly_net_cents, previous_net_cents | bigint, Pflicht | Vergleichbare Monatsbeträge |
-| price_snapshot, provider_preview | jsonb, Pflicht/optional | Vollständige geprüfte Positionen, anteilige Anbieterwerte/Steuerbeträge |
-| proration_at, effective_at, expires_at | timestamptz, passend zum Zustand Pflicht | Berechnungsstichtag, Wirksamkeit und Angebotsablauf |
-| request_key, payload_hash | uuid und char(64), Pflicht | Idempotenz pro Firma/Actor |
-| stripe_checkout_id, stripe_schedule_id | text, optional | Anbieterreferenzen |
-| created_at, accepted_at, completed_at | timestamptz | Historie der Bestätigung |
+| Feld                                   | Typ und Pflicht                          | Bedeutung                                                                  |
+| -------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------- |
+| id                                     | uuid PK                                  | Angebots-/Änderungsnummer intern                                           |
+| company_id, actor_user_id              | uuid FK, Pflicht                         | Firma und bestätigender Inhaber                                            |
+| catalog_id                             | uuid FK billing_catalogs, Pflicht        | Unveränderliche Preisversion                                               |
+| kind                                   | text, Pflicht                            | start, upgrade, downgrade, cancel, seat_update                             |
+| state                                  | text, Pflicht                            | quoted, accepted, checkout_pending, scheduled, applied, failed, superseded |
+| base_version                           | integer, Pflicht                         | Abozustand bei Angebotserstellung                                          |
+| target_addons, current_addons          | text[], Pflicht                          | Geprüfte Änderung                                                          |
+| employee_count                         | integer, Pflicht                         | Serverseitig ermittelte aktive Profile                                     |
+| monthly_net_cents, previous_net_cents  | bigint, Pflicht                          | Vergleichbare Monatsbeträge                                                |
+| price_snapshot, provider_preview       | jsonb, Pflicht/optional                  | Vollständige geprüfte Positionen, anteilige Anbieterwerte/Steuerbeträge    |
+| proration_at, effective_at, expires_at | timestamptz, passend zum Zustand Pflicht | Berechnungsstichtag, Wirksamkeit und Angebotsablauf                        |
+| request_key, payload_hash              | uuid und char(64), Pflicht               | Idempotenz pro Firma/Actor                                                 |
+| stripe_checkout_id, stripe_schedule_id | text, optional                           | Anbieterreferenzen                                                         |
+| created_at, accepted_at, completed_at  | timestamptz                              | Historie der Bestätigung                                                   |
 
 Eindeutig (company_id,actor_user_id,request_key). Veraltete Mitarbeiterzahl, Preisversion oder Abo-Version erfordert ein neues Angebot. Keine Abbuchung aus frei übermittelten Frontend-Beträgen. Ein aktiver Bestellvorgang pro Firma wird gegen konkurrierende Vorgänge gesichert. Nach Bestätigung bleiben Vereinbarung und Preispositionen unverändert.
 
@@ -111,16 +111,16 @@ Eindeutig (company_id,actor_user_id,request_key). Veraltete Mitarbeiterzahl, Pre
 
 Zweck: Serverseitiger Verlauf aktiver Mitarbeiterzahlen für korrekte Abrechnung und spätere aggregierte Analysen.
 
-| Feld | Typ und Pflicht | Bedeutung |
-|---|---|---|
-| id | uuid PK | Nutzungsereignis |
-| company_id | uuid FK, Pflicht | Firma |
-| employee_id | uuid FK employees, optional | Auslösendes Profil, bei berechtigter endgültiger Löschung auf NULL |
-| employee_version | integer, Pflicht | Schutz vor doppeltem Zählen derselben Statusänderung |
-| previous_count, next_count | integer, Pflicht | Aktive Zahl vor und nach Statusänderung |
-| occurred_at | timestamptz, Pflicht | Tatsächlicher Änderungszeitpunkt |
-| actor_user_id | uuid FK users, optional | Auslösender berechtigter Nutzer |
-| reason | text, Pflicht | activated, deactivated, reconciled |
+| Feld                       | Typ und Pflicht             | Bedeutung                                                          |
+| -------------------------- | --------------------------- | ------------------------------------------------------------------ |
+| id                         | uuid PK                     | Nutzungsereignis                                                   |
+| company_id                 | uuid FK, Pflicht            | Firma                                                              |
+| employee_id                | uuid FK employees, optional | Auslösendes Profil, bei berechtigter endgültiger Löschung auf NULL |
+| employee_version           | integer, Pflicht            | Schutz vor doppeltem Zählen derselben Statusänderung               |
+| previous_count, next_count | integer, Pflicht            | Aktive Zahl vor und nach Statusänderung                            |
+| occurred_at                | timestamptz, Pflicht        | Tatsächlicher Änderungszeitpunkt                                   |
+| actor_user_id              | uuid FK users, optional     | Auslösender berechtigter Nutzer                                    |
+| reason                     | text, Pflicht               | activated, deactivated, reconciled                                 |
 
 Eindeutigkeit je Firma/Profilversion. Ein geschützter Trigger zählt nur echte Änderungen von/nach status='active'; zusätzliche Konten und Logins zählen nicht. Abgleichjob korrigiert Abweichungen aus tatsächlichen Profilen, erfindet aber keine belegte Nutzung. Keine Namen, E-Mails oder Gesundheitsdaten. Senkungen der berechneten Menge werden erst zum kommenden Abrechnungszeitraum berücksichtigt; Erhöhungen werden mit nachvollziehbarer anteiliger Abrechnung synchronisiert. Das akzeptierte Abo muss diese personenbezogene Abrechnung deutlich nennen.
 
@@ -128,17 +128,17 @@ Eindeutigkeit je Firma/Profilversion. Ein geschützter Trigger zählt nur echte 
 
 Zweck: Sichere Verarbeitung signierter Stripe-Rückmeldungen ohne Mehrfachfreischaltung oder Mehrfachbuchung.
 
-| Feld | Typ und Pflicht | Bedeutung |
-|---|---|---|
-| event_id, provider_mode | text, gemeinsam PK | Eindeutiges Stripe-Ereignis und Test/Live-Trennung |
-| company_id | uuid FK, optional bis Zuordnung | Geprüfte Firma |
-| event_type, object_id | text, Pflicht | Art und Anbieterobjekt |
-| payload_hash | char(64), Pflicht | Integritätsprüfung |
-| safe_payload | jsonb, Pflicht | Nur erforderliche IDs, Status, Zeiträume und Beträge |
-| state | text, Pflicht | received, processing, done, ignored, failed |
-| attempts | integer, Pflicht | Wiederholungszähler |
-| received_at, processed_at | timestamptz | Verarbeitung |
-| error_code | text, optional | Technischer Fehler ohne Geheimnisse |
+| Feld                      | Typ und Pflicht                 | Bedeutung                                            |
+| ------------------------- | ------------------------------- | ---------------------------------------------------- |
+| event_id, provider_mode   | text, gemeinsam PK              | Eindeutiges Stripe-Ereignis und Test/Live-Trennung   |
+| company_id                | uuid FK, optional bis Zuordnung | Geprüfte Firma                                       |
+| event_type, object_id     | text, Pflicht                   | Art und Anbieterobjekt                               |
+| payload_hash              | char(64), Pflicht               | Integritätsprüfung                                   |
+| safe_payload              | jsonb, Pflicht                  | Nur erforderliche IDs, Status, Zeiträume und Beträge |
+| state                     | text, Pflicht                   | received, processing, done, ignored, failed          |
+| attempts                  | integer, Pflicht                | Wiederholungszähler                                  |
+| received_at, processed_at | timestamptz                     | Verarbeitung                                         |
+| error_code                | text, optional                  | Technischer Fehler ohne Geheimnisse                  |
 
 Nur der Server schreibt nach Signaturprüfung auf unverändertem Request-Body; öffentliche Webhook-Anfragen ohne gültige Signatur dürfen keine Daten speichern. Ereignisse außerhalb des konfigurierten Modus, unbekannte Kunden und unpassende Beträge/Preise werden nicht freigeschaltet. Der Server gleicht veraltete oder ungeordnet eintreffende Ereignisse gegen den aktuellen Anbieterzustand ab.
 
@@ -146,18 +146,18 @@ Nur der Server schreibt nach Signaturprüfung auf unverändertem Request-Body; �
 
 Zweck: Wiederholbare Anbieteraufrufe außerhalb von Datenbanktransaktionen, einschließlich Wiederherstellung nach einem Neustart.
 
-| Feld | Typ und Pflicht | Bedeutung |
-|---|---|---|
-| id | uuid PK | Aufgabe |
-| company_id | uuid FK, optional bei Katalogveröffentlichung | Firmen- oder globale Aufgabe |
-| change_id | uuid FK billing_changes, optional | Zugehörige bestätigte Änderung |
-| kind | text, Pflicht | catalog_sync, checkout, bank_transfer, subscription_update, seat_update, cancellation, reconcile |
-| operation_key, payload_hash | text eindeutig, char(64), Pflicht | Anbieter-Idempotenz |
-| safe_payload | jsonb, Pflicht | Nur freigegebene IDs und Parameter |
-| state | text, Pflicht | pending, running, done, failed |
-| attempts, next_at, locked_at, finished_at | integer/timestamptz | Begrenzte Wiederholungen und Arbeitslease |
-| provider_reference, error_code | text, optional | Ergebnis und sichere Diagnose |
-| created_at | timestamptz, Pflicht | Aufgabenerstellung |
+| Feld                                      | Typ und Pflicht                               | Bedeutung                                                                                        |
+| ----------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| id                                        | uuid PK                                       | Aufgabe                                                                                          |
+| company_id                                | uuid FK, optional bei Katalogveröffentlichung | Firmen- oder globale Aufgabe                                                                     |
+| change_id                                 | uuid FK billing_changes, optional             | Zugehörige bestätigte Änderung                                                                   |
+| kind                                      | text, Pflicht                                 | catalog_sync, checkout, bank_transfer, subscription_update, seat_update, cancellation, reconcile |
+| operation_key, payload_hash               | text eindeutig, char(64), Pflicht             | Anbieter-Idempotenz                                                                              |
+| safe_payload                              | jsonb, Pflicht                                | Nur freigegebene IDs und Parameter                                                               |
+| state                                     | text, Pflicht                                 | pending, running, done, failed                                                                   |
+| attempts, next_at, locked_at, finished_at | integer/timestamptz                           | Begrenzte Wiederholungen und Arbeitslease                                                        |
+| provider_reference, error_code            | text, optional                                | Ergebnis und sichere Diagnose                                                                    |
+| created_at                                | timestamptz, Pflicht                          | Aufgabenerstellung                                                                               |
 
 Nur Server und geschützte Superadmin-Wiederholung lesen/bearbeiten Aufgaben. Keine Bank- oder Kartendaten und keine Schlüssel. Fehlgeschlagene ältere Zahlungsoperationen werden nicht blind neu angelegt; nach Ablauf der sicheren Idempotenz wird zuerst abgeglichen. Ein Ausfall des Zahlungsanbieters darf keine Personaländerung unbemerkt rückgängig machen oder doppelt abbuchen.
 
@@ -165,19 +165,19 @@ Nur Server und geschützte Superadmin-Wiederholung lesen/bearbeiten Aufgaben. Ke
 
 Zweck: Geschützte Spiegelung tatsächlicher Anbieterrechnungen für Aboverwaltung und Support, getrennt von den Kundenrechnungen der Firmen-Finanz-App.
 
-| Feld | Typ und Pflicht | Bedeutung |
-|---|---|---|
-| id | uuid PK | Lokale Rechnung |
-| company_id | uuid FK, Pflicht | Empfängerfirma |
-| provider_mode, stripe_invoice_id | text, gemeinsam eindeutig | Anbieterrechnung |
-| invoice_number | text, optional bei Entwurf | Tatsächliche Rechnungsnummer |
-| state | text, Pflicht | draft, open, paid, void, uncollectible |
-| currency | char(3), Pflicht, EUR | Währung |
-| net_cents, tax_cents, total_cents, paid_cents, due_cents | bigint, Pflicht | Geprüfte Anbieterbeträge |
-| period_start, period_end, due_at, paid_at | timestamptz | Zeitraum und Zahlungsstand |
-| hosted_url, pdf_url | text, optional | Geprüfte HTTPS-Stripe-Links, nur berechtigte Admins |
-| line_snapshot | jsonb, Pflicht | Rechnungsposten und Mengen ohne Zahlungsgeheimnisse |
-| created_at, updated_at | timestamptz, Pflicht | Synchronisierung |
+| Feld                                                     | Typ und Pflicht            | Bedeutung                                           |
+| -------------------------------------------------------- | -------------------------- | --------------------------------------------------- |
+| id                                                       | uuid PK                    | Lokale Rechnung                                     |
+| company_id                                               | uuid FK, Pflicht           | Empfängerfirma                                      |
+| provider_mode, stripe_invoice_id                         | text, gemeinsam eindeutig  | Anbieterrechnung                                    |
+| invoice_number                                           | text, optional bei Entwurf | Tatsächliche Rechnungsnummer                        |
+| state                                                    | text, Pflicht              | draft, open, paid, void, uncollectible              |
+| currency                                                 | char(3), Pflicht, EUR      | Währung                                             |
+| net_cents, tax_cents, total_cents, paid_cents, due_cents | bigint, Pflicht            | Geprüfte Anbieterbeträge                            |
+| period_start, period_end, due_at, paid_at                | timestamptz                | Zeitraum und Zahlungsstand                          |
+| hosted_url, pdf_url                                      | text, optional             | Geprüfte HTTPS-Stripe-Links, nur berechtigte Admins |
+| line_snapshot                                            | jsonb, Pflicht             | Rechnungsposten und Mengen ohne Zahlungsgeheimnisse |
+| created_at, updated_at                                   | timestamptz, Pflicht       | Synchronisierung                                    |
 
 Firmeninhaber und berechtigte Superadmins lesen; Mitarbeiter nicht. Nur geprüfte Anbieterantworten ändern Zahlungsstände. Bezahlte Rechnungsinhalte werden nicht überschrieben; Korrekturen erfolgen beim Anbieter und werden separat gespiegelt. Keine erfundenen Rechnungsnummern oder manuell behaupteten Zahlungseingänge.
 
@@ -185,15 +185,15 @@ Firmeninhaber und berechtigte Superadmins lesen; Mitarbeiter nicht. Nur geprüft
 
 Zweck: Unveränderlicher Verlauf von Preisveröffentlichungen, bestätigten Aboänderungen, Kündigungen und technischen Zahlungszuständen.
 
-| Feld | Typ und Pflicht | Bedeutung |
-|---|---|---|
-| id | uuid PK | Ereignis |
-| company_id | uuid FK companies, optional | Firmen- oder globales Ereignis |
-| actor_user_id | uuid FK users, optional | Verantwortlicher oder System |
-| source | text, Pflicht | platform, company, provider, system |
-| action, entity_type, entity_id | text/uuid, Pflicht | Nachvollziehbarer Bezug |
-| occurred_at | timestamptz, Pflicht | Zeitpunkt |
-| details | jsonb, Pflicht | Geänderte Appauswahl, Preise, Mengen und Versionen ohne Geheimnisse |
+| Feld                           | Typ und Pflicht             | Bedeutung                                                           |
+| ------------------------------ | --------------------------- | ------------------------------------------------------------------- |
+| id                             | uuid PK                     | Ereignis                                                            |
+| company_id                     | uuid FK companies, optional | Firmen- oder globales Ereignis                                      |
+| actor_user_id                  | uuid FK users, optional     | Verantwortlicher oder System                                        |
+| source                         | text, Pflicht               | platform, company, provider, system                                 |
+| action, entity_type, entity_id | text/uuid, Pflicht          | Nachvollziehbarer Bezug                                             |
+| occurred_at                    | timestamptz, Pflicht        | Zeitpunkt                                                           |
+| details                        | jsonb, Pflicht              | Geänderte Appauswahl, Preise, Mengen und Versionen ohne Geheimnisse |
 
 Nur Server fügt an; kein Überschreiben oder Löschen einzelner Ereignisse. Firmeninhaber lesen ihren Verlauf, Superadmins den Plattformverlauf. Personenbezogene Rohinhalte und Zahlungsgeheimnisse bleiben ausgeschlossen.
 
@@ -216,6 +216,7 @@ Vor Anwendung: Sicherung der bestehenden Datenbank. Bestehende Firmen erhalten n
 Die Oberfläche und der Nettopreisrechner können vorbereitet werden, bevor die Datenspeicherung freigegeben wird. Dieses Dokument allein ist keine Freigabe zur Anwendung.
 
 ## Freigabe
+
 Am 29.11.2026 ausdrücklich bestätigt: „Ja, mit Sicherung umsetzen“. Die Initialpreise sind genehmigte Konfiguration, keine Geschäftsdaten. Initiale Katalogeinträge werden als Systemanlage ohne behaupteten Benutzeractor gespeichert. Neue Firmen können ihre Registrierung und Aboauswahl abschließen; die kostenpflichtige Basis wird nach Buchung/Zahlungsbestätigung freigeschaltet. Eigene mobile Profil- und Sicherheitsfunktionen bleiben unabhängig erreichbar.
 
 ## Spätere Preisentscheidung – 29.11.2026

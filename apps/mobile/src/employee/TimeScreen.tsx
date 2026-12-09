@@ -210,8 +210,8 @@ function MobileBackfills({ token, state }: { token: string; state: State }) {
             ({timezone}).
           </AppearanceText>
           <AppearanceInput
-            accessibilityLabel={localize("Projekt suchen")}
-            placeholder={localize("Projektname oder Projektnummer")}
+            accessibilityLabel={localize('Projekt suchen')}
+            placeholder={localize('Projektname oder Projektnummer')}
             value={search}
             onChangeText={setSearch}
             style={styles.input}
@@ -243,7 +243,7 @@ function MobileBackfills({ token, state }: { token: string; state: State }) {
           <AppearanceText style={styles.label}>Grund für den Nachtrag *</AppearanceText>
           <AppearanceInput
             accessibilityLabel="Grund für den Nachtrag"
-            placeholder={localize("Zum Beispiel: Einstempeln vergessen")}
+            placeholder={localize('Zum Beispiel: Einstempeln vergessen')}
             style={styles.input}
             value={reason}
             onChangeText={setReason}
@@ -274,7 +274,9 @@ function MobileBackfills({ token, state }: { token: string; state: State }) {
                 · {item.comment}
               </AppearanceText>
               {!!item.decision_comment && (
-                <AppearanceText style={styles.text}>Rückmeldung: {item.decision_comment}</AppearanceText>
+                <AppearanceText style={styles.text}>
+                  Rückmeldung: {item.decision_comment}
+                </AppearanceText>
               )}
             </View>
           ))}
@@ -523,14 +525,18 @@ function PersonalReport({ token, history }: { token: string; history: TimeEntry[
         </AppearanceText>
       ) : (
         <>
-          <AppearanceText style={styles.text}>Arbeitszeit nach Pausen · {hours(report.workingMs)}</AppearanceText>
+          <AppearanceText style={styles.text}>
+            Arbeitszeit nach Pausen · {hours(report.workingMs)}
+          </AppearanceText>
           {report.projects.map((project) => (
             <AppearanceText key={project.id} style={styles.text}>
               {project.name} · {hours(project.workingMs)}
             </AppearanceText>
           ))}
           {report.unassignedMs > 0 && (
-            <AppearanceText style={styles.text}>Ohne Projekt · {hours(report.unassignedMs)}</AppearanceText>
+            <AppearanceText style={styles.text}>
+              Ohne Projekt · {hours(report.unassignedMs)}
+            </AppearanceText>
           )}
           {report.bookings === 0 && (
             <AppearanceText style={styles.text}>
@@ -741,7 +747,9 @@ export default function TimeScreen({
           <View style={styles.timerTop}>
             <View style={styles.timerState}>
               <View style={[styles.timerDot, paused && styles.timerPausedDot]} />
-              <AppearanceText style={styles.timerStatus}>{paused ? 'Pause läuft' : 'Arbeit läuft'}</AppearanceText>
+              <AppearanceText style={styles.timerStatus}>
+                {paused ? 'Pause läuft' : 'Arbeit läuft'}
+              </AppearanceText>
             </View>
             <AppearanceText style={styles.timerStart}>
               Seit {showTime(current.entry.started_at, current.entry.timezone)}
@@ -753,7 +761,9 @@ export default function TimeScreen({
           >
             {elapsed}
           </AppearanceText>
-          <AppearanceText style={styles.timerCaption}>Zeit seit Arbeitsbeginn · einschließlich Pausen</AppearanceText>
+          <AppearanceText style={styles.timerCaption}>
+            Zeit seit Arbeitsbeginn · einschließlich Pausen
+          </AppearanceText>
           {!!liveProject?.name && (
             <AppearanceText numberOfLines={2} style={styles.timerProject}>
               {liveProject.name}
@@ -792,7 +802,7 @@ export default function TimeScreen({
       ) : (
         <>
           <CollapsibleTimeSection
-            title={localize("Zeiterfassung")}
+            title={localize('Zeiterfassung')}
             tone={current ? 'working' : endedFeedbackAt !== null ? 'ended' : 'neutral'}
             subtitle={
               paused
@@ -820,7 +830,9 @@ export default function TimeScreen({
                 setPicker(true);
               }}
             >
-              <AppearanceText style={styles.label}>{project?.name ?? 'Projekt auswählen'}　⌄</AppearanceText>
+              <AppearanceText style={styles.label}>
+                {project?.name ?? 'Projekt auswählen'}　⌄
+              </AppearanceText>
               <AppearanceText style={styles.text}>
                 {project
                   ? 'PRJ-' + project.project_number
@@ -879,7 +891,7 @@ export default function TimeScreen({
                       </Pressable>
                     )}
                   />
-                  <Action label={localize("Schließen")} quiet run={() => setPicker(false)} />
+                  <Action label={localize('Schließen')} quiet run={() => setPicker(false)} />
                 </View>
               </View>
             </Modal>
@@ -910,7 +922,9 @@ export default function TimeScreen({
                     label={paused ? 'Pause beenden' : 'Pause starten'}
                     quiet
                     disabled={locked}
-                    run={() => send(paused ? 'pause_end' : 'pause_start', { entryId: current.entry.id })}
+                    run={() =>
+                      send(paused ? 'pause_end' : 'pause_start', { entryId: current.entry.id })
+                    }
                   />
                 ) : (
                   <AppearanceText style={styles.text}>
@@ -948,7 +962,9 @@ export default function TimeScreen({
           </CollapsibleTimeSection>
           {confirmation && (
             <View style={styles.card}>
-              <AppearanceText style={styles.heading}>Pausen der letzten Buchung prüfen</AppearanceText>
+              <AppearanceText style={styles.heading}>
+                Pausen der letzten Buchung prüfen
+              </AppearanceText>
               <AppearanceText style={styles.text}>
                 Für diese ältere Buchung steht die Pausenprüfung noch aus.
               </AppearanceText>
@@ -972,7 +988,9 @@ export default function TimeScreen({
             subtitle="Zeiten, Status und Kommentare ansehen"
           >
             {!state.history.length && (
-              <AppearanceText style={styles.text}>Sie haben noch keine Arbeitszeit erfasst.</AppearanceText>
+              <AppearanceText style={styles.text}>
+                Sie haben noch keine Arbeitszeit erfasst.
+              </AppearanceText>
             )}
             {state.history.map((item) => (
               <Pressable
@@ -999,10 +1017,14 @@ export default function TimeScreen({
                     {showTime(item.ended_at, item.timezone)}
                   </AppearanceText>
                   {item.ended_at && item.pause_ms !== undefined && (
-                    <AppearanceText style={styles.text}>Pause / Abzug · {hours(item.pause_ms)}</AppearanceText>
+                    <AppearanceText style={styles.text}>
+                      Pause / Abzug · {hours(item.pause_ms)}
+                    </AppearanceText>
                   )}
                 </View>
-                <AppearanceText style={styles.bookingStatus}>{bookingStatus(item)}　›</AppearanceText>
+                <AppearanceText style={styles.bookingStatus}>
+                  {bookingStatus(item)}　›
+                </AppearanceText>
               </Pressable>
             ))}
           </CollapsibleTimeSection>
@@ -1014,11 +1036,13 @@ export default function TimeScreen({
             {showTime(detail.entry.started_at, detail.entry.timezone, true)}–
             {showTime(detail.entry.ended_at, detail.entry.timezone)}
           </AppearanceText>
-          <AppearanceText style={styles.label}>Status · {bookingStatus(detail.entry)}</AppearanceText>
+          <AppearanceText style={styles.label}>
+            Status · {bookingStatus(detail.entry)}
+          </AppearanceText>
           {detail.totals && (
             <AppearanceText style={styles.text}>
-              <InterfaceLabel label={localize("Arbeitszeit")} /> {hours(detail.totals.workingMs)} · Pause / Abzug{' '}
-              {hours(detail.totals.actualBreakMs)}
+              <InterfaceLabel label={localize('Arbeitszeit')} /> {hours(detail.totals.workingMs)} ·
+              Pause / Abzug {hours(detail.totals.actualBreakMs)}
             </AppearanceText>
           )}
           {!!detail.totals?.automaticBreakMs && (
@@ -1060,7 +1084,9 @@ export default function TimeScreen({
                   </AppearanceText>
                   <AppearanceText style={styles.text}>{item.comment}</AppearanceText>
                   {!!item.decision_comment && item.decision_comment !== item.comment && (
-                    <AppearanceText style={styles.text}>Rückmeldung: {item.decision_comment}</AppearanceText>
+                    <AppearanceText style={styles.text}>
+                      Rückmeldung: {item.decision_comment}
+                    </AppearanceText>
                   )}
                 </View>
               ))}

@@ -45,7 +45,7 @@ export function BillingDialog({
           className="button"
           disabled={busy}
           onClick={onClose}
-          aria-label={localize("Schließen")}
+          aria-label={localize('Schließen')}
         >
           ×
         </button>
@@ -88,11 +88,21 @@ export function PricingCards({
             <div className="billing-price">
               <div className="billing-price-pair">
                 <span>{billingMoney(quoteNet(catalog, count, p.addons).totalCents)}</span>
-                {catalog.referencePrices?.[p.id] != null && <span className="billing-reference">statt <s>{billingMoney(catalog.referencePrices[p.id]!)}</s></span>}
+                {catalog.referencePrices?.[p.id] != null && (
+                  <span className="billing-reference">
+                    statt <s>{billingMoney(catalog.referencePrices[p.id]!)}</s>
+                  </span>
+                )}
               </div>
-              <small>{catalog.fixedPrices?.[p.id] ? 'Festpreis je Firma · netto / Monat' : 'netto / Monat'}</small>
+              <small>
+                {catalog.fixedPrices?.[p.id]
+                  ? 'Festpreis je Firma · netto / Monat'
+                  : 'netto / Monat'}
+              </small>
             </div>
-            {!!catalog.terms?.[p.id] && <small>{catalog.terms[p.id]} Monate Laufzeit · monatliche Abrechnung</small>}
+            {!!catalog.terms?.[p.id] && (
+              <small>{catalog.terms[p.id]} Monate Laufzeit · monatliche Abrechnung</small>
+            )}
             <ul>
               <li>Personal & Projekte</li>
               {p.addons.map((id) => (

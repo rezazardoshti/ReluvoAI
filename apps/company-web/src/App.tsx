@@ -173,7 +173,9 @@ export function App() {
                           <Icon name="people" />
                         </div>
                         <div className="module-text">
-                          <h3><InterfaceLabel label={localize("Personal")} /></h3>
+                          <h3>
+                            <InterfaceLabel label={localize('Personal')} />
+                          </h3>
                           <p>Menschen und Beschäftigung</p>
                         </div>
                         <span className="badge">Pflichtmodul</span>
@@ -183,7 +185,9 @@ export function App() {
                           <Icon name="time" />
                         </div>
                         <div className="module-text">
-                          <h3><InterfaceLabel label={localize("Zeiterfassung")} /></h3>
+                          <h3>
+                            <InterfaceLabel label={localize('Zeiterfassung')} />
+                          </h3>
                           <p>Arbeitszeiten und Freigaben</p>
                         </div>
                         <span className="badge">Pflichtmodul</span>

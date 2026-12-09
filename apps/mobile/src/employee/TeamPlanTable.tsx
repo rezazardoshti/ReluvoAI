@@ -138,7 +138,7 @@ export function TeamPlanTable({
       <AppearanceInput
         style={styles.search}
         accessibilityLabel="Mitarbeiter im Teamplan suchen"
-        placeholder={localize("Mitarbeiter suchen")}
+        placeholder={localize('Mitarbeiter suchen')}
         value={search}
         onChangeText={(value) => {
           setSearch(value);
@@ -147,7 +147,7 @@ export function TeamPlanTable({
       />
       {search.length > 0 && (
         <ActionButton
-          label={localize("Zurücksetzen")}
+          label={localize('Zurücksetzen')}
           quiet
           onPress={() => {
             setSearch('');
@@ -159,12 +159,16 @@ export function TeamPlanTable({
         Seitlich wischen für weitere Tage. Tippe auf einen Einsatz für Details.
       </AppearanceText>
       {!count ? (
-        <AppearanceText style={styles.text}>Keine Mitarbeiter für diesen Suchbegriff gefunden.</AppearanceText>
+        <AppearanceText style={styles.text}>
+          Keine Mitarbeiter für diesen Suchbegriff gefunden.
+        </AppearanceText>
       ) : (
         <View style={styles.table}>
           <View style={styles.names}>
             <View style={styles.nameHeader}>
-              <AppearanceText style={styles.columnTitle}><InterfaceLabel label={localize("Mitarbeiter")} /></AppearanceText>
+              <AppearanceText style={styles.columnTitle}>
+                <InterfaceLabel label={localize('Mitarbeiter')} />
+              </AppearanceText>
             </View>
             {rows.map((row) => (
               <View
@@ -232,7 +236,9 @@ export function TeamPlanTable({
                                 {shift.project_name ?? shift.location_label ?? 'Ohne Projekt'}
                               </AppearanceText>
                               {continued ? (
-                                <AppearanceText style={styles.continued}>Fortsetzung</AppearanceText>
+                                <AppearanceText style={styles.continued}>
+                                  Fortsetzung
+                                </AppearanceText>
                               ) : overnight ? (
                                 <AppearanceText style={styles.continued}>Über Nacht</AppearanceText>
                               ) : null}
@@ -253,7 +259,7 @@ export function TeamPlanTable({
       {pages > 1 && (
         <View style={styles.paging}>
           <ActionButton
-            label={localize("Zurück")}
+            label={localize('Zurück')}
             quiet
             disabled={current === 0}
             onPress={() => setPage(current - 1)}
@@ -262,7 +268,7 @@ export function TeamPlanTable({
             {current * 10 + 1}–{Math.min(count, current * 10 + 10)} von {count}
           </AppearanceText>
           <ActionButton
-            label={localize("Weiter")}
+            label={localize('Weiter')}
             quiet
             disabled={current === pages - 1}
             onPress={() => setPage(current + 1)}
@@ -297,14 +303,20 @@ export function TeamPlanTable({
                     </AppearanceText>
                   </View>
                   <View style={styles.field}>
-                    <AppearanceText style={styles.label}><InterfaceLabel label={localize("Ende")} /></AppearanceText>
+                    <AppearanceText style={styles.label}>
+                      <InterfaceLabel label={localize('Ende')} />
+                    </AppearanceText>
                     <AppearanceText style={styles.text}>
                       {showTime(selected.end_at, data.timezone, true)}
                     </AppearanceText>
                   </View>
                   <View style={styles.field}>
-                    <AppearanceText style={styles.label}><InterfaceLabel label={localize("Projekt")} /></AppearanceText>
-                    <AppearanceText style={styles.text}>{selected.project_name ?? 'Ohne Projekt'}</AppearanceText>
+                    <AppearanceText style={styles.label}>
+                      <InterfaceLabel label={localize('Projekt')} />
+                    </AppearanceText>
+                    <AppearanceText style={styles.text}>
+                      {selected.project_name ?? 'Ohne Projekt'}
+                    </AppearanceText>
                   </View>
                   {selected.location_label && (
                     <View style={styles.field}>
@@ -312,10 +324,12 @@ export function TeamPlanTable({
                       <AppearanceText style={styles.text}>{selected.location_label}</AppearanceText>
                     </View>
                   )}
-                  <AppearanceText style={styles.muted}>Alle Uhrzeiten in {data.timezone}.</AppearanceText>
+                  <AppearanceText style={styles.muted}>
+                    Alle Uhrzeiten in {data.timezone}.
+                  </AppearanceText>
                 </>
               )}
-              <ActionButton label={localize("Schließen")} onPress={() => setSelected(null)} />
+              <ActionButton label={localize('Schließen')} onPress={() => setSelected(null)} />
             </ScrollView>
           </View>
         </View>

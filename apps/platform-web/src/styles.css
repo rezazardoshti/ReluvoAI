@@ -1133,7 +1133,9 @@ tbody tr:last-child td {
     border-radius: 14px;
     background: var(--surface);
   }
-  .workspace-shell .analysis-muted { color: var(--muted); }
+  .workspace-shell .analysis-muted {
+    color: var(--muted);
+  }
   .workspace-shell :is(.text-button, .shell-logout, .shell-sidebar .nav-item):focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 3px;

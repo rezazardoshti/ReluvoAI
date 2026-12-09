@@ -5,7 +5,12 @@ import { ActivityHistory } from '../ActivityHistory';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useContext } from 'react';
 import { ProjectFinanceSummary } from './ProjectFinanceSummary';
-import { ProjectFinanceAccess, useCompanyId, useCompanyManagement, useManagementApi } from '../../CompanyContext';
+import {
+  ProjectFinanceAccess,
+  useCompanyId,
+  useCompanyManagement,
+  useManagementApi,
+} from '../../CompanyContext';
 import { ProjectTeam } from './ProjectTeam';
 import './projects.css';
 
@@ -150,28 +155,32 @@ function ProjectList({
       <section className="panel panel-body project-panel">
         <div className="project-toolbar">
           <div>
-            <h2><InterfaceLabel label={localize("Projektübersicht")} /></h2>
+            <h2>
+              <InterfaceLabel label={localize('Projektübersicht')} />
+            </h2>
             <p className="project-muted">Projekte finden, öffnen und verwalten.</p>
           </div>
           <a className="button primary" href={link('/neu')}>
-            <InterfaceLabel label={localize("Projekt anlegen")} />
+            <InterfaceLabel label={localize('Projekt anlegen')} />
           </a>
         </div>
         <form className="project-form-grid project-filter" onSubmit={search} key={reset}>
           <label>
-            <InterfaceLabel label={localize("Projekt suchen")} />
+            <InterfaceLabel label={localize('Projekt suchen')} />
             <input
               type="search"
               name="q"
               defaultValue={params.get('q') ?? ''}
               maxLength={200}
-              placeholder={localize("ID, Name, Auftraggeber oder Dienstleister")}
+              placeholder={localize('ID, Name, Auftraggeber oder Dienstleister')}
             />
           </label>
           <label>
-            <InterfaceLabel label={localize("Status")} />
+            <InterfaceLabel label={localize('Status')} />
             <select name="status" defaultValue={params.get('status') ?? ''}>
-              <option value=""><InterfaceLabel label={localize("Nicht archiviert")} /></option>
+              <option value="">
+                <InterfaceLabel label={localize('Nicht archiviert')} />
+              </option>
               {Object.entries(statuses).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -197,7 +206,9 @@ function ProjectList({
             </select>
           </label>
           <div className="project-actions">
-            <button className="button primary"><InterfaceLabel label={localize("Filtern")} /></button>
+            <button className="button primary">
+              <InterfaceLabel label={localize('Filtern')} />
+            </button>
             <button
               className="button"
               type="button"
@@ -206,7 +217,7 @@ function ProjectList({
                 setReset((value) => value + 1);
               }}
             >
-              <InterfaceLabel label={localize("Zurücksetzen")} />
+              <InterfaceLabel label={localize('Zurücksetzen')} />
             </button>
           </div>
         </form>
@@ -227,13 +238,23 @@ function ProjectList({
             <table>
               <thead>
                 <tr>
-                  <th><InterfaceLabel label={localize("Projekt")} /></th>
-                  <th>Dienstleister</th>
-                  <th><InterfaceLabel label={localize("Start")} /></th>
-                  <th><InterfaceLabel label={localize("Ende")} /></th>
-                  <th><InterfaceLabel label={localize("Status")} /></th>
                   <th>
-                    <span className="project-sr-only"><InterfaceLabel label={localize("Aktion")} /></span>
+                    <InterfaceLabel label={localize('Projekt')} />
+                  </th>
+                  <th>Dienstleister</th>
+                  <th>
+                    <InterfaceLabel label={localize('Start')} />
+                  </th>
+                  <th>
+                    <InterfaceLabel label={localize('Ende')} />
+                  </th>
+                  <th>
+                    <InterfaceLabel label={localize('Status')} />
+                  </th>
+                  <th>
+                    <span className="project-sr-only">
+                      <InterfaceLabel label={localize('Aktion')} />
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -260,7 +281,7 @@ function ProjectList({
                         href={link('/' + p.id)}
                         aria-label={p.name + ' öffnen'}
                       >
-                        <InterfaceLabel label={localize("Öffnen")} />
+                        <InterfaceLabel label={localize('Öffnen')} />
                       </a>
                     </td>
                   </tr>
@@ -285,7 +306,7 @@ function ProjectList({
               </button>
             )}
             <button className="button" onClick={() => setRevision((value) => value + 1)}>
-              <InterfaceLabel label={localize("Aktualisieren")} />
+              <InterfaceLabel label={localize('Aktualisieren')} />
             </button>
           </div>
         </div>
@@ -475,10 +496,12 @@ function ProjectDetail({
                   </label>
                 ))}
                 <label>
-                  <InterfaceLabel label={localize("Status")} />
+                  <InterfaceLabel label={localize('Status')} />
                   <select name="status" defaultValue={project?.status ?? 'inactive'}>
                     <option value="inactive">Inaktiv</option>
-                    <option value="active"><InterfaceLabel label={localize("Aktiv")} /></option>
+                    <option value="active">
+                      <InterfaceLabel label={localize('Aktiv')} />
+                    </option>
                     <option value="archived" disabled>
                       Archiviert
                     </option>
@@ -537,8 +560,16 @@ function ProjectDetail({
               className="project-fieldset"
               disabled={busy || project?.status === 'archived'}
             >
-              <legend><InterfaceLabel label={localize("Finanzen")} /></legend>
-              {project && financeAvailable && <ProjectFinanceSummary key={project.id + ':' + project.version} company={companyId} project={project.id} />}
+              <legend>
+                <InterfaceLabel label={localize('Finanzen')} />
+              </legend>
+              {project && financeAvailable && (
+                <ProjectFinanceSummary
+                  key={project.id + ':' + project.version}
+                  company={companyId}
+                  project={project.id}
+                />
+              )}
               <div className="project-form-grid">
                 <label>
                   Geplante Projektkosten

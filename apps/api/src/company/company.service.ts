@@ -343,13 +343,20 @@ export class CompanyService {
       await this.audit(c, user, 'company_registered', id);
       if (!this.local) {
         const link = origin + '/bestaetigen#token=' + verification;
-        const sent = await this.mail.send(target, 'Firmenkonto bestätigen', [
-          'Bitte bestätigen Sie Ihre E-Mail-Adresse, um Ihr kostenloses Firmenkonto zu aktivieren.',
-          link,
-          'Der Link ist 24 Stunden gültig und kann einmal verwendet werden.',
-          'Wenn Sie kein Firmenkonto angefordert haben, ignorieren Sie diese Nachricht.',
-        ].join('\n'));
-        if (!sent) throw new ServiceUnavailableException('Die Bestätigungsmail konnte nicht versendet werden. Bitte versuchen Sie es erneut.');
+        const sent = await this.mail.send(
+          target,
+          'Firmenkonto bestätigen',
+          [
+            'Bitte bestätigen Sie Ihre E-Mail-Adresse, um Ihr kostenloses Firmenkonto zu aktivieren.',
+            link,
+            'Der Link ist 24 Stunden gültig und kann einmal verwendet werden.',
+            'Wenn Sie kein Firmenkonto angefordert haben, ignorieren Sie diese Nachricht.',
+          ].join('\n'),
+        );
+        if (!sent)
+          throw new ServiceUnavailableException(
+            'Die Bestätigungsmail konnte nicht versendet werden. Bitte versuchen Sie es erneut.',
+          );
         return { companyId: id, pending: true };
       }
       return {
@@ -458,10 +465,11 @@ export class CompanyService {
       const user = await this.session(c, cookie);
       const sql = renew
         ? "UPDATE company_sessions SET expires_at=clock_timestamp()+interval '10 minutes' WHERE id=$1 AND expires_at>clock_timestamp() RETURNING expires_at"
-        : "SELECT expires_at FROM company_sessions WHERE id=$1";
+        : 'SELECT expires_at FROM company_sessions WHERE id=$1';
       const result = await c.query<{ expires_at: Date }>(sql, [user.session_id]);
       const expiresAt = result.rows[0]?.expires_at;
-      if (!expiresAt || +expiresAt <= Date.now()) throw new UnauthorizedException('Bitte anmelden.');
+      if (!expiresAt || +expiresAt <= Date.now())
+        throw new UnauthorizedException('Bitte anmelden.');
       return { idleMs: Math.min(600000, +expiresAt - Date.now()), token: this.raw(cookie) };
     });
   }
@@ -544,13 +552,26 @@ export class CompanyService {
       const {
         company: { name, status, city, timezone },
       } = await this.activeCompanyAdmin(c, cookie, id);
-      await c.query("SELECT set_config('app.billing_company',$1,true)",[id]);
-      const row=(await c.query('SELECT dashboard_company($1) metrics',[id])).rows[0];
-      const modules: string[] = (await c.query('SELECT billing_access_modules($1) mods',[id])).rows[0].mods;
-      await c.query("SELECT set_config('app.staff_company',$1,true),set_config('app.absence_company',$1,true)",[id]);
-      const staff = modules.includes('personal') ? (await c.query(
-        'SELECT status,count(*)::int AS value FROM employees WHERE company_id=$1 GROUP BY status ORDER BY status',[id])).rows : null;
-      const leave = modules.includes('abwesenheiten') ? (await c.query(`
+      await c.query("SELECT set_config('app.billing_company',$1,true)", [id]);
+      const row = (await c.query('SELECT dashboard_company($1) metrics', [id])).rows[0];
+      const modules: string[] = (await c.query('SELECT billing_access_modules($1) mods', [id]))
+        .rows[0].mods;
+      await c.query(
+        "SELECT set_config('app.staff_company',$1,true),set_config('app.absence_company',$1,true)",
+        [id],
+      );
+      const staff = modules.includes('personal')
+        ? (
+            await c.query(
+              'SELECT status,count(*)::int AS value FROM employees WHERE company_id=$1 GROUP BY status ORDER BY status',
+              [id],
+            )
+          ).rows
+        : null;
+      const leave = modules.includes('abwesenheiten')
+        ? (
+            await c.query(
+              `
         WITH months AS (SELECT generate_series(date_trunc('year',now() AT TIME ZONE $2),
           date_trunc('year',now() AT TIME ZONE $2)+interval '11 months',interval '1 month') AS month),
         totals AS (SELECT date_trunc('month',d.day)::date AS month,sum(d.units)/2.0 AS days
@@ -559,11 +580,25 @@ export class CompanyService {
           AND d.credited_by_request_id IS NULL AND d.day >= (SELECT min(month) FROM months)
           AND d.day < (SELECT max(month)+interval '1 month' FROM months) GROUP BY 1)
         SELECT to_char(m.month,'YYYY-MM') AS month,coalesce(t.days,0)::float8 AS value
-        FROM months m LEFT JOIN totals t ON t.month=m.month ORDER BY m.month`,[id,timezone])).rows : null;
-      await c.query("SELECT set_config('app.projects_company',$1,true)",[id]);
-      const projects=modules.includes('projekte') ? (await c.query(`SELECT id,name,currency,budget_amount::float8 budget,agreed_amount::float8 amount,
-        starts_on::text start,ends_on::text finish,ends_on-starts_on+1 days FROM projects WHERE company_id=$1 ORDER BY name,id`,[id])).rows : null;
-      const absences=modules.includes('abwesenheiten') ? (await c.query(`
+        FROM months m LEFT JOIN totals t ON t.month=m.month ORDER BY m.month`,
+              [id, timezone],
+            )
+          ).rows
+        : null;
+      await c.query("SELECT set_config('app.projects_company',$1,true)", [id]);
+      const projects = modules.includes('projekte')
+        ? (
+            await c.query(
+              `SELECT id,name,currency,budget_amount::float8 budget,agreed_amount::float8 amount,
+        starts_on::text start,ends_on::text finish,ends_on-starts_on+1 days FROM projects WHERE company_id=$1 ORDER BY name,id`,
+              [id],
+            )
+          ).rows
+        : null;
+      const absences = modules.includes('abwesenheiten')
+        ? (
+            await c.query(
+              `
         WITH bounds AS (SELECT date_trunc('year',now() AT TIME ZONE $2)::date first,(now() AT TIME ZONE $2)::date today),
         recorded AS (
           SELECT d.employee_id,d.day,sum(d.units)/2.0 vacation,0 sick FROM absence_request_days d
@@ -577,8 +612,16 @@ export class CompanyService {
           WHERE r.company_id=$1 AND r.kind='sick' AND r.status IN ('reported','acknowledged'))
         SELECT e.id,concat_ws(' ',e.first_name,e.last_name) name,to_char(r.day,'YYYY-MM-DD') AS day,
           sum(r.vacation)::float8 vacation,sum(r.sick)::int sick FROM recorded r JOIN employees e ON e.id=r.employee_id AND e.company_id=$1
-          GROUP BY e.id,r.day ORDER BY name,r.day`,[id,timezone])).rows : null;
-      return { company: { id, name, status, city, timezone }, metrics: row.metrics, charts:{staff,leave,projects,absences} };
+          GROUP BY e.id,r.day ORDER BY name,r.day`,
+              [id, timezone],
+            )
+          ).rows
+        : null;
+      return {
+        company: { id, name, status, city, timezone },
+        metrics: row.metrics,
+        charts: { staff, leave, projects, absences },
+      };
     });
   }
   companySettings(cookie: string | undefined, id: string) {

@@ -47,18 +47,53 @@ export function validateCatalog(c) {
   )
     throw Error('Ungültige enthaltene Mitarbeiterzahl.');
   const fixed = c.fixedPrices ?? {};
-  if (typeof fixed !== 'object' || Array.isArray(fixed) || Object.entries(fixed).some(
-    ([id, cents]) => !presets.some(p => p.id === id) || !Number.isSafeInteger(cents) || cents < 1 || cents > 10000000
-  )) throw Error('Bitte einen gültigen monatlichen Paketpreis eintragen.');
-  if (c.terms != null && (typeof c.terms !== 'object' || Array.isArray(c.terms) ||
-      Object.entries(c.terms).some(([id, months]) => !presets.some(p => p.id === id) || (!Number.isInteger(months) || months<0 || months>36)))) throw Error('Ungültige Vertragslaufzeit.');
-  if(c.renewals && Object.entries(c.renewals).some(([id,n])=>!presets.some(p=>p.id===id) || !Number.isInteger(n) || n<1 || n>36)) throw Error('Ungültige Verlängerungsdauer.');
+  if (
+    typeof fixed !== 'object' ||
+    Array.isArray(fixed) ||
+    Object.entries(fixed).some(
+      ([id, cents]) =>
+        !presets.some((p) => p.id === id) ||
+        !Number.isSafeInteger(cents) ||
+        cents < 1 ||
+        cents > 10000000,
+    )
+  )
+    throw Error('Bitte einen gültigen monatlichen Paketpreis eintragen.');
+  if (
+    c.terms != null &&
+    (typeof c.terms !== 'object' ||
+      Array.isArray(c.terms) ||
+      Object.entries(c.terms).some(
+        ([id, months]) =>
+          !presets.some((p) => p.id === id) ||
+          !Number.isInteger(months) ||
+          months < 0 ||
+          months > 36,
+      ))
+  )
+    throw Error('Ungültige Vertragslaufzeit.');
+  if (
+    c.renewals &&
+    Object.entries(c.renewals).some(
+      ([id, n]) => !presets.some((p) => p.id === id) || !Number.isInteger(n) || n < 1 || n > 36,
+    )
+  )
+    throw Error('Ungültige Verlängerungsdauer.');
   const comparisons = c.referencePrices ?? {};
-  if (typeof comparisons !== 'object' || Array.isArray(comparisons) ||
-      Object.entries(comparisons).some(([id, value]) =>
-        !Object.hasOwn(fixed, id) || !Number.isSafeInteger(value) ||
-        value <= fixed[id] || value > 10000000)) {
-    throw Error('Der Vergleichspreis muss höher als der Festpreis sein und darf höchstens 100.000 € betragen.');
+  if (
+    typeof comparisons !== 'object' ||
+    Array.isArray(comparisons) ||
+    Object.entries(comparisons).some(
+      ([id, value]) =>
+        !Object.hasOwn(fixed, id) ||
+        !Number.isSafeInteger(value) ||
+        value <= fixed[id] ||
+        value > 10000000,
+    )
+  ) {
+    throw Error(
+      'Der Vergleichspreis muss höher als der Festpreis sein und darf höchstens 100.000 € betragen.',
+    );
   }
   const amounts = [
     c.baseCents,
@@ -79,12 +114,27 @@ export function quoteNet(catalog, employees, selection) {
     throw Error('Bitte eine gültige Mitarbeiterzahl eingeben.');
   const selected = normalizeAddons(selection),
     extra = Math.max(0, employees - catalog.includedEmployees);
-  const preset = presets.find(p => p.addons.length === selected.length && p.addons.every(id => selected.includes(id)));
+  const preset = presets.find(
+    (p) => p.addons.length === selected.length && p.addons.every((id) => selected.includes(id)),
+  );
   const fixed = preset && catalog.fixedPrices?.[preset.id];
-  if (fixed) return {
-    employees, selected, packageId: preset.id, pricingModel: 'fixed', totalCents: fixed,
-    lines: [{code: 'fixed_' + preset.id, name: preset.name + ' · Festpreis', quantity: 1, unitCents: fixed, totalCents: fixed}]
-  };
+  if (fixed)
+    return {
+      employees,
+      selected,
+      packageId: preset.id,
+      pricingModel: 'fixed',
+      totalCents: fixed,
+      lines: [
+        {
+          code: 'fixed_' + preset.id,
+          name: preset.name + ' · Festpreis',
+          quantity: 1,
+          unitCents: fixed,
+          totalCents: fixed,
+        },
+      ],
+    };
   const lines = [
     {
       code: 'base',
@@ -116,7 +166,14 @@ export function quoteNet(catalog, employees, selection) {
   const totalCents = lines.reduce((n, l) => n + l.totalCents, 0);
   if (!Number.isSafeInteger(totalCents) || totalCents > 1000000000000)
     throw Error('Der berechnete Preis ist zu groß.');
-  return { employees, selected, lines, totalCents, packageId: preset?.id ?? 'custom', pricingModel: 'employee' };
+  return {
+    employees,
+    selected,
+    lines,
+    totalCents,
+    packageId: preset?.id ?? 'custom',
+    pricingModel: 'employee',
+  };
 }
 export function billingMoney(cents) {
   if (!Number.isSafeInteger(cents)) return 'Noch offen';

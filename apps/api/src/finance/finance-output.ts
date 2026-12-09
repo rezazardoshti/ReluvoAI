@@ -14,8 +14,12 @@ import sharp from 'sharp';
 import { amountString, decimal } from './finance-domain.js';
 const exec = promisify(execFile);
 export const financeRoot = fileURLToPath(new URL('../../../../', import.meta.url));
-export const financeTools = resolve(process.env.FINANCE_TOOLS_DIR || join(financeRoot, '.local/finance-tools'));
-export const financeFont = resolve(process.env.FINANCE_FONT_FILE || join(financeRoot, 'assets/fonts/NotoSans-Regular.ttf'));
+export const financeTools = resolve(
+  process.env.FINANCE_TOOLS_DIR || join(financeRoot, '.local/finance-tools'),
+);
+export const financeFont = resolve(
+  process.env.FINANCE_FONT_FILE || join(financeRoot, 'assets/fonts/NotoSans-Regular.ttf'),
+);
 export interface Party {
   display_name: string;
   address_line_1: string;
@@ -29,7 +33,8 @@ export interface Party {
   iban?: string;
   buyer_reference?: string;
 }
-export const smallBusinessNotice = 'Für diese Leistung gilt die Steuerbefreiung für Kleinunternehmer nach § 19 UStG.';
+export const smallBusinessNotice =
+  'Für diese Leistung gilt die Steuerbefreiung für Kleinunternehmer nach § 19 UStG.';
 export interface InvoiceOutput {
   smallBusiness?: boolean;
   invoice_number: string;
@@ -73,7 +78,10 @@ const tag = (n: string, v: string, a = '') =>
 const money = (n: string, v: string) => tag('cbc:' + n, v, 'currencyID="EUR"');
 function unit(value: string) {
   const code = invoiceUnitCode(value);
-  if (!code) throw new BadRequestException('Bitte für jede Position eine gültige Rechnungseinheit auswählen.');
+  if (!code)
+    throw new BadRequestException(
+      'Bitte für jede Position eine gültige Rechnungseinheit auswählen.',
+    );
   return code;
 }
 function party(role: string, p: Party) {
@@ -139,7 +147,8 @@ export function invoiceXml(d: InvoiceOutput) {
         '<cac:TaxSubtotal>' +
         money('TaxableAmount', amountString(g.net)) +
         money('TaxAmount', amountString(g.tax)) +
-        '<cac:TaxCategory>' + tag('cbc:ID', category) +
+        '<cac:TaxCategory>' +
+        tag('cbc:ID', category) +
         tag('cbc:Percent', rate) +
         (d.smallBusiness ? tag('cbc:TaxExemptionReason', smallBusinessNotice) : '') +
         '<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>',
@@ -190,7 +199,8 @@ export function invoiceXml(d: InvoiceOutput) {
           money('LineExtensionAmount', l.net_amount) +
           '<cac:Item>' +
           tag('cbc:Name', l.description) +
-          '<cac:ClassifiedTaxCategory>' + tag('cbc:ID', category) +
+          '<cac:ClassifiedTaxCategory>' +
+          tag('cbc:ID', category) +
           tag('cbc:Percent', String(Number(l.tax_rate))) +
           '<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>' +
           '<cac:Price>' +
@@ -266,10 +276,7 @@ const euro = (v: string) => {
 export async function invoicePdf(d: InvoiceOutput, logo?: Buffer) {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
-  const font = await pdf.embedFont(
-    await readFile(financeFont),
-    { subset: true },
-  );
+  const font = await pdf.embedFont(await readFile(financeFont), { subset: true });
   const color = rgb(0.27, 0.14, 0.39),
     muted = rgb(0.46, 0.41, 0.5),
     lineColor = rgb(0.88, 0.84, 0.92);
@@ -414,23 +421,29 @@ export async function invoicePdf(d: InvoiceOutput, logo?: Buffer) {
     group.tax += decimal(row.tax_amount, 2);
     taxes.set(rate, group);
   }
-  if (!d.smallBusiness) for (const [rate, group] of taxes) {
-    space(22);
-    paragraph(
-      rate +
-        ' % USt. auf ' +
-        euro(amountString(group.net)) +
-        ' netto: ' +
-        euro(amountString(group.tax)),
-      45,
-      500,
-      9,
-    );
-  }
+  if (!d.smallBusiness)
+    for (const [rate, group] of taxes) {
+      space(22);
+      paragraph(
+        rate +
+          ' % USt. auf ' +
+          euro(amountString(group.net)) +
+          ' netto: ' +
+          euro(amountString(group.tax)),
+        45,
+        500,
+        9,
+      );
+    }
   space(125);
   y -= 14;
   for (const [label, value] of [
-    ...(d.smallBusiness ? [] : [['Netto', d.net_amount], ['Umsatzsteuer', d.tax_amount]]),
+    ...(d.smallBusiness
+      ? []
+      : [
+          ['Netto', d.net_amount],
+          ['Umsatzsteuer', d.tax_amount],
+        ]),
     ['Gesamtbetrag', d.gross_amount],
   ]) {
     text(label!, 330, 11);
@@ -455,7 +468,9 @@ export async function invoicePdf(d: InvoiceOutput, logo?: Buffer) {
     y = 48;
     const taxIdentifier = d.issuer.vat_id
       ? 'USt-IdNr. ' + d.issuer.vat_id
-      : d.issuer.tax_number ? 'Steuernummer ' + d.issuer.tax_number : '';
+      : d.issuer.tax_number
+        ? 'Steuernummer ' + d.issuer.tax_number
+        : '';
     text([d.issuer.display_name, taxIdentifier].filter(Boolean).join(' · '), 45, 8);
     y = 34;
     text(d.issuer.email + ' · ' + (d.issuer.phone ?? ''), 45, 8);

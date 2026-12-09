@@ -114,7 +114,9 @@ export function MobileNotificationSettings({ token }: { token: string }) {
     <View style={styles.card}>
       <View style={styles.heading}>
         <AppearanceText style={styles.title}>Mitteilungen</AppearanceText>
-        <AppearanceText style={styles.hint}>Wählen Sie, worüber Sie informiert werden möchten.</AppearanceText>
+        <AppearanceText style={styles.hint}>
+          Wählen Sie, worüber Sie informiert werden möchten.
+        </AppearanceText>
       </View>
       {error !== '' && (
         <AppearanceText accessibilityRole="alert" style={styles.error}>
@@ -139,7 +141,9 @@ export function MobileNotificationSettings({ token }: { token: string }) {
           ))}
           <View style={styles.setting}>
             <View style={styles.copy}>
-              <AppearanceText style={styles.settingLabel}>Auch bei geschlossener App</AppearanceText>
+              <AppearanceText style={styles.settingLabel}>
+                Auch bei geschlossener App
+              </AppearanceText>
               <AppearanceText style={styles.hint}>Für Ihre angemeldeten Geräte</AppearanceText>
             </View>
             <Switch
@@ -168,7 +172,9 @@ export function MobileNotificationSettings({ token }: { token: string }) {
               onValueChange={(enabled) => setValue({ ...value, sound_enabled: enabled })}
             />
           </View>
-          <AppearanceText style={styles.hint}>Die Ton-Einstellungen Ihres Handys gelten zusätzlich.</AppearanceText>
+          <AppearanceText style={styles.hint}>
+            Die Ton-Einstellungen Ihres Handys gelten zusätzlich.
+          </AppearanceText>
           {!!notice && (
             <AppearanceText accessibilityLiveRegion="polite" style={styles.success}>
               {notice}

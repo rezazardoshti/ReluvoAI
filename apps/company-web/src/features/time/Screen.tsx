@@ -235,7 +235,9 @@ function CorrectionForm({
       </div>
       {pauses.map((pause, index) => (
         <fieldset className="time-row" key={pause.id}>
-          <legend><InterfaceLabel label={localize("Pause")} /> {index + 1}</legend>
+          <legend>
+            <InterfaceLabel label={localize('Pause')} /> {index + 1}
+          </legend>
           {(['start', 'end'] as const).map((key) => (
             <label key={key}>
               {key === 'start' ? 'Von' : 'Bis'}
@@ -340,7 +342,9 @@ function Details({
             <h2>
               {row.first_name} {row.last_name}
             </h2>
-            <p className="time-muted"><InterfaceLabel label={localize("Personal-ID")} /> {row.personnel_number}</p>
+            <p className="time-muted">
+              <InterfaceLabel label={localize('Personal-ID')} /> {row.personnel_number}
+            </p>
           </div>
         </div>
         <button className="button" onClick={close}>
@@ -358,7 +362,9 @@ function Details({
             <dd>{hours(totals.presenceMs)}</dd>
           </div>
           <div>
-            <dt><InterfaceLabel label={localize("Arbeitszeit")} /></dt>
+            <dt>
+              <InterfaceLabel label={localize('Arbeitszeit')} />
+            </dt>
             <dd>{hours(totals.workingMs)}</dd>
           </div>
           <div>
@@ -444,7 +450,7 @@ function Details({
           </p>
           {pending.after_data.pauses.map((pause) => (
             <p key={pause.start}>
-              <InterfaceLabel label={localize("Pause")} /> {time(pause.start)}–{time(pause.end)}
+              <InterfaceLabel label={localize('Pause')} /> {time(pause.start)}–{time(pause.end)}
             </p>
           ))}
           {
@@ -611,13 +617,25 @@ function Backfills({ base, refresh }: { base: string; refresh: () => void }) {
             <table className="time-table">
               <thead>
                 <tr>
-                  <th><InterfaceLabel label={localize("Mitarbeiter")} /></th>
-                  <th><InterfaceLabel label={localize("Projekt")} /></th>
+                  <th>
+                    <InterfaceLabel label={localize('Mitarbeiter')} />
+                  </th>
+                  <th>
+                    <InterfaceLabel label={localize('Projekt')} />
+                  </th>
                   <th>Beginn</th>
-                  <th><InterfaceLabel label={localize("Ende")} /></th>
-                  <th><InterfaceLabel label={localize("Status")} /></th>
-                  <th><InterfaceLabel label={localize("Kommentar")} /></th>
-                  <th><InterfaceLabel label={localize("Aktion")} /></th>
+                  <th>
+                    <InterfaceLabel label={localize('Ende')} />
+                  </th>
+                  <th>
+                    <InterfaceLabel label={localize('Status')} />
+                  </th>
+                  <th>
+                    <InterfaceLabel label={localize('Kommentar')} />
+                  </th>
+                  <th>
+                    <InterfaceLabel label={localize('Aktion')} />
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -690,7 +708,7 @@ function Backfills({ base, refresh }: { base: string; refresh: () => void }) {
             >
               <fieldset disabled={busy} className="time-row">
                 <label>
-                  <InterfaceLabel label={localize("Mitarbeiter")} />
+                  <InterfaceLabel label={localize('Mitarbeiter')} />
                   <select name="employeeId" required>
                     <option value="">Auswählen</option>
                     {data.people.map((p) => (
@@ -701,7 +719,7 @@ function Backfills({ base, refresh }: { base: string; refresh: () => void }) {
                   </select>
                 </label>
                 <label>
-                  <InterfaceLabel label={localize("Projekt")} />
+                  <InterfaceLabel label={localize('Projekt')} />
                   <select name="projectId" required>
                     <option value="">Auswählen</option>
                     {data.projects.map((p) => (
@@ -716,7 +734,7 @@ function Backfills({ base, refresh }: { base: string; refresh: () => void }) {
                   <input name="start" type="datetime-local" required />
                 </label>
                 <label>
-                  <InterfaceLabel label={localize("Ende")} />
+                  <InterfaceLabel label={localize('Ende')} />
                   <input name="end" type="datetime-local" required />
                 </label>
                 <label>
@@ -733,7 +751,9 @@ function Backfills({ base, refresh }: { base: string; refresh: () => void }) {
                 <button className="button primary">Nachtrag speichern</button>
               </fieldset>
             </form>
-            <h3><InterfaceLabel label={localize("Nachträge")} /></h3>
+            <h3>
+              <InterfaceLabel label={localize('Nachträge')} />
+            </h3>
             {data.items.length === 0 && <p>Keine Nachträge vorhanden.</p>}
             {data.items.map((item) => (
               <section key={item.id} id={'time-backfill-' + item.id} className="time-stack">
@@ -955,7 +975,9 @@ function DirectoryScreen({ company }: { company: string }) {
       {!selected && directory && (
         <section className="panel panel-body time-stack" hidden={view !== 'settings'}>
           <div className="time-section-heading">
-            <h2><InterfaceLabel label={localize("Einstellungen")} /></h2>
+            <h2>
+              <InterfaceLabel label={localize('Einstellungen')} />
+            </h2>
             <p>Pausen und Standort für Ihre Firma.</p>
           </div>
           <Settings
@@ -975,7 +997,9 @@ function DirectoryScreen({ company }: { company: string }) {
         <section className="panel panel-body time-stack" hidden={view !== 'bookings'}>
           <div className="time-row time-between time-section-heading">
             <div>
-              <h2><InterfaceLabel label={localize("Buchungen")} /></h2>
+              <h2>
+                <InterfaceLabel label={localize('Buchungen')} />
+              </h2>
               {focusEntry && (
                 <button className="button" onClick={() => setFocusEntry('')}>
                   Alle Buchungen anzeigen
@@ -990,7 +1014,7 @@ function DirectoryScreen({ company }: { company: string }) {
               type="button"
               onClick={() => setRevision((value) => value + 1)}
             >
-              <InterfaceLabel label={localize("Aktualisieren")} />
+              <InterfaceLabel label={localize('Aktualisieren')} />
             </button>
           </div>
           <form
@@ -1002,7 +1026,7 @@ function DirectoryScreen({ company }: { company: string }) {
             }}
           >
             <label>
-              <InterfaceLabel label={localize("Suche")} />
+              <InterfaceLabel label={localize('Suche')} />
               <input
                 type="search"
                 placeholder="Mitarbeiter, Personal-ID oder Projekt"
@@ -1011,7 +1035,7 @@ function DirectoryScreen({ company }: { company: string }) {
               />
             </label>
             <label>
-              <InterfaceLabel label={localize("Monat")} />
+              <InterfaceLabel label={localize('Monat')} />
               <select
                 value={period.month}
                 onChange={(event) => {
@@ -1027,7 +1051,7 @@ function DirectoryScreen({ company }: { company: string }) {
               </select>
             </label>
             <label>
-              <InterfaceLabel label={localize("Jahr")} />
+              <InterfaceLabel label={localize('Jahr')} />
               <select
                 value={period.year}
                 onChange={(event) => {
@@ -1046,12 +1070,14 @@ function DirectoryScreen({ company }: { company: string }) {
               </select>
             </label>
             <label>
-              <InterfaceLabel label={localize("Status")} />
+              <InterfaceLabel label={localize('Status')} />
               <select
                 value={filters.status}
                 onChange={(e) => setFilters({ ...filters, status: e.target.value })}
               >
-                <option value=""><InterfaceLabel label={localize("Alle")} /></option>
+                <option value="">
+                  <InterfaceLabel label={localize('Alle')} />
+                </option>
                 {Object.entries({
                   running: 'Läuft',
                   recorded: 'Erfasst',
@@ -1063,7 +1089,9 @@ function DirectoryScreen({ company }: { company: string }) {
                 ))}
               </select>
             </label>
-            <button className="button primary"><InterfaceLabel label={localize("Filtern")} /></button>
+            <button className="button primary">
+              <InterfaceLabel label={localize('Filtern')} />
+            </button>
             <button
               type="button"
               className="button"
@@ -1075,7 +1103,7 @@ function DirectoryScreen({ company }: { company: string }) {
                 setPage(1);
               }}
             >
-              <InterfaceLabel label={localize("Zurücksetzen")} />
+              <InterfaceLabel label={localize('Zurücksetzen')} />
             </button>
           </form>
           {error && (
@@ -1097,17 +1125,35 @@ function DirectoryScreen({ company }: { company: string }) {
               <table className="time-table">
                 <thead>
                   <tr>
-                    <th><InterfaceLabel label={localize("Datum")} /></th>
-                    <th>Person</th>
-                    <th><InterfaceLabel label={localize("Projekt")} /></th>
-                    <th><InterfaceLabel label={localize("Start")} /></th>
-                    <th><InterfaceLabel label={localize("Ende")} /></th>
-                    <th><InterfaceLabel label={localize("Pause")} /></th>
-                    <th><InterfaceLabel label={localize("Arbeitszeit")} /></th>
-                    <th><InterfaceLabel label={localize("Status")} /></th>
-                    <th><InterfaceLabel label={localize("Kommentar")} /></th>
                     <th>
-                      <span className="time-sr-only"><InterfaceLabel label={localize("Aktion")} /></span>
+                      <InterfaceLabel label={localize('Datum')} />
+                    </th>
+                    <th>Person</th>
+                    <th>
+                      <InterfaceLabel label={localize('Projekt')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Start')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Ende')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Pause')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Arbeitszeit')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Status')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Kommentar')} />
+                    </th>
+                    <th>
+                      <span className="time-sr-only">
+                        <InterfaceLabel label={localize('Aktion')} />
+                      </span>
                     </th>
                   </tr>
                 </thead>
@@ -1216,7 +1262,7 @@ function DirectoryScreen({ company }: { company: string }) {
                             }
                             onClick={() => setSelected(row)}
                           >
-                            <InterfaceLabel label={localize("Öffnen")} />
+                            <InterfaceLabel label={localize('Öffnen')} />
                           </button>
                         </td>
                       </tr>
@@ -1239,7 +1285,7 @@ function DirectoryScreen({ company }: { company: string }) {
           {directory && (page > 1 || directory.hasNext) && (
             <div className="time-row">
               <button className="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                <InterfaceLabel label={localize("Zurück")} />
+                <InterfaceLabel label={localize('Zurück')} />
               </button>
               <span>Seite {page}</span>
               <button
@@ -1247,7 +1293,7 @@ function DirectoryScreen({ company }: { company: string }) {
                 disabled={!directory.hasNext}
                 onClick={() => setPage(page + 1)}
               >
-                <InterfaceLabel label={localize("Weiter")} />
+                <InterfaceLabel label={localize('Weiter')} />
               </button>
             </div>
           )}

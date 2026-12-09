@@ -39,7 +39,7 @@ function YearMonth({
   return (
     <>
       <label>
-        <InterfaceLabel label={localize("Jahr")} />
+        <InterfaceLabel label={localize('Jahr')} />
         <select value={year} onChange={(e) => change('year', e.target.value)}>
           {[...new Set([...years, Number(year)])]
             .sort((a, b) => a - b)
@@ -52,7 +52,7 @@ function YearMonth({
       </label>
       {showMonth && (
         <label>
-          <InterfaceLabel label={localize("Monat")} />
+          <InterfaceLabel label={localize('Monat')} />
           <select value={month} onChange={(e) => change('month', e.target.value)}>
             <option value="0">Alle Monate</option>
             {Array.from({ length: 12 }, (_, i) => (
@@ -145,7 +145,7 @@ function Support({ base }: { base: string }) {
           }}
         />
         <button className="button" onClick={() => setRefresh((x) => x + 1)}>
-          <InterfaceLabel label={localize("Aktualisieren")} />
+          <InterfaceLabel label={localize('Aktualisieren')} />
         </button>
       </div>
       <div hidden={section !== 'overview'}>
@@ -171,12 +171,16 @@ function Support({ base }: { base: string }) {
               <thead>
                 <tr>
                   <th>Zeitpunkt</th>
-                  <th><InterfaceLabel label={localize("Firma")} /></th>
+                  <th>
+                    <InterfaceLabel label={localize('Firma')} />
+                  </th>
                   <th>Aktivität</th>
                   <th>Art</th>
                   <th>Zeitraum</th>
                   <th>Dauer</th>
-                  <th><InterfaceLabel label={localize("Status")} /></th>
+                  <th>
+                    <InterfaceLabel label={localize('Status')} />
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -186,7 +190,11 @@ function Support({ base }: { base: string }) {
                     <td>{data.companyName}</td>
                     <td>{absenceActions[x.action] ?? 'Aktivität'}</td>
                     <td>{x.kind ? absenceKinds[x.kind] : '—'}</td>
-                    <td>{x.start_date ? absenceDate(x.start_date) + ' – ' + absenceDate(x.end_date ?? null) : '—'}</td>
+                    <td>
+                      {x.start_date
+                        ? absenceDate(x.start_date) + ' – ' + absenceDate(x.end_date ?? null)
+                        : '—'}
+                    </td>
                     <td>{absenceDurationLabel(x.duration, x.kind, x.new_status)}</td>
                     <td>
                       <span className={'absence-status ' + (x.new_status ?? '')}>
@@ -204,11 +212,11 @@ function Support({ base }: { base: string }) {
         )}
         <div className="absence-row">
           <button className="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            <InterfaceLabel label={localize("Zurück")} />
+            <InterfaceLabel label={localize('Zurück')} />
           </button>
           <span>Seite {page}</span>
           <button className="button" disabled={!data?.hasNext} onClick={() => setPage(page + 1)}>
-            <InterfaceLabel label={localize("Weiter")} />
+            <InterfaceLabel label={localize('Weiter')} />
           </button>
         </div>
       </section>
@@ -262,7 +270,7 @@ function AbsenceDialog({
             {subtitle && <p className="absence-muted">{subtitle}</p>}
           </div>
           <button type="button" className="button" disabled={busy} onClick={close}>
-            <InterfaceLabel label={localize("Schließen")} />
+            <InterfaceLabel label={localize('Schließen')} />
           </button>
         </header>
         <div className="absence-dialog-content absence-stack">{children}</div>
@@ -317,7 +325,7 @@ function RequestEmployee({
     <div className="absence-stack">
       <div className="absence-fields">
         <label>
-          <InterfaceLabel label={localize("Mitarbeiter suchen")} />
+          <InterfaceLabel label={localize('Mitarbeiter suchen')} />
           <input
             type="search"
             value={search}
@@ -460,8 +468,10 @@ function Company({ base }: { base: string }) {
     const t = setTimeout(() => setMessage(''), 5000);
     return () => clearTimeout(t);
   }, [message]);
-  const previewDuration = useCallback((input: unknown) =>
-    api<AbsenceDuration | null>(base + '/preview', input), [api, base]);
+  const previewDuration = useCallback(
+    (input: unknown) => api<AbsenceDuration | null>(base + '/preview', input),
+    [api, base],
+  );
   const send: Send = async <T,>(path: string, body: unknown, method?: string) => {
     if (working.current) throw new Error('Bitte die laufende Anfrage abwarten.');
     working.current = true;
@@ -560,7 +570,9 @@ function Company({ base }: { base: string }) {
       <div className="panel panel-body absence-admin-actions">
         <section className="absence-action-card absence-calendar-action">
           <div className="absence-action-copy">
-            <h2><InterfaceLabel label={localize("Firmenkalender")} /></h2>
+            <h2>
+              <InterfaceLabel label={localize('Firmenkalender')} />
+            </h2>
           </div>
           <button
             type="button"
@@ -575,7 +587,7 @@ function Company({ base }: { base: string }) {
               setHolidays(true);
             }}
           >
-            <InterfaceLabel label={localize("Feiertage festlegen")} />
+            <InterfaceLabel label={localize('Feiertage festlegen')} />
           </button>
         </section>
         <section className="absence-action-card absence-new-action">
@@ -589,7 +601,7 @@ function Company({ base }: { base: string }) {
               disabled={busy || !view}
               onClick={() => startRequest('leave')}
             >
-              <InterfaceLabel label={localize("Urlaub eintragen")} />
+              <InterfaceLabel label={localize('Urlaub eintragen')} />
             </button>
             <button
               type="button"
@@ -597,7 +609,7 @@ function Company({ base }: { base: string }) {
               disabled={busy || !view}
               onClick={() => startRequest('sick')}
             >
-              <InterfaceLabel label={localize("Krankmeldung")} />
+              <InterfaceLabel label={localize('Krankmeldung')} />
             </button>
             <button
               type="button"
@@ -614,7 +626,7 @@ function Company({ base }: { base: string }) {
       <div className="absence-stack" hidden={section !== 'overview'}>
         <div className="panel panel-body absence-row absence-between">
           <label>
-            <InterfaceLabel label={localize("Jahr")} />
+            <InterfaceLabel label={localize('Jahr')} />
             <select
               value={applied.year}
               onChange={(event) => {
@@ -698,12 +710,14 @@ function Company({ base }: { base: string }) {
               change={(k, v) => setFilters({ ...filters, [k]: v })}
             />
             <label>
-              <InterfaceLabel label={localize("Status")} />
+              <InterfaceLabel label={localize('Status')} />
               <select
                 value={filters.status}
                 onChange={(e) => setFilters({ ...filters, status: e.target.value })}
               >
-                <option value=""><InterfaceLabel label={localize("Alle")} /></option>
+                <option value="">
+                  <InterfaceLabel label={localize('Alle')} />
+                </option>
                 <option value="open">Bearbeitung offen</option>
                 {absenceStatusOptions(filters.kind).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -713,16 +727,18 @@ function Company({ base }: { base: string }) {
               </select>
             </label>
             <label>
-              <InterfaceLabel label={localize("Suche")} />
+              <InterfaceLabel label={localize('Suche')} />
               <input
                 type="search"
-                placeholder={localize("Name oder Personal-ID")}
+                placeholder={localize('Name oder Personal-ID')}
                 value={filters.q}
                 maxLength={100}
                 onChange={(e) => setFilters({ ...filters, q: e.target.value })}
               />
             </label>
-            <button className="button primary"><InterfaceLabel label={localize("Filtern")} /></button>
+            <button className="button primary">
+              <InterfaceLabel label={localize('Filtern')} />
+            </button>
             <button
               type="button"
               className="button"
@@ -735,14 +751,14 @@ function Company({ base }: { base: string }) {
                 setPage(1);
               }}
             >
-              <InterfaceLabel label={localize("Zurücksetzen")} />
+              <InterfaceLabel label={localize('Zurücksetzen')} />
             </button>
             <button
               type="button"
               className="button"
               onClick={() => void load().catch((e) => setError(e.message))}
             >
-              <InterfaceLabel label={localize("Aktualisieren")} />
+              <InterfaceLabel label={localize('Aktualisieren')} />
             </button>
           </form>
           <details className="absence-employee-filter">
@@ -753,7 +769,7 @@ function Company({ base }: { base: string }) {
             </summary>
             <div className="absence-fields">
               <label>
-                <InterfaceLabel label={localize("Mitarbeiter suchen")} />
+                <InterfaceLabel label={localize('Mitarbeiter suchen')} />
                 <input
                   type="search"
                   value={search}
@@ -766,7 +782,7 @@ function Company({ base }: { base: string }) {
                 />
               </label>
               <label>
-                <InterfaceLabel label={localize("Mitarbeiter")} />
+                <InterfaceLabel label={localize('Mitarbeiter')} />
                 <select
                   value={employee}
                   onChange={(e) => {
@@ -809,13 +825,21 @@ function Company({ base }: { base: string }) {
             <table>
               <thead>
                 <tr>
-                  <th><InterfaceLabel label={localize("Mitarbeiter")} /></th>
+                  <th>
+                    <InterfaceLabel label={localize('Mitarbeiter')} />
+                  </th>
                   <th>Art</th>
                   <th>Zeitraum</th>
                   <th>Dauer</th>
-                  <th><InterfaceLabel label={localize("Nachricht")} /></th>
-                  <th><InterfaceLabel label={localize("Status")} /></th>
-                  <th><InterfaceLabel label={localize("Aktion")} /></th>
+                  <th>
+                    <InterfaceLabel label={localize('Nachricht')} />
+                  </th>
+                  <th>
+                    <InterfaceLabel label={localize('Status')} />
+                  </th>
+                  <th>
+                    <InterfaceLabel label={localize('Aktion')} />
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -823,7 +847,9 @@ function Company({ base }: { base: string }) {
                   <tr key={x.id}>
                     <td>
                       <strong>{x.employee_name}</strong>
-                      <small><InterfaceLabel label={localize("Personal-ID")} /> {x.personnel_number}</small>
+                      <small>
+                        <InterfaceLabel label={localize('Personal-ID')} /> {x.personnel_number}
+                      </small>
                     </td>
                     <td>
                       <span className={'absence-kind-label absence-kind-' + x.kind}>
@@ -835,9 +861,7 @@ function Company({ base }: { base: string }) {
                       {x.start_time ? ' ' + x.start_time : ''} – {absenceDate(x.end_date)}
                       {x.end_time ? ' ' + x.end_time : ''}
                     </td>
-                    <td>
-                      {absenceDurationLabel(x.duration, x.kind, x.status)}
-                    </td>
+                    <td>{absenceDurationLabel(x.duration, x.kind, x.status)}</td>
                     <td>
                       {x.note && (
                         <span className="absence-table-note" title={x.note}>
@@ -886,11 +910,11 @@ function Company({ base }: { base: string }) {
         )}
         <div className="absence-row">
           <button className="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            <InterfaceLabel label={localize("Zurück")} />
+            <InterfaceLabel label={localize('Zurück')} />
           </button>
           <span>Seite {page}</span>
           <button className="button" disabled={!view?.hasNext} onClick={() => setPage(page + 1)}>
-            <InterfaceLabel label={localize("Weiter")} />
+            <InterfaceLabel label={localize('Weiter')} />
           </button>
         </div>
       </section>
@@ -996,18 +1020,24 @@ function Company({ base }: { base: string }) {
                   </strong>
                 </div>
                 <div>
-                  <span><InterfaceLabel label={localize("Status")} /></span>
+                  <span>
+                    <InterfaceLabel label={localize('Status')} />
+                  </span>
                   <strong className={'absence-status ' + current.status}>
                     {absenceStatuses[current.status]}
                   </strong>
                 </div>
               </div>
               {current.kind !== 'sick' && current.duration && (
-                <p className="absence-muted">{absenceDurationLabel(current.duration, current.kind, current.status)}</p>
+                <p className="absence-muted">
+                  {absenceDurationLabel(current.duration, current.kind, current.status)}
+                </p>
               )}
               {current.kind === 'sick' && (
                 <p className="absence-summary">
-                  <strong>{absenceDurationLabel(current.duration, current.kind, current.status)}</strong>{' '}
+                  <strong>
+                    {absenceDurationLabel(current.duration, current.kind, current.status)}
+                  </strong>{' '}
                   · Kalendertage
                 </p>
               )}

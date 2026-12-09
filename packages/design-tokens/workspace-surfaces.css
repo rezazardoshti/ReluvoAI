@@ -228,7 +228,7 @@
 @media screen {
   .workspace-shell main h1 {
     line-height: 1.18;
-    letter-spacing: -.035em;
+    letter-spacing: -0.035em;
     text-wrap: balance;
   }
 
@@ -236,18 +236,18 @@
     display: grid;
     gap: 3px;
     flex: 0 1 auto;
-    font-size: .75rem;
+    font-size: 0.75rem;
     color: #665971;
   }
 
   .workspace-shell .shell-language select {
     min-height: 36px;
-    padding-inline: .65rem;
+    padding-inline: 0.65rem;
     background: white;
     color: #32253d;
     border: 1px solid var(--surface-line);
     font: inherit;
-    font-size: .875rem;
+    font-size: 0.875rem;
   }
 
   .workspace-shell :is(.table-scroll, .billing-table-wrap, .finance-table-scroll) {
@@ -257,10 +257,10 @@
   }
 
   .workspace-shell main table thead th {
-    padding-block: .72rem;
+    padding-block: 0.72rem;
     background-color: #f5f2f8;
     color: #503c60;
-    font-size: .8125rem;
+    font-size: 0.8125rem;
     line-height: 1.4;
   }
 

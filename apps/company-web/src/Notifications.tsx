@@ -212,7 +212,7 @@ export function NotificationsBell({ companyId }: { companyId: string }) {
               <p>{data ? data.unread + ' ungelesen' : 'Wird geladen …'}</p>
             </div>
             <button className="button" disabled={busy} onClick={() => setOpen(false)}>
-              <InterfaceLabel label={localize("Schließen")} />
+              <InterfaceLabel label={localize('Schließen')} />
             </button>
           </header>
           <div className="notification-content">
@@ -225,7 +225,7 @@ export function NotificationsBell({ companyId }: { companyId: string }) {
                 Mitteilungen
               </button>
               <button className="button" aria-pressed={settings} onClick={() => setSettings(true)}>
-                <InterfaceLabel label={localize("Einstellungen")} />
+                <InterfaceLabel label={localize('Einstellungen')} />
               </button>
             </div>
             {settings ? (
@@ -333,7 +333,7 @@ export function NotificationsBell({ companyId }: { companyId: string }) {
                       disabled={page === 1 || busy}
                       onClick={() => setPage((v) => v - 1)}
                     >
-                      <InterfaceLabel label={localize("Zurück")} />
+                      <InterfaceLabel label={localize('Zurück')} />
                     </button>
                     <span>Seite {page}</span>
                     <button
@@ -341,7 +341,7 @@ export function NotificationsBell({ companyId }: { companyId: string }) {
                       disabled={!data.hasNext || busy}
                       onClick={() => setPage((v) => v + 1)}
                     >
-                      <InterfaceLabel label={localize("Weiter")} />
+                      <InterfaceLabel label={localize('Weiter')} />
                     </button>
                   </div>
                 )}

@@ -80,7 +80,9 @@ export default function AbsencesScreen({
     [withdrawal, setWithdrawal] = useState(false);
   const query = new URLSearchParams({
     year,
-    ...(notificationTarget && opened === notificationTarget.id ? { id: notificationTarget.id } : {}),
+    ...(notificationTarget && opened === notificationTarget.id
+      ? { id: notificationTarget.id }
+      : {}),
     month: String(month),
   }).toString();
   const load = useCallback(async () => {
@@ -108,7 +110,7 @@ export default function AbsencesScreen({
     if (!mounted.current || version !== loadVersion.current) return;
     const x = { ...results[0]!, items: results.flatMap((x) => x.items) };
     setSectionViews(Object.fromEntries(kinds.map((kind, i) => [kind, results[i]!])));
-    setOverview(current => balances ?? (current?.year === Number(year) ? current : null));
+    setOverview((current) => balances ?? (current?.year === Number(year) ? current : null));
     setView(x);
     setError('');
     if (opened && x.items.some((item) => item.id === opened)) {
@@ -153,8 +155,10 @@ export default function AbsencesScreen({
     const t = setTimeout(() => setMessage(''), 5000);
     return () => clearTimeout(t);
   }, [message]);
-  const previewDuration = useCallback((input: unknown) =>
-    request<AbsenceDuration | null>('/absences/preview', token, input), [token]);
+  const previewDuration = useCallback(
+    (input: unknown) => request<AbsenceDuration | null>('/absences/preview', token, input),
+    [token],
+  );
   const send: AbsenceSend = async <T,>(path: string, body: unknown, method?: string) => {
     if (working.current) throw new Error('Bitte die laufende Anfrage abwarten.');
     working.current = true;
@@ -258,13 +262,17 @@ export default function AbsencesScreen({
     >
       <View style={styles.recordHeading}>
         <AppearanceText style={styles.label}>{absenceKinds[x.kind]}</AppearanceText>
-        <AppearanceText style={[styles.badge, statusStyle(x.status)]}>{absenceStatuses[x.status]}</AppearanceText>
+        <AppearanceText style={[styles.badge, statusStyle(x.status)]}>
+          {absenceStatuses[x.status]}
+        </AppearanceText>
       </View>
       <AppearanceText style={styles.period}>
         {absenceDate(x.start_date)} – {absenceDate(x.end_date)}
       </AppearanceText>
       {x.duration && (
-        <AppearanceText style={styles.small}>{absenceDurationLabel(x.duration, x.kind, x.status)}</AppearanceText>
+        <AppearanceText style={styles.small}>
+          {absenceDurationLabel(x.duration, x.kind, x.status)}
+        </AppearanceText>
       )}
       {!!x.start_time && (
         <AppearanceText style={styles.small}>
@@ -315,7 +323,7 @@ export default function AbsencesScreen({
             }}
           />
           <ActionButton
-            label={localize("Aktualisieren")}
+            label={localize('Aktualisieren')}
             quiet
             disabled={busy}
             onPress={() => void load().catch((e) => setError(e.message))}
@@ -328,7 +336,9 @@ export default function AbsencesScreen({
           : 'Alle Monate'}{' '}
         · {year}
       </AppearanceText>
-      {!view && !error && <AppearanceText style={styles.text}>Abwesenheiten werden geladen …</AppearanceText>}
+      {!view && !error && (
+        <AppearanceText style={styles.text}>Abwesenheiten werden geladen …</AppearanceText>
+      )}
       {(['leave', 'sick', 'other'] as AbsenceKind[]).map((kind) => {
         const data = sectionViews[kind];
         const summary = overview?.items[0]?.summary;
@@ -350,9 +360,12 @@ export default function AbsencesScreen({
                 </AppearanceText>
                 <AppearanceText style={styles.small}>
                   {kind === 'leave'
-                    ? (summary
-                      ? 'Genehmigt: ' + leaveDaysLabel(summary.approved) + ' · Resturlaub: ' + leaveRemainingLabel(summary)
-                      : 'Jahreswerte noch nicht verfügbar')
+                    ? summary
+                      ? 'Genehmigt: ' +
+                        leaveDaysLabel(summary.approved) +
+                        ' · Resturlaub: ' +
+                        leaveRemainingLabel(summary)
+                      : 'Jahreswerte noch nicht verfügbar'
                     : kind === 'sick'
                       ? 'Summe: ' +
                         sicknessDaysLabel(summary?.sickDays, summary?.sickOngoing) +
@@ -361,14 +374,18 @@ export default function AbsencesScreen({
                       : 'Weitere Gründe und Freistellungen'}
                 </AppearanceText>
               </View>
-              <AppearanceText style={styles.groupChevron}>{expanded[kind] ? '⌃' : '⌄'}</AppearanceText>
+              <AppearanceText style={styles.groupChevron}>
+                {expanded[kind] ? '⌃' : '⌄'}
+              </AppearanceText>
             </Pressable>
             {expanded[kind] && (
               <View style={styles.groupContent}>
                 {kind === 'leave' && summary && <LeaveBalance summary={summary} />}
                 {kind === 'sick' && summary && (
                   <View style={styles.sicknessTotal}>
-                    <AppearanceText style={styles.label}>Summe Krankheitstage · {year}</AppearanceText>
+                    <AppearanceText style={styles.label}>
+                      Summe Krankheitstage · {year}
+                    </AppearanceText>
                     <AppearanceText style={styles.period}>
                       {sicknessDaysLabel(summary.sickDays, summary.sickOngoing)}
                     </AppearanceText>
@@ -408,14 +425,14 @@ export default function AbsencesScreen({
                 {data && (pages[kind] > 1 || data.hasNext) && (
                   <View style={styles.pagination}>
                     <ActionButton
-                      label={localize("Zurück")}
+                      label={localize('Zurück')}
                       quiet
                       disabled={pages[kind] === 1 || busy}
                       onPress={() => setPages({ ...pages, [kind]: pages[kind] - 1 })}
                     />
                     <AppearanceText style={styles.small}>Seite {pages[kind]}</AppearanceText>
                     <ActionButton
-                      label={localize("Weiter")}
+                      label={localize('Weiter')}
                       quiet
                       disabled={!data.hasNext || busy}
                       onPress={() => setPages({ ...pages, [kind]: pages[kind] + 1 })}
@@ -456,7 +473,12 @@ export default function AbsencesScreen({
                         : 'Details der Meldung'}
                   </AppearanceText>
                 </View>
-                <ActionButton label={localize("Schließen")} quiet disabled={busy} onPress={closeSheet} />
+                <ActionButton
+                  label={localize('Schließen')}
+                  quiet
+                  disabled={busy}
+                  onPress={closeSheet}
+                />
               </View>
               <ScrollView
                 style={styles.modalScroll}
@@ -498,7 +520,7 @@ export default function AbsencesScreen({
                 {filters && (
                   <View style={styles.stack}>
                     <AbsenceYearField
-                      label={localize("Jahr")}
+                      label={localize('Jahr')}
                       value={year}
                       disabled={busy}
                       onChange={(v) => {
@@ -507,7 +529,7 @@ export default function AbsencesScreen({
                       }}
                     />
                     <AbsenceMonthField
-                      label={localize("Monat")}
+                      label={localize('Monat')}
                       value={month}
                       disabled={busy}
                       onChange={(v) => {
@@ -526,7 +548,9 @@ export default function AbsencesScreen({
                         />
                       ))}
                     </View>
-                    <AppearanceText style={styles.label}>{absenceKinds[filterKind]} · Status</AppearanceText>
+                    <AppearanceText style={styles.label}>
+                      {absenceKinds[filterKind]} · Status
+                    </AppearanceText>
                     <View style={styles.row}>
                       {[['', 'Alle'], ...absenceStatusOptions(filterKind)].map(([key, label]) => (
                         <ActionButton
@@ -540,7 +564,7 @@ export default function AbsencesScreen({
                         />
                       ))}
                     </View>
-                    <ActionButton label={localize("Zurücksetzen")} quiet onPress={reset} />
+                    <ActionButton label={localize('Zurücksetzen')} quiet onPress={reset} />
                   </View>
                 )}
                 {!form && !filters && !!opened && (
@@ -556,7 +580,9 @@ export default function AbsencesScreen({
                           {absenceDate(current.start_date)} bis {absenceDate(current.end_date)}
                         </AppearanceText>
                         {current.kind !== 'sick' && current.duration && (
-                          <AppearanceText style={styles.small}>{absenceDurationLabel(current.duration, current.kind, current.status)}</AppearanceText>
+                          <AppearanceText style={styles.small}>
+                            {absenceDurationLabel(current.duration, current.kind, current.status)}
+                          </AppearanceText>
                         )}
                         {current.kind === 'sick' && (
                           <View style={styles.reply}>
@@ -569,7 +595,9 @@ export default function AbsencesScreen({
                             </AppearanceText>
                           </View>
                         )}
-                        {current.note && <AppearanceText style={styles.text}>{current.note}</AppearanceText>}
+                        {current.note && (
+                          <AppearanceText style={styles.text}>{current.note}</AppearanceText>
+                        )}
                         {current.kind === 'leave' &&
                           ((current.firstPart ?? 'full') !== 'full' ||
                             (current.lastPart ?? 'full') !== 'full') && (
@@ -699,10 +727,14 @@ export default function AbsencesScreen({
                                     : ''}
                                 </AppearanceText>
                                 {x.private_changes?.summary && (
-                                  <AppearanceText style={styles.text}>{x.private_changes.summary}</AppearanceText>
+                                  <AppearanceText style={styles.text}>
+                                    {x.private_changes.summary}
+                                  </AppearanceText>
                                 )}
                                 {x.private_reason && (
-                                  <AppearanceText style={styles.text}>{x.private_reason}</AppearanceText>
+                                  <AppearanceText style={styles.text}>
+                                    {x.private_reason}
+                                  </AppearanceText>
                                 )}
                               </View>
                             ))}

@@ -67,7 +67,7 @@ function MailDialog({
         <header className="documents-dialog-header">
           <h2 id={titleId}>{title}</h2>
           <button className="button" type="button" disabled={busy} onClick={close}>
-            <InterfaceLabel label={localize("Schließen")} />
+            <InterfaceLabel label={localize('Schließen')} />
           </button>
         </header>
         <div className="documents-dialog-content documents-stack">{children}</div>
@@ -162,10 +162,10 @@ function SendForm({
     <form className="documents-stack" onSubmit={(event) => void send(event)}>
       <div className="documents-recipient-fields">
         <label>
-          <InterfaceLabel label={localize("Mitarbeiter suchen")} />
+          <InterfaceLabel label={localize('Mitarbeiter suchen')} />
           <input
             type="search"
-            placeholder={localize("Name oder Personal-ID")}
+            placeholder={localize('Name oder Personal-ID')}
             value={search}
             maxLength={180}
             disabled={busy}
@@ -203,11 +203,11 @@ function SendForm({
         </p>
       )}
       <label>
-        <InterfaceLabel label={localize("Betreff")} />
+        <InterfaceLabel label={localize('Betreff')} />
         <input
           value={subject}
           maxLength={160}
-          placeholder={localize("Betreff eingeben")}
+          placeholder={localize('Betreff eingeben')}
           disabled={busy}
           onChange={(e) => {
             requestId.current = '';
@@ -216,12 +216,12 @@ function SendForm({
         />
       </label>
       <label>
-        <InterfaceLabel label={localize("Nachricht")} />
+        <InterfaceLabel label={localize('Nachricht')} />
         <textarea
           value={note}
           maxLength={messageLimit}
           rows={6}
-          placeholder={localize("Nachricht schreiben …")}
+          placeholder={localize('Nachricht schreiben …')}
           disabled={busy}
           onChange={(e) => {
             requestId.current = '';
@@ -379,7 +379,7 @@ function RemoveForm({
           {busy ? 'Wird gelöscht …' : 'Für alle endgültig löschen'}
         </button>
         <button type="button" className="button" onClick={cancel} disabled={busy}>
-          <InterfaceLabel label={localize("Abbrechen")} />
+          <InterfaceLabel label={localize('Abbrechen')} />
         </button>
       </div>
     </form>
@@ -403,13 +403,23 @@ function Directory({ company }: { company: string }) {
   );
   const archived = folder === 'trash';
   const folders = [
-    { id: 'inbox', label: platform ? 'Alle Nachrichten' : 'Posteingang',
-      description: platform ? 'Gesendete und empfangene Nachrichten' : 'Nachrichten von Mitarbeitern' },
-    ...(!platform ? [{ id: 'sent' as const, label: 'Gesendet', description: 'Nachrichten an Mitarbeiter' }] : []),
-    { id: 'trash', label: platform ? 'Papierkorb der Firma' : 'Papierkorb',
-      description: platform ? 'Ablage der Firma einsehen' : 'Wiederherstellen oder löschen' },
+    {
+      id: 'inbox',
+      label: platform ? 'Alle Nachrichten' : 'Posteingang',
+      description: platform
+        ? 'Gesendete und empfangene Nachrichten'
+        : 'Nachrichten von Mitarbeitern',
+    },
+    ...(!platform
+      ? [{ id: 'sent' as const, label: 'Gesendet', description: 'Nachrichten an Mitarbeiter' }]
+      : []),
+    {
+      id: 'trash',
+      label: platform ? 'Papierkorb der Firma' : 'Papierkorb',
+      description: platform ? 'Ablage der Firma einsehen' : 'Wiederherstellen oder löschen',
+    },
   ] as const;
-  const folderLabel = folders.find(item => item.id === folder)?.label;
+  const folderLabel = folders.find((item) => item.id === folder)?.label;
   const [filters, setFilters] = useState(emptyFilters);
   const [applied, setApplied] = useState(filters);
   const [page, setPage] = useState(1);
@@ -424,9 +434,14 @@ function Directory({ company }: { company: string }) {
   const [message, setMessage] = useState('');
   const query = new URLSearchParams({
     ...applied,
-    direction: platform || archived
-      ? applied.direction
-      : focusId ? '' : folder === 'sent' ? 'admin_to_employee' : 'employee_to_admin',
+    direction:
+      platform || archived
+        ? applied.direction
+        : focusId
+          ? ''
+          : folder === 'sent'
+            ? 'admin_to_employee'
+            : 'employee_to_admin',
     id: focusId,
     archived: String(archived),
     page: String(page),
@@ -518,14 +533,14 @@ function Directory({ company }: { company: string }) {
         </div>
         {!platform && (
           <button className="button primary" type="button" onClick={() => setComposing(true)}>
-            <InterfaceLabel label={localize("Neue Nachricht")} />
+            <InterfaceLabel label={localize('Neue Nachricht')} />
           </button>
         )}
       </div>
       {!platform && (
         <MailDialog
           open={composing}
-          title={localize("Neue Nachricht")}
+          title={localize('Neue Nachricht')}
           busy={composeBusy}
           close={() => setComposing(false)}
         >
@@ -546,7 +561,7 @@ function Directory({ company }: { company: string }) {
         </MailDialog>
       )}
       {opened && (
-        <MailDialog open title={localize("Nachricht")} close={() => setOpened(null)}>
+        <MailDialog open title={localize('Nachricht')} close={() => setOpened(null)}>
           <div className="documents-message-heading">
             <h3>
               {documentMessageParts(opened.note).subject ||
@@ -560,14 +575,18 @@ function Directory({ company }: { company: string }) {
           <dl className="documents-message-meta">
             {platform && (
               <div>
-                <dt><InterfaceLabel label={localize("Firma")} /></dt>
+                <dt>
+                  <InterfaceLabel label={localize('Firma')} />
+                </dt>
                 <dd>
                   {opened.company_name} · {opened.company_code}
                 </dd>
               </div>
             )}
             <div>
-              <dt><InterfaceLabel label={localize("Mitarbeiter")} /></dt>
+              <dt>
+                <InterfaceLabel label={localize('Mitarbeiter')} />
+              </dt>
               <dd>
                 {opened.first_name} {opened.last_name}
               </dd>
@@ -615,8 +634,12 @@ function Directory({ company }: { company: string }) {
         />
       ) : (
         <section className="panel panel-body documents-stack">
-          <div className={'documents-view-nav' + (platform ? '' : ' documents-view-nav-company')} role="group" aria-label="Ansicht">
-            {folders.map(item => (
+          <div
+            className={'documents-view-nav' + (platform ? '' : ' documents-view-nav-company')}
+            role="group"
+            aria-label="Ansicht"
+          >
+            {folders.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -660,17 +683,17 @@ function Directory({ company }: { company: string }) {
             }}
           >
             <label>
-              <InterfaceLabel label={localize("Suche")} />
+              <InterfaceLabel label={localize('Suche')} />
               <input
                 type="search"
                 maxLength={180}
-                placeholder={localize("Betreff, Nachricht oder Mitarbeiter")}
+                placeholder={localize('Betreff, Nachricht oder Mitarbeiter')}
                 value={filters.q}
                 onChange={(e) => setFilters({ ...filters, q: e.target.value })}
               />
             </label>
             <label>
-              <InterfaceLabel label={localize("Von")} />
+              <InterfaceLabel label={localize('Von')} />
               <input
                 type="date"
                 value={filters.from}
@@ -678,7 +701,7 @@ function Directory({ company }: { company: string }) {
               />
             </label>
             <label>
-              <InterfaceLabel label={localize("Bis")} />
+              <InterfaceLabel label={localize('Bis')} />
               <input
                 type="date"
                 value={filters.to}
@@ -686,20 +709,22 @@ function Directory({ company }: { company: string }) {
               />
             </label>
             {(platform || archived) && (
-            <label>
-              Richtung
-              <select
-                value={filters.direction}
-                onChange={(e) => setFilters({ ...filters, direction: e.target.value })}
-              >
-                <option value=""><InterfaceLabel label={localize("Alle")} /></option>
-                {Object.entries(documentDirection).map(([key, value]) => (
-                  <option key={key} value={key}>
-                    {value}
+              <label>
+                Richtung
+                <select
+                  value={filters.direction}
+                  onChange={(e) => setFilters({ ...filters, direction: e.target.value })}
+                >
+                  <option value="">
+                    <InterfaceLabel label={localize('Alle')} />
                   </option>
-                ))}
-              </select>
-            </label>
+                  {Object.entries(documentDirection).map(([key, value]) => (
+                    <option key={key} value={key}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
             {platform && (
               <label>
@@ -708,14 +733,18 @@ function Directory({ company }: { company: string }) {
                   value={filters.companyStatus}
                   onChange={(e) => setFilters({ ...filters, companyStatus: e.target.value })}
                 >
-                  <option value=""><InterfaceLabel label={localize("Alle")} /></option>
+                  <option value="">
+                    <InterfaceLabel label={localize('Alle')} />
+                  </option>
                   <option value="deleted">Bei der Firma gelöscht</option>
                   <option value="trash">Im Firmenpapierkorb</option>
                 </select>
               </label>
             )}
             <div className="documents-row documents-filter-actions">
-              <button className="button primary"><InterfaceLabel label={localize("Filtern")} /></button>
+              <button className="button primary">
+                <InterfaceLabel label={localize('Filtern')} />
+              </button>
               <button
                 className="button"
                 type="button"
@@ -726,14 +755,14 @@ function Directory({ company }: { company: string }) {
                   setPage(1);
                 }}
               >
-                <InterfaceLabel label={localize("Zurücksetzen")} />
+                <InterfaceLabel label={localize('Zurücksetzen')} />
               </button>
               <button
                 className="button"
                 type="button"
                 onClick={() => setRefresh((value) => value + 1)}
               >
-                <InterfaceLabel label={localize("Aktualisieren")} />
+                <InterfaceLabel label={localize('Aktualisieren')} />
               </button>
             </div>
           </form>
@@ -756,13 +785,25 @@ function Directory({ company }: { company: string }) {
               <table>
                 <thead>
                   <tr>
-                    <th><InterfaceLabel label={localize("Nachricht")} /></th>
-                    {platform && <th><InterfaceLabel label={localize("Firma")} /></th>}
-                    <th><InterfaceLabel label={localize("Mitarbeiter")} /></th>
-                    <th><InterfaceLabel label={localize("Versanddatum")} /></th>
+                    <th>
+                      <InterfaceLabel label={localize('Nachricht')} />
+                    </th>
+                    {platform && (
+                      <th>
+                        <InterfaceLabel label={localize('Firma')} />
+                      </th>
+                    )}
+                    <th>
+                      <InterfaceLabel label={localize('Mitarbeiter')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Versanddatum')} />
+                    </th>
                     {platform && <th>Status bei der Firma</th>}
                     {archived && <th>Im Papierkorb seit</th>}
-                    <th><InterfaceLabel label={localize("Aktion")} /></th>
+                    <th>
+                      <InterfaceLabel label={localize('Aktion')} />
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -801,14 +842,19 @@ function Directory({ company }: { company: string }) {
                         {platform && (
                           <td>
                             <strong>{item.company_name}</strong>
-                            <small><InterfaceLabel label={localize("Firmencode")} /> {item.company_code}</small>
+                            <small>
+                              <InterfaceLabel label={localize('Firmencode')} /> {item.company_code}
+                            </small>
                           </td>
                         )}
                         <td>
                           <strong>
                             {item.first_name} {item.last_name}
                           </strong>
-                          <small><InterfaceLabel label={localize("Personal-ID")} /> {item.personnel_number}</small>
+                          <small>
+                            <InterfaceLabel label={localize('Personal-ID')} />{' '}
+                            {item.personnel_number}
+                          </small>
                           <small>{documentDirection[item.direction]}</small>
                         </td>
                         <td>
@@ -856,7 +902,7 @@ function Directory({ company }: { company: string }) {
                               type="button"
                               onClick={() => setOpened(transfer)}
                             >
-                              <InterfaceLabel label={localize("Öffnen")} />
+                              <InterfaceLabel label={localize('Öffnen')} />
                             </button>
                             {!platform && item.archived_at && (
                               <button
@@ -891,7 +937,7 @@ function Directory({ company }: { company: string }) {
           {directory && (directory.hasNext || page > 1) && (
             <div className="documents-row">
               <button className="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                <InterfaceLabel label={localize("Zurück")} />
+                <InterfaceLabel label={localize('Zurück')} />
               </button>
               <span>Seite {page}</span>
               <button
@@ -899,7 +945,7 @@ function Directory({ company }: { company: string }) {
                 disabled={!directory.hasNext}
                 onClick={() => setPage(page + 1)}
               >
-                <InterfaceLabel label={localize("Weiter")} />
+                <InterfaceLabel label={localize('Weiter')} />
               </button>
             </div>
           )}

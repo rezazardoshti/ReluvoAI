@@ -33,18 +33,38 @@ export class BillingController {
     this.companies.limit('billing:' + (r.ip ?? 'unknown'), platform ? 'platform' : 'company');
   }
   @Post('platform/billing/companies/:cid/versions/:id/:action')
-  platformVersion(@Req() r:Request,@Param('cid') cid:string,@Param('id') id:string,@Param('action') action:string) {
-    this.write(r,true); return this.billing.contractAction(r.headers.cookie,cid,id,action,true);
+  platformVersion(
+    @Req() r: Request,
+    @Param('cid') cid: string,
+    @Param('id') id: string,
+    @Param('action') action: string,
+  ) {
+    this.write(r, true);
+    return this.billing.contractAction(r.headers.cookie, cid, id, action, true);
   }
   @Post('company/companies/:cid/billing/versions/:id/:action')
-  companyVersion(@Req() r:Request,@Param('cid') cid:string,@Param('id') id:string,@Param('action') action:string) {
-    this.write(r); return this.billing.contractAction(r.headers.cookie,cid,id,action,false);
+  companyVersion(
+    @Req() r: Request,
+    @Param('cid') cid: string,
+    @Param('id') id: string,
+    @Param('action') action: string,
+  ) {
+    this.write(r);
+    return this.billing.contractAction(r.headers.cookie, cid, id, action, false);
   }
-  @Post('company/companies/:cid/language') companyLanguage(@Req() r:Request,@Param('cid') cid:string,@Body('language') lang:unknown) {
-    this.write(r);return this.billing.recordLanguage(r.headers.cookie,cid,lang);
+  @Post('company/companies/:cid/language') companyLanguage(
+    @Req() r: Request,
+    @Param('cid') cid: string,
+    @Body('language') lang: unknown,
+  ) {
+    this.write(r);
+    return this.billing.recordLanguage(r.headers.cookie, cid, lang);
   }
-  @Post('mobile/language') mobileLanguage(@Headers('authorization') h:string|undefined,@Body('language') lang:unknown) {
-    return this.billing.recordLanguage(h,null,lang);
+  @Post('mobile/language') mobileLanguage(
+    @Headers('authorization') h: string | undefined,
+    @Body('language') lang: unknown,
+  ) {
+    return this.billing.recordLanguage(h, null, lang);
   }
   @Get('billing/catalog') catalog() {
     return this.billing.publicCatalog();
@@ -111,7 +131,11 @@ export class BillingController {
   @Get('mobile/billing/entitlements') mobile(@Headers('authorization') h: string | undefined) {
     return this.billing.mobileEntitlements(h);
   }
-  @Get('platform/billing') platform(@Req() r: Request, @Query('search') q?: string, @Query('noticeStatus') status?: string) {
+  @Get('platform/billing') platform(
+    @Req() r: Request,
+    @Query('search') q?: string,
+    @Query('noticeStatus') status?: string,
+  ) {
     return this.billing.platformState(r.headers.cookie, q, status);
   }
   @Post('platform/billing/connection-check')
@@ -120,23 +144,35 @@ export class BillingController {
     return this.billing.stripeConnection(r.headers.cookie);
   }
   @Post('platform/billing/companies/:cid/contract')
-  contract(@Req() r: Request,@Param('cid') cid:string,@Body() b:unknown) {
-    this.write(r,true);
-    return this.billing.manageContract(r.headers.cookie,cid,b);
+  contract(@Req() r: Request, @Param('cid') cid: string, @Body() b: unknown) {
+    this.write(r, true);
+    return this.billing.manageContract(r.headers.cookie, cid, b);
   }
-  @Post('platform/billing/offers/:id/archive') archiveOffer(@Req() r: Request, @Param('id') id: string) {
-    this.write(r,true);
-    return this.billing.removeOffer(r.headers.cookie,id,false);
+  @Post('platform/billing/offers/:id/archive') archiveOffer(
+    @Req() r: Request,
+    @Param('id') id: string,
+  ) {
+    this.write(r, true);
+    return this.billing.removeOffer(r.headers.cookie, id, false);
   }
-  @Post('platform/billing/offers/:id/delete') deleteOffer(@Req() r: Request, @Param('id') id: string) {
-    this.write(r,true);
-    return this.billing.removeOffer(r.headers.cookie,id,true);
+  @Post('platform/billing/offers/:id/delete') deleteOffer(
+    @Req() r: Request,
+    @Param('id') id: string,
+  ) {
+    this.write(r, true);
+    return this.billing.removeOffer(r.headers.cookie, id, true);
   }
-  @Post('platform/billing/offers') offer(@Req() r:Request,@Body() b:unknown) {
-    this.write(r,true);return this.billing.createOffer(r.headers.cookie,b);
+  @Post('platform/billing/offers') offer(@Req() r: Request, @Body() b: unknown) {
+    this.write(r, true);
+    return this.billing.createOffer(r.headers.cookie, b);
   }
-  @Post('company/companies/:cid/billing/notices') notice(@Req() r:Request,@Param('cid') cid:string,@Body() b:unknown) {
-    this.write(r);return this.billing.submitNotice(r.headers.cookie,cid,b);
+  @Post('company/companies/:cid/billing/notices') notice(
+    @Req() r: Request,
+    @Param('cid') cid: string,
+    @Body() b: unknown,
+  ) {
+    this.write(r);
+    return this.billing.submitNotice(r.headers.cookie, cid, b);
   }
   @Post('platform/billing/catalog') publish(@Req() r: Request, @Body() b: unknown) {
     this.write(r, true);

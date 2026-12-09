@@ -10,6 +10,11 @@ import { StripeProvider } from './stripe-provider.js';
 @Module({
   imports: [CompanyModule, PersonnelModule],
   controllers: [BillingController],
-  providers: [RecoveryMail,BillingService, StripeProvider, { provide: APP_GUARD, useClass: BillingGuard }],
+  providers: [
+    RecoveryMail,
+    BillingService,
+    StripeProvider,
+    { provide: APP_GUARD, useClass: BillingGuard },
+  ],
 })
 export class BillingModule {}

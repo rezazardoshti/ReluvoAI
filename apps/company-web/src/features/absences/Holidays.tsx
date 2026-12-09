@@ -92,7 +92,7 @@ export default function Holidays({
         nicht vom Urlaub abgezogen.
       </p>
       <label>
-        <InterfaceLabel label={localize("Jahr")} />
+        <InterfaceLabel label={localize('Jahr')} />
         <select value={year} onChange={(e) => setYear(e.target.value)}>
           {years.map((y) => (
             <option value={y} key={y}>
@@ -117,7 +117,7 @@ export default function Holidays({
         <fieldset className="absence-fieldset absence-stack" disabled={loadFailed}>
           <div className="absence-fields">
             <label>
-              <InterfaceLabel label={localize("Datum")} />
+              <InterfaceLabel label={localize('Datum')} />
               <input
                 type="date"
                 min={year + '-01-01'}

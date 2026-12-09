@@ -25,7 +25,11 @@ export function LeaveMetrics({ summary }: { summary: LeaveYearSummary }) {
             className={label === 'Resturlaub' ? 'absence-leave-remaining' : ''}
           >
             <span>{label}</span>
-            <strong>{label === 'Resturlaub' ? leaveRemainingLabel(summary) : leaveDaysLabel(value as number | null)}</strong>
+            <strong>
+              {label === 'Resturlaub'
+                ? leaveRemainingLabel(summary)
+                : leaveDaysLabel(value as number | null)}
+            </strong>
           </div>
         ))}
       </div>
@@ -114,10 +118,10 @@ export default function LeaveOverview({
         </div>
         {!employeeId && (
           <label>
-            <InterfaceLabel label={localize("Mitarbeiter suchen")} />
+            <InterfaceLabel label={localize('Mitarbeiter suchen')} />
             <input
               type="search"
-              placeholder={localize("Name oder Personal-ID")}
+              placeholder={localize('Name oder Personal-ID')}
               value={search}
               maxLength={100}
               onChange={(e) => {
@@ -145,7 +149,9 @@ export default function LeaveOverview({
             <table>
               <thead>
                 <tr>
-                  <th><InterfaceLabel label={localize("Mitarbeiter")} /></th>
+                  <th>
+                    <InterfaceLabel label={localize('Mitarbeiter')} />
+                  </th>
                   <th>Urlaubsanspruch</th>
                   <th>Genehmigter Urlaub</th>
                   <th>Resturlaub</th>
@@ -183,11 +189,11 @@ export default function LeaveOverview({
       {!employeeId && data && (page > 1 || data.hasNext) && (
         <div className="absence-row">
           <button className="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            <InterfaceLabel label={localize("Zurück")} />
+            <InterfaceLabel label={localize('Zurück')} />
           </button>
           <span>Seite {page}</span>
           <button className="button" disabled={!data.hasNext} onClick={() => setPage(page + 1)}>
-            <InterfaceLabel label={localize("Weiter")} />
+            <InterfaceLabel label={localize('Weiter')} />
           </button>
         </div>
       )}

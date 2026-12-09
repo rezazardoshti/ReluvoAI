@@ -23,7 +23,8 @@ import {
   type StripeObject,
 } from './stripe-provider.js';
 import {
-  billingMoney, presetName,
+  billingMoney,
+  presetName,
   addonIds,
   presets,
   baseModules,
@@ -67,10 +68,15 @@ const safeSub = (s: Row) => ({
   cancel_at_period_end: s.cancel_at_period_end,
   current_period_end: s.current_period_end,
   paid_through: s.paid_through,
-  termMonths: s.term_months, contractStart: s.contract_start, contractEnd: s.contract_end,
+  termMonths: s.term_months,
+  contractStart: s.contract_start,
+  contractEnd: s.contract_end,
   noticeStatus: s.notice_end ? (s.notice_status ?? 'pending') : null,
-  noticeEnd: s.notice_end, freePackage: s.active_free, freeUntil: s.free_until,
-  renewalMonths: s.renewal_months ?? s.term_months, offerId: s.offer_id,
+  noticeEnd: s.notice_end,
+  freePackage: s.active_free,
+  freeUntil: s.free_until,
+  renewalMonths: s.renewal_months ?? s.term_months,
+  offerId: s.offer_id,
   version: s.version,
 });
 
@@ -120,7 +126,8 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
   private async sub(c: PoolClient, cid: string, readOnly = false) {
     const s = (
       await c.query(
-        "SELECT s.*,(SELECT CASE o.state WHEN 'done' THEN 'confirmed' WHEN 'failed' THEN 'failed' ELSE 'pending' END FROM billing_outbox o WHERE s.notice_end IS NOT NULL AND o.company_id=s.company_id AND o.kind='cancellation' AND o.safe_payload->>'sid'=s.stripe_subscription_id AND o.safe_payload ? 'end' ORDER BY o.created_at DESC,o.id DESC LIMIT 1) notice_status,CASE WHEN free_until IS NULL OR free_until>now() THEN free_package END active_free,coalesce(notice_end,billing_renewal_end(contract_start,term_months,renewal_months,now())) contract_end FROM billing_subscriptions s WHERE company_id=$1" + (readOnly ? '' : ' FOR UPDATE'),
+        "SELECT s.*,(SELECT CASE o.state WHEN 'done' THEN 'confirmed' WHEN 'failed' THEN 'failed' ELSE 'pending' END FROM billing_outbox o WHERE s.notice_end IS NOT NULL AND o.company_id=s.company_id AND o.kind='cancellation' AND o.safe_payload->>'sid'=s.stripe_subscription_id AND o.safe_payload ? 'end' ORDER BY o.created_at DESC,o.id DESC LIMIT 1) notice_status,CASE WHEN free_until IS NULL OR free_until>now() THEN free_package END active_free,coalesce(notice_end,billing_renewal_end(contract_start,term_months,renewal_months,now())) contract_end FROM billing_subscriptions s WHERE company_id=$1" +
+          (readOnly ? '' : ' FOR UPDATE'),
         [cid],
       )
     ).rows[0];
@@ -136,19 +143,32 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
     ).rows[0];
     if (!row) throw new ServiceUnavailableException('Preise sind noch nicht verfügbar.');
     const prices = (
-      await c.query('SELECT code,unit_cents,basis,reference_cents FROM billing_prices WHERE catalog_id=$1', [
-        row.id,
-      ])
+      await c.query(
+        'SELECT code,unit_cents,basis,reference_cents FROM billing_prices WHERE catalog_id=$1',
+        [row.id],
+      )
     ).rows;
     const get = (code: string) => Number(prices.find((p) => p.code === code)?.unit_cents);
     return {
       id: row.id,
       number: row.number,
       includedEmployees: row.included_employees,
-      fixedPrices: Object.fromEntries(prices.filter(p => p.code.startsWith('fixed_')).map(p => [p.code.slice(6), Number(p.unit_cents)])),
-      renewals: Object.fromEntries(presets.filter(p=>row['renewal_'+p.id]!=null).map(p=>[p.id,row['renewal_'+p.id]])),
-      terms: {basis:row.term_basis,team:row.term_team,komplett:row.term_komplett},
-      referencePrices: Object.fromEntries(prices.filter(p => p.reference_cents != null).map(p => [p.code.slice(6), Number(p.reference_cents)])),
+      fixedPrices: Object.fromEntries(
+        prices
+          .filter((p) => p.code.startsWith('fixed_'))
+          .map((p) => [p.code.slice(6), Number(p.unit_cents)]),
+      ),
+      renewals: Object.fromEntries(
+        presets
+          .filter((p) => row['renewal_' + p.id] != null)
+          .map((p) => [p.id, row['renewal_' + p.id]]),
+      ),
+      terms: { basis: row.term_basis, team: row.term_team, komplett: row.term_komplett },
+      referencePrices: Object.fromEntries(
+        prices
+          .filter((p) => p.reference_cents != null)
+          .map((p) => [p.code.slice(6), Number(p.reference_cents)]),
+      ),
       baseCents: get('base'),
       extraEmployeeCents: get('extra_employee'),
       addons: Object.fromEntries(
@@ -219,11 +239,27 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           ).rows
         : [];
       return {
-        offers: (await c.query('SELECT id,name,modules,cents,months,renewal,archived_at FROM billing_offers WHERE (company_id=$1 OR company_id IS NULL) AND (archived_at IS NULL OR id=$2) ORDER BY created_at DESC',[cid,s.offer_id])).rows,
-        grants: (await c.query('SELECT modules,ends_at FROM billing_module_grants WHERE company_id=$1 AND revoked_at IS NULL AND (ends_at IS NULL OR ends_at>now())',[cid])).rows,
-        contracts: canManage ? await this.contracts(c,cid) : [],
+        offers: (
+          await c.query(
+            'SELECT id,name,modules,cents,months,renewal,archived_at FROM billing_offers WHERE (company_id=$1 OR company_id IS NULL) AND (archived_at IS NULL OR id=$2) ORDER BY created_at DESC',
+            [cid, s.offer_id],
+          )
+        ).rows,
+        grants: (
+          await c.query(
+            'SELECT modules,ends_at FROM billing_module_grants WHERE company_id=$1 AND revoked_at IS NULL AND (ends_at IS NULL OR ends_at>now())',
+            [cid],
+          )
+        ).rows,
+        contracts: canManage ? await this.contracts(c, cid) : [],
         trialEnd: s.state === 'active' || s.state === 'past_due' ? null : s.trial_ends_at,
-        bookedTrialEnd: s.stripe_subscription_id && !s.paid_through && s.contract_start && +s.contract_start === +s.trial_ends_at ? s.trial_ends_at : null,
+        bookedTrialEnd:
+          s.stripe_subscription_id &&
+          !s.paid_through &&
+          s.contract_start &&
+          +s.contract_start === +s.trial_ends_at
+            ? s.trial_ends_at
+            : null,
         catalog: cat,
         activeEmployees: count,
         canManage,
@@ -247,14 +283,23 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       };
     });
   }
-  recordLanguage(token:string|undefined,companyId:string|null,language:unknown) {
-    if(typeof language!=='string' || !['de','en','ar','fa','fr','pl','es','it','tr'].includes(language)) throw new BadRequestException('Ungültige Sprache.');
-    return this.db.transaction(async c=>{
-      const actor=companyId?(await this.company(c,token,companyId)).u.id:(await this.people.mobile(c,token)).employee;
-      await c.query("SELECT set_config('app.language_actor',$1,true)",[actor]);
-      await c.query(`INSERT INTO language_usage(day,surface,actor,language) VALUES((now() AT TIME ZONE 'Europe/Berlin')::date,$1,$2,$3)
-        ON CONFLICT(day,surface,actor) DO UPDATE SET language=excluded.language WHERE language_usage.language<>excluded.language`,[companyId?'company':'mobile',actor,language]);
-      return {ok:true};
+  recordLanguage(token: string | undefined, companyId: string | null, language: unknown) {
+    if (
+      typeof language !== 'string' ||
+      !['de', 'en', 'ar', 'fa', 'fr', 'pl', 'es', 'it', 'tr'].includes(language)
+    )
+      throw new BadRequestException('Ungültige Sprache.');
+    return this.db.transaction(async (c) => {
+      const actor = companyId
+        ? (await this.company(c, token, companyId)).u.id
+        : (await this.people.mobile(c, token)).employee;
+      await c.query("SELECT set_config('app.language_actor',$1,true)", [actor]);
+      await c.query(
+        `INSERT INTO language_usage(day,surface,actor,language) VALUES((now() AT TIME ZONE 'Europe/Berlin')::date,$1,$2,$3)
+        ON CONFLICT(day,surface,actor) DO UPDATE SET language=excluded.language WHERE language_usage.language<>excluded.language`,
+        [companyId ? 'company' : 'mobile', actor, language],
+      );
+      return { ok: true };
     });
   }
   mobileEntitlements(header: string | undefined) {
@@ -294,7 +339,8 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
     });
   }
   platformState(cookie: string | undefined, search = '', noticeStatus = '') {
-    if (!['', 'pending', 'confirmed', 'failed', 'unknown'].includes(noticeStatus)) throw new BadRequestException('Ungültiger Kündigungsstatus.');
+    if (!['', 'pending', 'confirmed', 'failed', 'unknown'].includes(noticeStatus))
+      throw new BadRequestException('Ungültiger Kündigungsstatus.');
     if (search.length > 100) throw new BadRequestException('Suche ist zu lang.');
     return this.db.transaction(async (c) => {
       await this.platform(c, cookie);
@@ -322,8 +368,14 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           "SELECT id,kind,state,attempts,error_code,created_at FROM billing_outbox WHERE state='failed' ORDER BY created_at DESC LIMIT 30",
         )
       ).rows;
-      const offers = (await c.query('SELECT id,name,modules,cents,months,renewal,company_id,archived_at FROM billing_offers ORDER BY created_at DESC')).rows;
-      const notices = (await c.query(`SELECT n.id,c.legal_name name,n.reason,n.message,n.received_at,n.end_at,
+      const offers = (
+        await c.query(
+          'SELECT id,name,modules,cents,months,renewal,company_id,archived_at FROM billing_offers ORDER BY created_at DESC',
+        )
+      ).rows;
+      const notices = (
+        await c.query(
+          `SELECT n.id,c.legal_name name,n.reason,n.message,n.received_at,n.end_at,
           coalesce(job.status,'unknown') status,job.trial
         FROM billing_notices n JOIN companies c ON c.id=n.company_id
         LEFT JOIN LATERAL (
@@ -332,156 +384,388 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           FROM billing_outbox o WHERE o.company_id=n.company_id AND o.kind='cancellation' AND o.operation_key='notice:'||n.id::text
         ) job ON true
         WHERE ($1='' OR c.legal_name ILIKE '%'||$1||'%') AND ($2='' OR coalesce(job.status,'unknown')=$2)
-        ORDER BY n.received_at DESC,n.id DESC LIMIT 100`,[search,noticeStatus])).rows;
-      const grants = (await c.query('SELECT id,company_id,modules,ends_at FROM billing_module_grants WHERE revoked_at IS NULL AND (ends_at IS NULL OR ends_at>now())')).rows;
-      return { contracts: await this.contracts(c,undefined,search),offers,notices,grants,catalog, revision, payment: this.stripe.status(), firms, events, jobs };
+        ORDER BY n.received_at DESC,n.id DESC LIMIT 100`,
+          [search, noticeStatus],
+        )
+      ).rows;
+      const grants = (
+        await c.query(
+          'SELECT id,company_id,modules,ends_at FROM billing_module_grants WHERE revoked_at IS NULL AND (ends_at IS NULL OR ends_at>now())',
+        )
+      ).rows;
+      return {
+        contracts: await this.contracts(c, undefined, search),
+        offers,
+        notices,
+        grants,
+        catalog,
+        revision,
+        payment: this.stripe.status(),
+        firms,
+        events,
+        jobs,
+      };
     });
   }
   async createOffer(cookie: string | undefined, value: unknown) {
     const b = data(value);
     const modules = this.moduleSelection(b.modules);
-    if (typeof b.name !== 'string' || !b.name.trim() || b.name.trim().length>100 ||
-        !Number.isInteger(b.cents) || b.cents<1 || b.cents>10000000 ||
-        ![b.months,b.renewal].every(n=>Number.isInteger(n) && n>=1 && n<=36))
+    if (
+      typeof b.name !== 'string' ||
+      !b.name.trim() ||
+      b.name.trim().length > 100 ||
+      !Number.isInteger(b.cents) ||
+      b.cents < 1 ||
+      b.cents > 10000000 ||
+      ![b.months, b.renewal].every((n) => Number.isInteger(n) && n >= 1 && n <= 36)
+    )
       throw new BadRequestException('Name, Preis und Laufzeiten prüfen.');
-    return this.db.transaction(async c=>{
-      const actor=await this.platform(c,cookie);
-      await this.ctx(c,'billing_worker','true');
-      const cid=b.companyId ? uuid(b.companyId) : null;
-      const offer=(await c.query('INSERT INTO billing_offers(company_id,name,modules,cents,months,renewal,creator) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[cid,b.name.trim(),modules,b.cents,b.months,b.renewal,actor.id])).rows[0];
-      await this.audit(c,cid,actor.id,'platform','offer_published','offer',offer.id);
+    return this.db.transaction(async (c) => {
+      const actor = await this.platform(c, cookie);
+      await this.ctx(c, 'billing_worker', 'true');
+      const cid = b.companyId ? uuid(b.companyId) : null;
+      const offer = (
+        await c.query(
+          'INSERT INTO billing_offers(company_id,name,modules,cents,months,renewal,creator) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',
+          [cid, b.name.trim(), modules, b.cents, b.months, b.renewal, actor.id],
+        )
+      ).rows[0];
+      await this.audit(c, cid, actor.id, 'platform', 'offer_published', 'offer', offer.id);
       return offer;
     });
   }
   async removeOffer(cookie: string | undefined, id: string, permanent: boolean) {
     uuid(id);
-    return this.db.transaction(async c => {
+    return this.db.transaction(async (c) => {
       const actor = await this.platform(c, cookie);
       await this.ctx(c, 'billing_worker', 'true');
-      const offer = (await c.query('SELECT company_id,archived_at FROM billing_offers WHERE id=$1 FOR UPDATE', [id])).rows[0];
+      const offer = (
+        await c.query('SELECT company_id,archived_at FROM billing_offers WHERE id=$1 FOR UPDATE', [
+          id,
+        ])
+      ).rows[0];
       if (!offer) throw new NotFoundException('Paket nicht gefunden.');
       if (permanent) {
         if (!offer.archived_at) throw new ConflictException('Bitte das Paket zuerst archivieren.');
-        const used = await c.query(`SELECT 1 WHERE EXISTS (SELECT FROM billing_changes WHERE price_snapshot->>'offerId'=$1::text)
+        const used = await c.query(
+          `SELECT 1 WHERE EXISTS (SELECT FROM billing_changes WHERE price_snapshot->>'offerId'=$1::text)
           OR EXISTS (SELECT FROM billing_subscriptions WHERE offer_id=$1::uuid)
-          OR EXISTS (SELECT FROM billing_module_grants WHERE offer_id=$1::uuid)`, [id]);
-        if (used.rowCount) throw new ConflictException('Dieses Paket gehört zu einem Preisangebot, einer Buchung oder einer Freigabe und bleibt im Archiv.');
+          OR EXISTS (SELECT FROM billing_module_grants WHERE offer_id=$1::uuid)`,
+          [id],
+        );
+        if (used.rowCount)
+          throw new ConflictException(
+            'Dieses Paket gehört zu einem Preisangebot, einer Buchung oder einer Freigabe und bleibt im Archiv.',
+          );
         await c.query('DELETE FROM billing_offers WHERE id=$1', [id]);
       } else {
         if (offer.archived_at) return { ok: true };
         await c.query('UPDATE billing_offers SET archived_at=now() WHERE id=$1', [id]);
       }
-      await this.audit(c, offer.company_id, actor.id, 'platform', permanent ? 'offer_deleted' : 'offer_archived', 'offer', id);
+      await this.audit(
+        c,
+        offer.company_id,
+        actor.id,
+        'platform',
+        permanent ? 'offer_deleted' : 'offer_archived',
+        'offer',
+        id,
+      );
       return { ok: true };
     });
   }
-  private moduleSelection(value:unknown):string[] {
-    const allowed:string[]=[...baseModules,...addonIds];
-    if (!Array.isArray(value) || !value.length || value.some(x=>!allowed.includes(x))) throw new BadRequestException('Mindestens eine gültige App auswählen.');
-    return allowed.filter(x=>value.includes(x));
+  private moduleSelection(value: unknown): string[] {
+    const allowed: string[] = [...baseModules, ...addonIds];
+    if (!Array.isArray(value) || !value.length || value.some((x) => !allowed.includes(x)))
+      throw new BadRequestException('Mindestens eine gültige App auswählen.');
+    return allowed.filter((x) => value.includes(x));
   }
-  private async companyMail(c: PoolClient, cid: string, key: string, title: string, lines: string[], pdf = false, changeId: string | null = null, guard?: {sid: string; end: Date}) {
-    const company = (await c.query('SELECT legal_name,contact_email FROM companies WHERE id=$1',[cid])).rows[0];
+  private async companyMail(
+    c: PoolClient,
+    cid: string,
+    key: string,
+    title: string,
+    lines: string[],
+    pdf = false,
+    changeId: string | null = null,
+    guard?: { sid: string; end: Date },
+  ) {
+    const company = (
+      await c.query('SELECT legal_name,contact_email FROM companies WHERE id=$1', [cid])
+    ).rows[0];
     if (!company?.contact_email) return;
-    const message = ['Guten Tag,','Firma: '+company.legal_name,...lines,'Ihr ReluvoAI-Team'].join('\n');
-    await this.job(c,cid,changeId,'contract_mail',key,{
-      recipient:company.contact_email,
-      subject:(this.stripe.mode==='test'?'[Test] ':'')+'ReluvoAI · '+title,
-      message, documentTitle:pdf ? (this.stripe.mode==='test'?'Test · ':'')+title : undefined,
-      reminder:guard,
+    const message = [
+      'Guten Tag,',
+      'Firma: ' + company.legal_name,
+      ...lines,
+      'Ihr ReluvoAI-Team',
+    ].join('\n');
+    await this.job(c, cid, changeId, 'contract_mail', key, {
+      recipient: company.contact_email,
+      subject: (this.stripe.mode === 'test' ? '[Test] ' : '') + 'ReluvoAI · ' + title,
+      message,
+      documentTitle: pdf ? (this.stripe.mode === 'test' ? 'Test · ' : '') + title : undefined,
+      reminder: guard,
     });
   }
-  private async noticeReceipt(c: PoolClient,cid: string,key: string,end: Date) {
-    await this.companyMail(c,cid,key,'Ihre Kündigung ist eingegangen',[
-      'wir haben Ihre Kündigung erhalten.',
-      'Vorgesehenes Vertragsende: '+this.mailDate(end),
-      'Den Bearbeitungsstand finden Sie in Ihrem Firmenkonto unter Abo & Apps.',
-    ],true);
+  private async noticeReceipt(c: PoolClient, cid: string, key: string, end: Date) {
+    await this.companyMail(
+      c,
+      cid,
+      key,
+      'Ihre Kündigung ist eingegangen',
+      [
+        'wir haben Ihre Kündigung erhalten.',
+        'Vorgesehenes Vertragsende: ' + this.mailDate(end),
+        'Den Bearbeitungsstand finden Sie in Ihrem Firmenkonto unter Abo & Apps.',
+      ],
+      true,
+    );
   }
   private mailDate(value: Date) {
-    return value.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'});
+    return value.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
   }
-  async submitNotice(cookie:string|undefined,cid:string,value:unknown) {
-    const b=data(value);
-    const reasons=['price','low_usage','missing_feature','usability','service','provider_change','business_closed','other','undisclosed'];
-    if (!reasons.includes(b.reason) || typeof b.message!=='string' || b.message.length>2000) throw new BadRequestException('Grund auswählen und Nachricht prüfen.');
-    return this.db.transaction(async c=>{
-      const actor=await this.company(c,cookie,cid,true);
-      await this.ctx(c,'billing_worker','true');
-      const s=await this.sub(c,cid);
-      const trial = !!s.stripe_subscription_id && !s.paid_through && s.contract_start &&
-        +s.contract_start === +s.trial_ends_at && +s.trial_ends_at > Date.now();
-      if((!trial && !['active','past_due'].includes(s.state)) || !s.stripe_subscription_id) throw new ConflictException('Kein aktiver Bezahlvertrag.');
-      const prior=(await c.query('SELECT id,end_at FROM billing_notices WHERE company_id=$1 AND subscription_ref=$2',[cid,s.stripe_subscription_id])).rows[0];
-      if(prior) return prior;
-      const pendingChanges = !trial && (await c.query(
-        "SELECT 1 FROM billing_changes WHERE company_id=$1 AND state IN ('accepted','checkout_pending')",
-        [cid],
-      )).rowCount;
+  async submitNotice(cookie: string | undefined, cid: string, value: unknown) {
+    const b = data(value);
+    const reasons = [
+      'price',
+      'low_usage',
+      'missing_feature',
+      'usability',
+      'service',
+      'provider_change',
+      'business_closed',
+      'other',
+      'undisclosed',
+    ];
+    if (!reasons.includes(b.reason) || typeof b.message !== 'string' || b.message.length > 2000)
+      throw new BadRequestException('Grund auswählen und Nachricht prüfen.');
+    return this.db.transaction(async (c) => {
+      const actor = await this.company(c, cookie, cid, true);
+      await this.ctx(c, 'billing_worker', 'true');
+      const s = await this.sub(c, cid);
+      const trial =
+        !!s.stripe_subscription_id &&
+        !s.paid_through &&
+        s.contract_start &&
+        +s.contract_start === +s.trial_ends_at &&
+        +s.trial_ends_at > Date.now();
+      if ((!trial && !['active', 'past_due'].includes(s.state)) || !s.stripe_subscription_id)
+        throw new ConflictException('Kein aktiver Bezahlvertrag.');
+      const prior = (
+        await c.query(
+          'SELECT id,end_at FROM billing_notices WHERE company_id=$1 AND subscription_ref=$2',
+          [cid, s.stripe_subscription_id],
+        )
+      ).rows[0];
+      if (prior) return prior;
+      const pendingChanges =
+        !trial &&
+        (
+          await c.query(
+            "SELECT 1 FROM billing_changes WHERE company_id=$1 AND state IN ('accepted','checkout_pending')",
+            [cid],
+          )
+        ).rowCount;
       if (s.notice_end || s.cancel_at_period_end || s.scheduled_addons || pendingChanges)
-        throw new ConflictException('Eine Vertragsänderung ist offen. Bitte zuerst den Status prüfen.');
-      const end=trial ? s.trial_ends_at : s.term_months ? (await c.query("SELECT billing_renewal_end($1,$2,$3,(((now() AT TIME ZONE 'Europe/Berlin')::date+14)::timestamp AT TIME ZONE 'Europe/Berlin')-interval '1 microsecond') finish",[s.contract_start,s.term_months,s.renewal_months])).rows[0].finish : s.current_period_end;
-      if(!end || +new Date(end)<=Date.now()) throw new ConflictException('Abrechnungszeitraum bitte aktualisieren.');
-      const notice=(await c.query('INSERT INTO billing_notices(company_id,subscription_ref,sender,end_at,reason,message) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,end_at,received_at',[cid,s.stripe_subscription_id,actor.u.id,end,b.reason,b.message.trim()])).rows[0];
-      await c.query("UPDATE billing_subscriptions SET notice_received=(now() AT TIME ZONE 'Europe/Berlin')::date,notice_end=$2,version=version+1 WHERE company_id=$1",[cid,end]);
-      await this.job(c,cid,null,'cancellation','notice:'+notice.id,{end,sid:s.stripe_subscription_id,trial});
-      await this.job(c,cid,null,'notice_mail','notice-mail:'+notice.id,{recipient:'reluvoai@gmail.com',subject:trial ? 'ReluvoAI · Gratisabo widerrufen' : 'ReluvoAI · Kündigung eingegangen',message:['Firma: '+actor.company.legal_name,'Eingang: '+notice.received_at.toISOString(),'Vertragsende: '+end.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'}),'Grund: '+b.reason,b.message.trim()].join('\n')});
-      await this.noticeReceipt(c,cid,'notice-receipt:'+notice.id,end);
-      await this.audit(c,cid,actor.u.id,'company','notice_submitted','notice',notice.id,{reason:b.reason});
+        throw new ConflictException(
+          'Eine Vertragsänderung ist offen. Bitte zuerst den Status prüfen.',
+        );
+      const end = trial
+        ? s.trial_ends_at
+        : s.term_months
+          ? (
+              await c.query(
+                "SELECT billing_renewal_end($1,$2,$3,(((now() AT TIME ZONE 'Europe/Berlin')::date+14)::timestamp AT TIME ZONE 'Europe/Berlin')-interval '1 microsecond') finish",
+                [s.contract_start, s.term_months, s.renewal_months],
+              )
+            ).rows[0].finish
+          : s.current_period_end;
+      if (!end || +new Date(end) <= Date.now())
+        throw new ConflictException('Abrechnungszeitraum bitte aktualisieren.');
+      const notice = (
+        await c.query(
+          'INSERT INTO billing_notices(company_id,subscription_ref,sender,end_at,reason,message) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,end_at,received_at',
+          [cid, s.stripe_subscription_id, actor.u.id, end, b.reason, b.message.trim()],
+        )
+      ).rows[0];
+      await c.query(
+        "UPDATE billing_subscriptions SET notice_received=(now() AT TIME ZONE 'Europe/Berlin')::date,notice_end=$2,version=version+1 WHERE company_id=$1",
+        [cid, end],
+      );
+      await this.job(c, cid, null, 'cancellation', 'notice:' + notice.id, {
+        end,
+        sid: s.stripe_subscription_id,
+        trial,
+      });
+      await this.job(c, cid, null, 'notice_mail', 'notice-mail:' + notice.id, {
+        recipient: 'reluvoai@gmail.com',
+        subject: trial ? 'ReluvoAI · Gratisabo widerrufen' : 'ReluvoAI · Kündigung eingegangen',
+        message: [
+          'Firma: ' + actor.company.legal_name,
+          'Eingang: ' + notice.received_at.toISOString(),
+          'Vertragsende: ' + end.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }),
+          'Grund: ' + b.reason,
+          b.message.trim(),
+        ].join('\n'),
+      });
+      await this.noticeReceipt(c, cid, 'notice-receipt:' + notice.id, end);
+      await this.audit(c, cid, actor.u.id, 'company', 'notice_submitted', 'notice', notice.id, {
+        reason: b.reason,
+      });
       return notice;
     });
   }
   manageContract(cookie: string | undefined, cid: string, value: unknown) {
     uuid(cid);
     const b = data(value);
-    return this.db.transaction(async c => {
-      const actor = await this.platform(c,cookie);
-      await this.ctx(c,'billing_worker','true');
-      const s = await this.sub(c,cid);
-      if (s.version !== b.version) throw new ConflictException('Firmendaten haben sich geändert. Bitte neu laden.');
+    return this.db.transaction(async (c) => {
+      const actor = await this.platform(c, cookie);
+      await this.ctx(c, 'billing_worker', 'true');
+      const s = await this.sub(c, cid);
+      if (s.version !== b.version)
+        throw new ConflictException('Firmendaten haben sich geändert. Bitte neu laden.');
       if (b.action === 'modules' || b.action === 'removeModules') {
-        if(b.action==='removeModules') {
-          const removed=await c.query('UPDATE billing_module_grants SET revoked_at=now(),revoked_by=$3 WHERE id=$1 AND company_id=$2 AND revoked_at IS NULL RETURNING id',[uuid(b.grantId),cid,actor.id]);
-          if(!removed.rowCount) throw new ConflictException('Freigabe nicht mehr aktiv.');
-          await this.audit(c,cid,actor.id,'platform','modules_revoked','grant',b.grantId);
+        if (b.action === 'removeModules') {
+          const removed = await c.query(
+            'UPDATE billing_module_grants SET revoked_at=now(),revoked_by=$3 WHERE id=$1 AND company_id=$2 AND revoked_at IS NULL RETURNING id',
+            [uuid(b.grantId), cid, actor.id],
+          );
+          if (!removed.rowCount) throw new ConflictException('Freigabe nicht mehr aktiv.');
+          await this.audit(c, cid, actor.id, 'platform', 'modules_revoked', 'grant', b.grantId);
         } else {
-          const offer=b.offerId ? (await c.query('SELECT * FROM billing_offers WHERE id=$1 AND (company_id IS NULL OR company_id=$2) AND archived_at IS NULL FOR SHARE',[uuid(b.offerId),cid])).rows[0] : null;
-          if(b.offerId && !offer) throw new BadRequestException('Angebot gehört nicht zu dieser Firma.');
-          const modules=this.moduleSelection(offer?.modules ?? b.modules);
-          const inserted=await c.query("INSERT INTO billing_module_grants(company_id,modules,offer_id,ends_at,creator) VALUES($1,$2,$3,(($4::date+1)::timestamp AT TIME ZONE 'Europe/Berlin'),$5) RETURNING id",[cid,modules,offer?.id ?? null,b.until || null,actor.id]);
-          await this.audit(c,cid,actor.id,'platform','modules_granted','grant',inserted.rows[0].id,{modules,until:b.until});
+          const offer = b.offerId
+            ? (
+                await c.query(
+                  'SELECT * FROM billing_offers WHERE id=$1 AND (company_id IS NULL OR company_id=$2) AND archived_at IS NULL FOR SHARE',
+                  [uuid(b.offerId), cid],
+                )
+              ).rows[0]
+            : null;
+          if (b.offerId && !offer)
+            throw new BadRequestException('Angebot gehört nicht zu dieser Firma.');
+          const modules = this.moduleSelection(offer?.modules ?? b.modules);
+          const inserted = await c.query(
+            "INSERT INTO billing_module_grants(company_id,modules,offer_id,ends_at,creator) VALUES($1,$2,$3,(($4::date+1)::timestamp AT TIME ZONE 'Europe/Berlin'),$5) RETURNING id",
+            [cid, modules, offer?.id ?? null, b.until || null, actor.id],
+          );
+          await this.audit(
+            c,
+            cid,
+            actor.id,
+            'platform',
+            'modules_granted',
+            'grant',
+            inserted.rows[0].id,
+            { modules, until: b.until },
+          );
         }
-        await c.query('UPDATE billing_subscriptions SET version=version+1 WHERE company_id=$1',[cid]);
+        await c.query('UPDATE billing_subscriptions SET version=version+1 WHERE company_id=$1', [
+          cid,
+        ]);
       } else if (b.action === 'stopTrial') {
-        if (!s.stripe_subscription_id || s.paid_through || s.notice_end ||
-            +s.contract_start !== +s.trial_ends_at || +s.trial_ends_at <= Date.now())
+        if (
+          !s.stripe_subscription_id ||
+          s.paid_through ||
+          s.notice_end ||
+          +s.contract_start !== +s.trial_ends_at ||
+          +s.trial_ends_at <= Date.now()
+        )
           throw new ConflictException('Die Testbuchung kann hier nicht mehr beendet werden.');
         const end = s.trial_ends_at;
-        await c.query("UPDATE billing_subscriptions SET notice_received=(now() AT TIME ZONE 'Europe/Berlin')::date,notice_end=$2,version=version+1 WHERE company_id=$1",[cid,end]);
-        await this.job(c,cid,null,'cancellation','trial-stop:'+s.stripe_subscription_id,{end,sid:s.stripe_subscription_id,trial:true});
-        await this.audit(c,cid,actor.id,'platform','trial_stopped','subscription',cid,{end});
+        await c.query(
+          "UPDATE billing_subscriptions SET notice_received=(now() AT TIME ZONE 'Europe/Berlin')::date,notice_end=$2,version=version+1 WHERE company_id=$1",
+          [cid, end],
+        );
+        await this.job(c, cid, null, 'cancellation', 'trial-stop:' + s.stripe_subscription_id, {
+          end,
+          sid: s.stripe_subscription_id,
+          trial: true,
+        });
+        await this.audit(c, cid, actor.id, 'platform', 'trial_stopped', 'subscription', cid, {
+          end,
+        });
       } else if (b.action === 'notice') {
-        if (!s.term_months || !s.contract_start || !['active','past_due'].includes(s.state) || s.notice_end || !/^\d{4}-\d{2}-\d{2}$/.test(b.received ?? ''))
+        if (
+          !s.term_months ||
+          !s.contract_start ||
+          !['active', 'past_due'].includes(s.state) ||
+          s.notice_end ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(b.received ?? '')
+        )
           throw new BadRequestException('Kündigungseingang und Vertragsstatus prüfen.');
-        const dates = (await c.query(`SELECT billing_renewal_end($1,$2,$4,((($3::date+14)::timestamp AT TIME ZONE 'Europe/Berlin')-interval '1 microsecond')) finish,
-          $3::date BETWEEN ($1::timestamptz AT TIME ZONE 'Europe/Berlin')::date AND (now() AT TIME ZONE 'Europe/Berlin')::date valid`,[s.contract_start,s.term_months,b.received,s.renewal_months])).rows[0];
-        if (!dates.valid || !dates.finish || Number(dates.finish)<=Date.now()) throw new BadRequestException('Eingangsdatum prüfen. Bereits beendete Zeiträume bitte im Zahlungskonto klären.');
-        await c.query('UPDATE billing_subscriptions SET notice_received=$2,notice_end=$3,version=version+1 WHERE company_id=$1',[cid,b.received,dates.finish]);
-        await this.job(c,cid,null,'cancellation','notice:'+cid+':'+s.version,{end:dates.finish,sid:s.stripe_subscription_id});
-        await this.noticeReceipt(c,cid,'notice-receipt:'+cid+':'+s.version,dates.finish);
-        await this.audit(c,cid,actor.id,'platform','contract_notice','subscription',cid,{received:b.received,end:dates.finish});
+        const dates = (
+          await c.query(
+            `SELECT billing_renewal_end($1,$2,$4,((($3::date+14)::timestamp AT TIME ZONE 'Europe/Berlin')-interval '1 microsecond')) finish,
+          $3::date BETWEEN ($1::timestamptz AT TIME ZONE 'Europe/Berlin')::date AND (now() AT TIME ZONE 'Europe/Berlin')::date valid`,
+            [s.contract_start, s.term_months, b.received, s.renewal_months],
+          )
+        ).rows[0];
+        if (!dates.valid || !dates.finish || Number(dates.finish) <= Date.now())
+          throw new BadRequestException(
+            'Eingangsdatum prüfen. Bereits beendete Zeiträume bitte im Zahlungskonto klären.',
+          );
+        await c.query(
+          'UPDATE billing_subscriptions SET notice_received=$2,notice_end=$3,version=version+1 WHERE company_id=$1',
+          [cid, b.received, dates.finish],
+        );
+        await this.job(c, cid, null, 'cancellation', 'notice:' + cid + ':' + s.version, {
+          end: dates.finish,
+          sid: s.stripe_subscription_id,
+        });
+        await this.noticeReceipt(c, cid, 'notice-receipt:' + cid + ':' + s.version, dates.finish);
+        await this.audit(c, cid, actor.id, 'platform', 'contract_notice', 'subscription', cid, {
+          received: b.received,
+          end: dates.finish,
+        });
       } else {
         const revoke = b.action === 'revoke';
-        if (!revoke && (b.action !== 'grant' || !presets.some(p=>p.id===b.pack))) throw new BadRequestException('Paket auswählen.');
-        if (revoke ? !s.active_free : s.active_free || !['legacy','incomplete','canceled'].includes(s.state) || (s.stripe_subscription_id && s.state!=='canceled'))
+        if (!revoke && (b.action !== 'grant' || !presets.some((p) => p.id === b.pack)))
+          throw new BadRequestException('Paket auswählen.');
+        if (
+          revoke
+            ? !s.active_free
+            : s.active_free ||
+              !['legacy', 'incomplete', 'canceled'].includes(s.state) ||
+              (s.stripe_subscription_id && s.state !== 'canceled')
+        )
           throw new ConflictException('Der aktuelle Firmenzugang erlaubt diese Änderung nicht.');
-        if ((await c.query("SELECT 1 FROM billing_changes WHERE company_id=$1 AND state IN ('accepted','checkout_pending','scheduled')",[cid])).rowCount) throw new ConflictException('Zuerst die offene Buchung klären.');
+        if (
+          (
+            await c.query(
+              "SELECT 1 FROM billing_changes WHERE company_id=$1 AND state IN ('accepted','checkout_pending','scheduled')",
+              [cid],
+            )
+          ).rowCount
+        )
+          throw new ConflictException('Zuerst die offene Buchung klären.');
         const until = !revoke && b.until ? b.until : null;
-        if (until && (!/^\d{4}-\d{2}-\d{2}$/.test(until) || !(await c.query("SELECT $1::date >= (now() AT TIME ZONE 'Europe/Berlin')::date valid",[until])).rows[0].valid)) throw new BadRequestException('Gültiges Enddatum wählen.');
-        await c.query("UPDATE billing_subscriptions SET free_package=$2,free_start=CASE WHEN $2::text IS NULL THEN NULL ELSE now() END,free_until=(($3::date+1)::timestamp AT TIME ZONE 'Europe/Berlin'),version=version+1 WHERE company_id=$1",[cid,revoke?null:b.pack,until]);
-        await this.audit(c,cid,actor.id,'platform',revoke?'free_revoked':'free_granted','subscription',cid,{pack:revoke?s.active_free:b.pack,until});
+        if (
+          until &&
+          (!/^\d{4}-\d{2}-\d{2}$/.test(until) ||
+            !(
+              await c.query("SELECT $1::date >= (now() AT TIME ZONE 'Europe/Berlin')::date valid", [
+                until,
+              ])
+            ).rows[0].valid)
+        )
+          throw new BadRequestException('Gültiges Enddatum wählen.');
+        await c.query(
+          "UPDATE billing_subscriptions SET free_package=$2,free_start=CASE WHEN $2::text IS NULL THEN NULL ELSE now() END,free_until=(($3::date+1)::timestamp AT TIME ZONE 'Europe/Berlin'),version=version+1 WHERE company_id=$1",
+          [cid, revoke ? null : b.pack, until],
+        );
+        await this.audit(
+          c,
+          cid,
+          actor.id,
+          'platform',
+          revoke ? 'free_revoked' : 'free_granted',
+          'subscription',
+          cid,
+          { pack: revoke ? s.active_free : b.pack, until },
+        );
       }
-      return {ok:true};
+      return { ok: true };
     });
   }
   async stripeConnection(cookie: string | undefined) {
@@ -510,10 +794,24 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       const id = randomUUID();
       await c.query(
         'INSERT INTO billing_catalogs(id,number,included_employees,created_by_user_id,term_basis,term_team,term_komplett,renewal_basis,renewal_team,renewal_komplett) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
-        [id, latest.number + 1, cat.includedEmployees, a.id, cat.terms?.basis ?? 0,cat.terms?.team ?? 0,cat.terms?.komplett ?? 0,cat.renewals?.basis ?? null,cat.renewals?.team ?? null,cat.renewals?.komplett ?? null],
+        [
+          id,
+          latest.number + 1,
+          cat.includedEmployees,
+          a.id,
+          cat.terms?.basis ?? 0,
+          cat.terms?.team ?? 0,
+          cat.terms?.komplett ?? 0,
+          cat.renewals?.basis ?? null,
+          cat.renewals?.team ?? null,
+          cat.renewals?.komplett ?? null,
+        ],
       );
       for (const [pack, amount] of Object.entries(cat.fixedPrices ?? {}))
-        await c.query("INSERT INTO billing_prices(catalog_id,code,basis,unit_cents,reference_cents) VALUES($1,$2,'company',$3,$4)", [id, 'fixed_' + pack, amount, cat.referencePrices?.[pack] ?? null]);
+        await c.query(
+          "INSERT INTO billing_prices(catalog_id,code,basis,unit_cents,reference_cents) VALUES($1,$2,'company',$3,$4)",
+          [id, 'fixed_' + pack, amount, cat.referencePrices?.[pack] ?? null],
+        );
       for (const code of ['base', 'extra_employee', ...addonIds])
         await c.query(
           'INSERT INTO billing_prices(catalog_id,code,basis,unit_cents) VALUES($1,$2,$3,$4)',
@@ -550,7 +848,8 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       state: q.state,
       employees: q.employee_count,
       selected: q.target_addons,
-      offerName:q.price_snapshot.offerName, renewalMonths:q.price_snapshot.renewalMonths ?? q.price_snapshot.termMonths ?? 0,
+      offerName: q.price_snapshot.offerName,
+      renewalMonths: q.price_snapshot.renewalMonths ?? q.price_snapshot.termMonths ?? 0,
       termMonths: q.price_snapshot.termMonths ?? 0,
       lines: q.price_snapshot.lines,
       totalCents: Number(q.monthly_net_cents),
@@ -564,41 +863,114 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
     };
   }
   private async contracts(c: PoolClient, cid?: string, search = '') {
-    return (await c.query(`SELECT v.change_id id,v.title,v.company_id,co.legal_name firm,v.created_at,
+    return (
+      await c.query(
+        `SELECT v.change_id id,v.title,v.company_id,co.legal_name firm,v.created_at,
       v.reviewed_at,v.sent_at,v.withdrawn_at,q.state,q.monthly_net_cents::float8 cents
       FROM billing_contract_versions v JOIN billing_changes q ON q.id=v.change_id
       JOIN companies co ON co.id=v.company_id WHERE ($1::uuid IS NULL OR v.company_id=$1)
       AND (NOT coalesce((q.price_snapshot->>'directCheckout')::boolean,false) OR q.state='applied')
-      AND ($2='' OR co.legal_name ILIKE '%'||$2||'%') ORDER BY v.created_at DESC LIMIT 100`,[cid ?? null,search])).rows;
+      AND ($2='' OR co.legal_name ILIKE '%'||$2||'%') ORDER BY v.created_at DESC LIMIT 100`,
+        [cid ?? null, search],
+      )
+    ).rows;
   }
-  async contractAction(cookie: string|undefined,cid:string,id:string,action:string,platform:boolean) {
-    return this.db.transaction(async c=>{
-      const actor=platform ? (await this.platform(c,cookie)).id : (await this.company(c,cookie,cid,true)).u.id;
-      await this.ctx(c,'billing_worker','true');
-      const s=await this.sub(c,cid);
-      const q=(await c.query('SELECT * FROM billing_changes WHERE company_id=$1 AND id=$2 FOR UPDATE',[cid,uuid(id)])).rows[0];
+  async contractAction(
+    cookie: string | undefined,
+    cid: string,
+    id: string,
+    action: string,
+    platform: boolean,
+  ) {
+    return this.db.transaction(async (c) => {
+      const actor = platform
+        ? (await this.platform(c, cookie)).id
+        : (await this.company(c, cookie, cid, true)).u.id;
+      await this.ctx(c, 'billing_worker', 'true');
+      const s = await this.sub(c, cid);
+      const q = (
+        await c.query('SELECT * FROM billing_changes WHERE company_id=$1 AND id=$2 FOR UPDATE', [
+          cid,
+          uuid(id),
+        ])
+      ).rows[0];
       if (!q) throw new NotFoundException('Vertrag nicht gefunden.');
-      const v=(await c.query('SELECT * FROM billing_contract_versions WHERE change_id=$1',[id])).rows[0];
-      if(!v || (!platform && !v.sent_at)) throw new NotFoundException('Vertrag nicht verfügbar.');
-      if ((platform && action==='review' && v.reviewed_at) ||
-          (platform && action==='sent' && v.sent_at) ||
-          (!platform && action==='stop' && v.withdrawn_at)) return {ok:true};
-      if(action==='pdf') return {pdf:v.document.toString('base64')};
-      if(action==='quote' && !platform && q.state==='quoted' && !v.withdrawn_at) return this.quoteResult(q);
-      if(action==='stop' && !platform && q.state==='accepted' && s.trial_ends_at>new Date()) {
-        const job=await c.query("UPDATE billing_outbox SET state='done',finished_at=now() WHERE change_id=$1 AND state='pending' AND attempts=0 AND next_at>now() RETURNING id",[id]);
-        if(!job.rowCount) throw new ConflictException('Die Zahlung wird bereits vorbereitet.');
-        await c.query("UPDATE billing_changes SET state='superseded',completed_at=now() WHERE id=$1",[id]);
-        await c.query('UPDATE billing_contract_versions SET withdrawn_at=now() WHERE change_id=$1',[id]);
-      } else if(platform && q.state==='quoted' && !v.withdrawn_at && action==='review' && !v.reviewed_at)
-        await c.query('UPDATE billing_contract_versions SET reviewed_at=now(),reviewer=$2 WHERE change_id=$1',[id,actor]);
-      else if(platform && q.state==='applied' && q.price_snapshot.directCheckout && action==='sent' && !v.sent_at)
-        await c.query('UPDATE billing_contract_versions SET reviewed_at=now(),reviewer=$2,sent_at=now(),sender=$2 WHERE change_id=$1',[id,actor]);
-      else if(platform && q.state==='quoted' && !v.withdrawn_at && action==='sent' && v.reviewed_at && !v.sent_at)
-        await c.query('UPDATE billing_contract_versions SET sent_at=now(),sender=$2 WHERE change_id=$1',[id,actor]);
+      const v = (await c.query('SELECT * FROM billing_contract_versions WHERE change_id=$1', [id]))
+        .rows[0];
+      if (!v || (!platform && !v.sent_at)) throw new NotFoundException('Vertrag nicht verfügbar.');
+      if (
+        (platform && action === 'review' && v.reviewed_at) ||
+        (platform && action === 'sent' && v.sent_at) ||
+        (!platform && action === 'stop' && v.withdrawn_at)
+      )
+        return { ok: true };
+      if (action === 'pdf') return { pdf: v.document.toString('base64') };
+      if (action === 'quote' && !platform && q.state === 'quoted' && !v.withdrawn_at)
+        return this.quoteResult(q);
+      if (
+        action === 'stop' &&
+        !platform &&
+        q.state === 'accepted' &&
+        s.trial_ends_at > new Date()
+      ) {
+        const job = await c.query(
+          "UPDATE billing_outbox SET state='done',finished_at=now() WHERE change_id=$1 AND state='pending' AND attempts=0 AND next_at>now() RETURNING id",
+          [id],
+        );
+        if (!job.rowCount) throw new ConflictException('Die Zahlung wird bereits vorbereitet.');
+        await c.query(
+          "UPDATE billing_changes SET state='superseded',completed_at=now() WHERE id=$1",
+          [id],
+        );
+        await c.query(
+          'UPDATE billing_contract_versions SET withdrawn_at=now() WHERE change_id=$1',
+          [id],
+        );
+      } else if (
+        platform &&
+        q.state === 'quoted' &&
+        !v.withdrawn_at &&
+        action === 'review' &&
+        !v.reviewed_at
+      )
+        await c.query(
+          'UPDATE billing_contract_versions SET reviewed_at=now(),reviewer=$2 WHERE change_id=$1',
+          [id, actor],
+        );
+      else if (
+        platform &&
+        q.state === 'applied' &&
+        q.price_snapshot.directCheckout &&
+        action === 'sent' &&
+        !v.sent_at
+      )
+        await c.query(
+          'UPDATE billing_contract_versions SET reviewed_at=now(),reviewer=$2,sent_at=now(),sender=$2 WHERE change_id=$1',
+          [id, actor],
+        );
+      else if (
+        platform &&
+        q.state === 'quoted' &&
+        !v.withdrawn_at &&
+        action === 'sent' &&
+        v.reviewed_at &&
+        !v.sent_at
+      )
+        await c.query(
+          'UPDATE billing_contract_versions SET sent_at=now(),sender=$2 WHERE change_id=$1',
+          [id, actor],
+        );
       else throw new ConflictException('Der Vertrag hat sich geändert. Bitte aktualisieren.');
-      await this.audit(c,cid,actor,platform?'platform':'company','contract_'+action,'change',id);
-      return {ok:true};
+      await this.audit(
+        c,
+        cid,
+        actor,
+        platform ? 'platform' : 'company',
+        'contract_' + action,
+        'change',
+        id,
+      );
+      return { ok: true };
     });
   }
   async quote(cookie: string | undefined, cid: string, value: unknown) {
@@ -606,9 +978,20 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       selected = addons(b.addons),
       key = uuid(b.request_key),
       cancel = b.cancel === true;
-    if(cancel) throw new BadRequestException('Bitte das Kündigungsformular mit Grund verwenden.');
+    if (cancel) throw new BadRequestException('Bitte das Kündigungsformular mit Grund verwenden.');
     const offerId = b.offerId ? uuid(b.offerId) : null;
-    const hash = digest(JSON.stringify({selected,cancel,...(offerId ? {offerId} : {}),...(b.directCheckout===true ? {directCheckout:true} : b.requestContract===true ? {requestContract:true} : {})}));
+    const hash = digest(
+      JSON.stringify({
+        selected,
+        cancel,
+        ...(offerId ? { offerId } : {}),
+        ...(b.directCheckout === true
+          ? { directCheckout: true }
+          : b.requestContract === true
+            ? { requestContract: true }
+            : {}),
+      }),
+    );
     const q = await this.db.transaction(async (c) => {
       const a = await this.company(c, cookie, cid, true);
       await this.ctx(c, 'billing_worker', 'true');
@@ -625,12 +1008,22 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         return prior;
       }
       const start = ['legacy', 'incomplete', 'canceled'].includes(s.state);
-      if (s.active_free) throw new ConflictException('Für diese Firma ist ein kostenloser Zugang freigeschaltet.');
-      if (s.notice_end && !start) throw new ConflictException('Die Kündigung ist bereits eingegangen.');
+      if (s.active_free)
+        throw new ConflictException('Für diese Firma ist ein kostenloser Zugang freigeschaltet.');
+      if (s.notice_end && !start)
+        throw new ConflictException('Die Kündigung ist bereits eingegangen.');
       if (!start && s.offer_id)
-        throw new ConflictException('Für Änderungen an Ihrem individuellen Angebot kontaktieren Sie bitte den Support.');
-      if (!start && s.term_months && (cancel || s.state !== 'active' || s.addons.some((id: AddonId) => !selected.includes(id))))
-        throw new ConflictException('Während der Vertragslaufzeit können Sie zusätzliche Apps zum aktiven Paket buchen.');
+        throw new ConflictException(
+          'Für Änderungen an Ihrem individuellen Angebot kontaktieren Sie bitte den Support.',
+        );
+      if (
+        !start &&
+        s.term_months &&
+        (cancel || s.state !== 'active' || s.addons.some((id: AddonId) => !selected.includes(id)))
+      )
+        throw new ConflictException(
+          'Während der Vertragslaufzeit können Sie zusätzliche Apps zum aktiven Paket buchen.',
+        );
       if (s.stripe_subscription_id && start && s.state !== 'canceled')
         throw new ConflictException(
           'Die vorherige Buchung wird noch geprüft. Bitte zuerst den Zahlungsstand aktualisieren.',
@@ -654,11 +1047,46 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         throw new BadRequestException('Es besteht noch kein kostenpflichtiges Abo.');
       const catalog = await this.catalog(c, start ? undefined : s.catalog_id),
         count = (await c.query('SELECT billing_employee_count($1) n', [cid])).rows[0].n;
-      const offer = offerId ? (await c.query('SELECT * FROM billing_offers WHERE id=$1 AND (company_id IS NULL OR company_id=$2) AND archived_at IS NULL FOR SHARE',[offerId,cid])).rows[0] : null;
-      if (offerId && (!offer || !start || cancel || selected.join()!==addonIds.filter(id=>offer.modules.includes(id)).join())) throw new ConflictException('Angebot nicht verfügbar.');
-      const target = offer ? {employees:count,selected,lines:[{code:'offer',name:offer.name,unitCents:offer.cents,quantity:1,totalCents:offer.cents}],totalCents:offer.cents,offerId,offerName:offer.name,modules:offer.modules,renewalMonths:offer.renewal} : quoteNet(catalog, count, selected),
+      const offer = offerId
+        ? (
+            await c.query(
+              'SELECT * FROM billing_offers WHERE id=$1 AND (company_id IS NULL OR company_id=$2) AND archived_at IS NULL FOR SHARE',
+              [offerId, cid],
+            )
+          ).rows[0]
+        : null;
+      if (
+        offerId &&
+        (!offer ||
+          !start ||
+          cancel ||
+          selected.join() !== addonIds.filter((id) => offer.modules.includes(id)).join())
+      )
+        throw new ConflictException('Angebot nicht verfügbar.');
+      const target = offer
+          ? {
+              employees: count,
+              selected,
+              lines: [
+                {
+                  code: 'offer',
+                  name: offer.name,
+                  unitCents: offer.cents,
+                  quantity: 1,
+                  totalCents: offer.cents,
+                },
+              ],
+              totalCents: offer.cents,
+              offerId,
+              offerName: offer.name,
+              modules: offer.modules,
+              renewalMonths: offer.renewal,
+            }
+          : quoteNet(catalog, count, selected),
         current = quoteNet(catalog, Math.max(count, s.charged_employee_count), s.addons);
-      const packId=presets.find(p=>p.addons.length===selected.length && p.addons.every(id=>selected.includes(id)))?.id;
+      const packId = presets.find(
+        (p) => p.addons.length === selected.length && p.addons.every((id) => selected.includes(id)),
+      )?.id;
       const diff = selectionChange(s.addons, selected);
       if (!cancel && !start && !diff.added.length && !diff.removed.length)
         throw new BadRequestException('Diese Apps sind bereits enthalten.');
@@ -669,11 +1097,20 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           : diff.added.length
             ? 'upgrade'
             : 'downgrade';
-      const freeTrialDays = kind === 'start' && b.directCheckout === true &&
-        !(await c.query(`SELECT 1 FROM billing_changes change
+      const freeTrialDays =
+        kind === 'start' &&
+        b.directCheckout === true &&
+        !(
+          await c.query(
+            `SELECT 1 FROM billing_changes change
           WHERE change.company_id=$1 AND change.kind='start' AND change.state='applied'
-          UNION ALL SELECT 1 FROM billing_notices WHERE company_id=$1 LIMIT 1`,[cid])).rowCount &&
-        !s.notice_end ? 30 : undefined;
+          UNION ALL SELECT 1 FROM billing_notices WHERE company_id=$1 LIMIT 1`,
+            [cid],
+          )
+        ).rowCount &&
+        !s.notice_end
+          ? 30
+          : undefined;
       const effective = kind === 'downgrade' || cancel ? s.current_period_end : new Date();
       if (!effective) throw new ConflictException('Der Abrechnungszeitraum wird noch geprüft.');
       const row = (
@@ -690,33 +1127,91 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
             count,
             target.totalCents,
             start ? 0 : current.totalCents,
-            JSON.stringify({ ...target, freeTrialDays, directCheckout: kind==='start' && b.directCheckout===true, renewalMonths: offer?.renewal ?? (packId ? catalog.renewals?.[packId] : undefined), termMonths: offer ? offer.months : start ? (catalog.terms?.[presets.find(p => p.addons.length === selected.length && p.addons.every(x => selected.includes(x)))?.id ?? ''] ?? 0) : 0, catalog, immediate: diff.immediate }),
+            JSON.stringify({
+              ...target,
+              freeTrialDays,
+              directCheckout: kind === 'start' && b.directCheckout === true,
+              renewalMonths: offer?.renewal ?? (packId ? catalog.renewals?.[packId] : undefined),
+              termMonths: offer
+                ? offer.months
+                : start
+                  ? (catalog.terms?.[
+                      presets.find(
+                        (p) =>
+                          p.addons.length === selected.length &&
+                          p.addons.every((x) => selected.includes(x)),
+                      )?.id ?? ''
+                    ] ?? 0)
+                  : 0,
+              catalog,
+              immediate: diff.immediate,
+            }),
             effective,
             key,
             hash,
           ],
         )
       ).rows[0];
-      if(kind==='start' && (b.requestContract===true || b.directCheckout===true)) {
-        const snap=row.price_snapshot, name=snap.offerName ?? presetName(selected);
-        const firm=(await c.query('SELECT legal_name,address_line_1,postal_code,city FROM companies WHERE id=$1',[cid])).rows[0];
-        const names:Record<string,string>={personal:'Personal',projekte:'Projekte',...Object.fromEntries(addonIds.map(x=>[x,defaultCatalog.addons[x].name]))};
-        const title='Paketvertrag · '+name;
-        const message=[firm.legal_name,firm.address_line_1,firm.postal_code+' '+firm.city,
-          'Vertragsfassung: '+row.id,'Anbieter: ReluvoAI','Paket: '+name,
-          'Enthaltene Apps: '+(snap.modules ?? [...baseModules,...selected]).map((x:string)=>names[x]).join(', '),
-          ...snap.lines.map((l:Row)=>l.name+' · '+l.quantity+' × '+billingMoney(l.unitCents)),
-          'Monatlich netto: '+billingMoney(snap.totalCents)+' zuzüglich anfallender Umsatzsteuer.',
-          'Aktive Mitarbeiter bei Erstellung: '+count,
-          s.trial_ends_at && !snap.directCheckout ? 'Kostenloser Test bis '+this.mailDate(s.trial_ends_at)+'. Zahlung frühestens nach Testende. Bis dahin kann die Fortsetzung im Firmenkonto gestoppt werden.' : '',
-          snap.freeTrialDays ? 'Die ersten 30 Tage kosten 0 EUR. Danach automatische monatliche Zahlung, sofern die Fortsetzung nicht vorher gestoppt wird.' : '',
+      if (kind === 'start' && (b.requestContract === true || b.directCheckout === true)) {
+        const snap = row.price_snapshot,
+          name = snap.offerName ?? presetName(selected);
+        const firm = (
+          await c.query(
+            'SELECT legal_name,address_line_1,postal_code,city FROM companies WHERE id=$1',
+            [cid],
+          )
+        ).rows[0];
+        const names: Record<string, string> = {
+          personal: 'Personal',
+          projekte: 'Projekte',
+          ...Object.fromEntries(addonIds.map((x) => [x, defaultCatalog.addons[x].name])),
+        };
+        const title = 'Paketvertrag · ' + name;
+        const message = [
+          firm.legal_name,
+          firm.address_line_1,
+          firm.postal_code + ' ' + firm.city,
+          'Vertragsfassung: ' + row.id,
+          'Anbieter: ReluvoAI',
+          'Paket: ' + name,
+          'Enthaltene Apps: ' +
+            (snap.modules ?? [...baseModules, ...selected]).map((x: string) => names[x]).join(', '),
+          ...snap.lines.map(
+            (l: Row) => l.name + ' · ' + l.quantity + ' × ' + billingMoney(l.unitCents),
+          ),
+          'Monatlich netto: ' +
+            billingMoney(snap.totalCents) +
+            ' zuzüglich anfallender Umsatzsteuer.',
+          'Aktive Mitarbeiter bei Erstellung: ' + count,
+          s.trial_ends_at && !snap.directCheckout
+            ? 'Kostenloser Test bis ' +
+              this.mailDate(s.trial_ends_at) +
+              '. Zahlung frühestens nach Testende. Bis dahin kann die Fortsetzung im Firmenkonto gestoppt werden.'
+            : '',
+          snap.freeTrialDays
+            ? 'Die ersten 30 Tage kosten 0 EUR. Danach automatische monatliche Zahlung, sofern die Fortsetzung nicht vorher gestoppt wird.'
+            : '',
           'Die kostenpflichtige Vertragslaufzeit beginnt nach dem Gratiszeitraum mit der ersten zahlungspflichtigen Abrechnungsperiode.',
-          snap.termMonths ? 'Erste Laufzeit: '+snap.termMonths+' Monate. Verlängerung um '+(snap.renewalMonths ?? snap.termMonths)+' Monate. Kündigung spätestens 14 Tage vor Laufzeitende.' : 'Monatlich kündbar.',
-          'Kündigung über Abo & Apps oder per E-Mail an reluvoai@gmail.com.'
-        ].filter(Boolean).join('\n');
-        const pdf=await companyMailPdf(title,message);
-        await c.query("UPDATE billing_changes SET state='superseded' WHERE company_id=$1 AND state='quoted' AND id IN (SELECT change_id FROM billing_contract_versions WHERE company_id=$1)",[cid]);
-        await c.query('INSERT INTO billing_contract_versions(change_id,company_id,title,document) VALUES($1,$2,$3,$4)',[row.id,cid,title,pdf]);
+          snap.termMonths
+            ? 'Erste Laufzeit: ' +
+              snap.termMonths +
+              ' Monate. Verlängerung um ' +
+              (snap.renewalMonths ?? snap.termMonths) +
+              ' Monate. Kündigung spätestens 14 Tage vor Laufzeitende.'
+            : 'Monatlich kündbar.',
+          'Kündigung über Abo & Apps oder per E-Mail an reluvoai@gmail.com.',
+        ]
+          .filter(Boolean)
+          .join('\n');
+        const pdf = await companyMailPdf(title, message);
+        await c.query(
+          "UPDATE billing_changes SET state='superseded' WHERE company_id=$1 AND state='quoted' AND id IN (SELECT change_id FROM billing_contract_versions WHERE company_id=$1)",
+          [cid],
+        );
+        await c.query(
+          'INSERT INTO billing_contract_versions(change_id,company_id,title,document) VALUES($1,$2,$3,$4)',
+          [row.id, cid, title, pdf],
+        );
       }
       return row;
     });
@@ -772,21 +1267,51 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         ])
       ).rows[0];
       if (!q) throw new NotFoundException('Preisangebot nicht gefunden.');
-      if (q.state === 'superseded') throw new ConflictException('Diese Fassung wurde ersetzt. Bitte den aktuellen Vertrag öffnen.');
-      if (q.state === 'failed') throw new ConflictException('Die Buchung ist fehlgeschlagen. Bitte den Zahlungsstand prüfen.');
+      if (q.state === 'superseded')
+        throw new ConflictException(
+          'Diese Fassung wurde ersetzt. Bitte den aktuellen Vertrag öffnen.',
+        );
+      if (q.state === 'failed')
+        throw new ConflictException(
+          'Die Buchung ist fehlgeschlagen. Bitte den Zahlungsstand prüfen.',
+        );
       if (q.state !== 'quoted') return { ok: true, state: q.state };
       const count = (await c.query('SELECT billing_employee_count($1) n', [cid])).rows[0].n;
-      if (q.price_snapshot.offerId && !(await c.query('SELECT id FROM billing_offers WHERE id=$1 AND archived_at IS NULL FOR SHARE',[q.price_snapshot.offerId])).rowCount)
+      if (
+        q.price_snapshot.offerId &&
+        !(
+          await c.query(
+            'SELECT id FROM billing_offers WHERE id=$1 AND archived_at IS NULL FOR SHARE',
+            [q.price_snapshot.offerId],
+          )
+        ).rowCount
+      )
         throw new ConflictException('Dieses Paket ist nicht mehr buchbar.');
-      if(q.kind==='start') {
-        const v=(await c.query('SELECT sent_at,withdrawn_at FROM billing_contract_versions WHERE company_id=$1 AND change_id=$2',[cid,id])).rows[0];
-        if(!v || v.withdrawn_at || (!q.price_snapshot.directCheckout && !v.sent_at)) throw new ConflictException('Der Vertrag muss zuerst geprüft und manuell versendet werden.');
-        if((await c.query("SELECT 1 FROM billing_changes WHERE company_id=$1 AND id<>$2 AND state IN ('accepted','checkout_pending')",[cid,id])).rowCount)
+      if (q.kind === 'start') {
+        const v = (
+          await c.query(
+            'SELECT sent_at,withdrawn_at FROM billing_contract_versions WHERE company_id=$1 AND change_id=$2',
+            [cid, id],
+          )
+        ).rows[0];
+        if (!v || v.withdrawn_at || (!q.price_snapshot.directCheckout && !v.sent_at))
+          throw new ConflictException(
+            'Der Vertrag muss zuerst geprüft und manuell versendet werden.',
+          );
+        if (
+          (
+            await c.query(
+              "SELECT 1 FROM billing_changes WHERE company_id=$1 AND id<>$2 AND state IN ('accepted','checkout_pending')",
+              [cid, id],
+            )
+          ).rowCount
+        )
           throw new ConflictException('Eine Buchung wird bereits bearbeitet.');
       }
       if (
         (q.kind === 'start' && (await this.catalog(c)).id !== q.catalog_id) ||
-        ((q.kind !== 'start' || q.price_snapshot.directCheckout) && new Date(q.expires_at).getTime() < Date.now()) ||
+        ((q.kind !== 'start' || q.price_snapshot.directCheckout) &&
+          new Date(q.expires_at).getTime() < Date.now()) ||
         s.version !== q.base_version ||
         count !== q.employee_count
       )
@@ -801,7 +1326,9 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         throw new ConflictException('Bitte zunächst den anteiligen Preis prüfen.');
       const method = b.method === 'bank_transfer' ? 'bank_transfer' : 'online';
       if (method === 'bank_transfer' && q.price_snapshot.freeTrialDays)
-        throw new BadRequestException('Für die automatische Zahlung nach dem Gratiszeitraum bitte Stripe Checkout wählen.');
+        throw new BadRequestException(
+          'Für die automatische Zahlung nach dem Gratiszeitraum bitte Stripe Checkout wählen.',
+        );
       if (method === 'bank_transfer' && !this.stripe.methods.includes('bank_transfer'))
         throw new BadRequestException('Überweisung ist noch nicht verfügbar.');
       if (
@@ -826,8 +1353,17 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       await c.query("UPDATE billing_changes SET state='accepted',accepted_at=now() WHERE id=$1", [
         id,
       ]);
-      await this.job(c, cid, id, kind, 'change:' + id, { method, ...(q.kind==='start' && !q.price_snapshot.directCheckout && s.trial_ends_at ? {paymentFrom:s.trial_ends_at} : {}) });
-      if(q.kind==='start' && !q.price_snapshot.directCheckout && s.trial_ends_at) await c.query('UPDATE billing_outbox SET next_at=greatest(now(),$2::timestamptz) WHERE operation_key=$1',['change:'+id,s.trial_ends_at]);
+      await this.job(c, cid, id, kind, 'change:' + id, {
+        method,
+        ...(q.kind === 'start' && !q.price_snapshot.directCheckout && s.trial_ends_at
+          ? { paymentFrom: s.trial_ends_at }
+          : {}),
+      });
+      if (q.kind === 'start' && !q.price_snapshot.directCheckout && s.trial_ends_at)
+        await c.query(
+          'UPDATE billing_outbox SET next_at=greatest(now(),$2::timestamptz) WHERE operation_key=$1',
+          ['change:' + id, s.trial_ends_at],
+        );
       await this.audit(c, cid, a.u.id, 'company', 'subscription_confirmed', 'change', id, {
         kind: q.kind,
         monthly_net_cents: Number(q.monthly_net_cents),
@@ -972,7 +1508,10 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
     const s = await this.db.transaction(async (c) => {
       await this.company(c, cookie, cid, true);
       const s = await this.sub(c, cid, true);
-      if(s.notice_end) throw new ConflictException('Eine eingereichte Kündigung kann hier nicht zurückgenommen werden.');
+      if (s.notice_end)
+        throw new ConflictException(
+          'Eine eingereichte Kündigung kann hier nicht zurückgenommen werden.',
+        );
       if (!s.cancel_at_period_end && !s.scheduled_addons)
         throw new BadRequestException('Keine vorgemerkte Änderung vorhanden.');
       if (!this.stripe.ready)
@@ -1021,15 +1560,39 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       return { price, quantity: l.quantity };
     });
   }
-  private async offerItems(id:string,cid:string) {
-    const col = this.stripe.mode==='live' ? 'stripe_live_price_id':'stripe_test_price_id';
-    const offer=await this.system(async c=>(await c.query('SELECT * FROM billing_offers WHERE id=$1 AND (company_id IS NULL OR company_id=$2)',[id,cid])).rows[0]);
-    if(!offer) throw Error('offer_missing');
-    if(offer[col]) return [{price:offer[col],quantity:1}];
-    const remote=await this.stripe.price(offer.name,offer.cents,0,'offer:'+this.stripe.mode+':'+id);
-    if(remote.currency!=='eur' || remote.unit_amount!==offer.cents || remote.recurring?.interval!=='month' || remote.livemode!==(this.stripe.mode==='live')) throw Error('price_mismatch');
-    await this.system(c=>c.query('UPDATE billing_offers SET '+col+'=$2 WHERE id=$1 AND '+col+' IS NULL',[id,remote.id]));
-    return [{price:remote.id,quantity:1}];
+  private async offerItems(id: string, cid: string) {
+    const col = this.stripe.mode === 'live' ? 'stripe_live_price_id' : 'stripe_test_price_id';
+    const offer = await this.system(
+      async (c) =>
+        (
+          await c.query(
+            'SELECT * FROM billing_offers WHERE id=$1 AND (company_id IS NULL OR company_id=$2)',
+            [id, cid],
+          )
+        ).rows[0],
+    );
+    if (!offer) throw Error('offer_missing');
+    if (offer[col]) return [{ price: offer[col], quantity: 1 }];
+    const remote = await this.stripe.price(
+      offer.name,
+      offer.cents,
+      0,
+      'offer:' + this.stripe.mode + ':' + id,
+    );
+    if (
+      remote.currency !== 'eur' ||
+      remote.unit_amount !== offer.cents ||
+      remote.recurring?.interval !== 'month' ||
+      remote.livemode !== (this.stripe.mode === 'live')
+    )
+      throw Error('price_mismatch');
+    await this.system((c) =>
+      c.query('UPDATE billing_offers SET ' + col + '=$2 WHERE id=$1 AND ' + col + ' IS NULL', [
+        id,
+        remote.id,
+      ]),
+    );
+    return [{ price: remote.id, quantity: 1 }];
   }
   private async syncCatalog(id: string) {
     const col = this.stripe.mode === 'live' ? 'stripe_live_price_id' : 'stripe_test_price_id';
@@ -1070,11 +1633,13 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       const s = await this.sub(c, cid);
       await this.ctx(c, 'user_id', ownerId);
       await this.ctx(c, 'company_id', cid);
-      const company = (await c.query(
-        `SELECT id,legal_name,contact_email,address_line_1,address_line_2,postal_code,city,country_code
+      const company = (
+        await c.query(
+          `SELECT id,legal_name,contact_email,address_line_1,address_line_2,postal_code,city,country_code
           FROM companies WHERE id=$1 AND owner_user_id=$2 AND status='active'`,
-        [cid, ownerId],
-      )).rows[0];
+          [cid, ownerId],
+        )
+      ).rows[0];
       if (!company) throw new Error('billing_company_unavailable');
       return { s, company };
     });
@@ -1096,8 +1661,9 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
     return remote.id as string;
   }
   private async queueEndReminders() {
-  await this.system(async c=>{
-    const reminders = (await c.query(`SELECT s.company_id,s.stripe_subscription_id,s.notice_end
+    await this.system(async (c) => {
+      const reminders = (
+        await c.query(`SELECT s.company_id,s.stripe_subscription_id,s.notice_end
       FROM billing_subscriptions s JOIN companies co ON co.id=s.company_id
       WHERE s.notice_end>now() AND co.contact_email IS NOT NULL
         AND (s.notice_end AT TIME ZONE 'Europe/Berlin')::date <= (now() AT TIME ZONE 'Europe/Berlin')::date+14
@@ -1106,50 +1672,71 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           AND o.kind='cancellation' AND o.state='done' AND o.safe_payload->>'sid'=s.stripe_subscription_id
           AND (o.safe_payload->>'end')::timestamptz=s.notice_end)
         AND NOT EXISTS (SELECT 1 FROM billing_outbox o WHERE o.operation_key='end-reminder:'||s.stripe_subscription_id||':'||floor(extract(epoch FROM s.notice_end))::bigint::text)
-      ORDER BY s.notice_end LIMIT 25`)).rows;
-    for (const r of reminders) await this.companyMail(c,r.company_id,
-      'end-reminder:'+r.stripe_subscription_id+':'+Math.floor(+new Date(r.notice_end)/1000),
-      'Ihr ReluvoAI-Vertrag endet bald',[
-        'wir erinnern Sie an das bevorstehende Ende Ihres Vertrags.',
-        'Vertragsende: '+this.mailDate(r.notice_end),
-        'Ihre Rechnungen und den Vertragsstatus finden Sie in Ihrem Firmenkonto unter Abo & Apps.',
-      ],false,null,{sid:r.stripe_subscription_id,end:r.notice_end});
-  });
+      ORDER BY s.notice_end LIMIT 25`)
+      ).rows;
+      for (const r of reminders)
+        await this.companyMail(
+          c,
+          r.company_id,
+          'end-reminder:' +
+            r.stripe_subscription_id +
+            ':' +
+            Math.floor(+new Date(r.notice_end) / 1000),
+          'Ihr ReluvoAI-Vertrag endet bald',
+          [
+            'wir erinnern Sie an das bevorstehende Ende Ihres Vertrags.',
+            'Vertragsende: ' + this.mailDate(r.notice_end),
+            'Ihre Rechnungen und den Vertragsstatus finden Sie in Ihrem Firmenkonto unter Abo & Apps.',
+          ],
+          false,
+          null,
+          { sid: r.stripe_subscription_id, end: r.notice_end },
+        );
+    });
   }
   async tick() {
     if (this.working) return;
     this.working = true;
     try {
-      if(this.stripe.ready) await this.system(async (c) => {
-        const firms = (
-          await c.query(
-            "SELECT s.company_id FROM billing_subscriptions s WHERE s.stripe_customer_id IS NOT NULL AND s.provider_mode=$1 AND s.state IN ('legacy','incomplete','active','past_due') AND NOT EXISTS(SELECT 1 FROM billing_outbox o WHERE o.company_id=s.company_id AND o.kind='reconcile' AND o.created_at>now()-interval '30 minutes') ORDER BY s.updated_at LIMIT 25",
-            [this.stripe.mode],
-          )
-        ).rows;
-        for (const f of firms)
-          await this.job(
-            c,
-            f.company_id,
-            null,
-            'reconcile',
-            'poll:' + f.company_id + ':' + Math.floor(Date.now() / 1800000),
-            {},
-          );
-      });
+      if (this.stripe.ready)
+        await this.system(async (c) => {
+          const firms = (
+            await c.query(
+              "SELECT s.company_id FROM billing_subscriptions s WHERE s.stripe_customer_id IS NOT NULL AND s.provider_mode=$1 AND s.state IN ('legacy','incomplete','active','past_due') AND NOT EXISTS(SELECT 1 FROM billing_outbox o WHERE o.company_id=s.company_id AND o.kind='reconcile' AND o.created_at>now()-interval '30 minutes') ORDER BY s.updated_at LIMIT 25",
+              [this.stripe.mode],
+            )
+          ).rows;
+          for (const f of firms)
+            await this.job(
+              c,
+              f.company_id,
+              null,
+              'reconcile',
+              'poll:' + f.company_id + ':' + Math.floor(Date.now() / 1800000),
+              {},
+            );
+        });
       await this.queueEndReminders();
       for (let i = 0; i < 4; i++) {
         const job = await this.system(
           async (c) =>
             (
               await c.query(
-                "UPDATE billing_outbox SET state='running',locked_at=now(),attempts=attempts+1 WHERE id=(SELECT id FROM billing_outbox WHERE ($1 OR kind IN ('notice_mail','contract_mail')) AND ((state='pending' AND next_at<=now()) OR (state='running' AND locked_at<now()-interval '10 minutes')) AND NOT EXISTS(SELECT 1 FROM billing_outbox busy WHERE busy.company_id=billing_outbox.company_id AND busy.id<>billing_outbox.id AND busy.state='running' AND busy.locked_at>now()-interval '10 minutes') ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *",[this.stripe.ready],
+                "UPDATE billing_outbox SET state='running',locked_at=now(),attempts=attempts+1 WHERE id=(SELECT id FROM billing_outbox WHERE ($1 OR kind IN ('notice_mail','contract_mail')) AND ((state='pending' AND next_at<=now()) OR (state='running' AND locked_at<now()-interval '10 minutes')) AND NOT EXISTS(SELECT 1 FROM billing_outbox busy WHERE busy.company_id=billing_outbox.company_id AND busy.id<>billing_outbox.id AND busy.state='running' AND busy.locked_at>now()-interval '10 minutes') ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *",
+                [this.stripe.ready],
               )
             ).rows[0],
         );
         if (!job) break;
         try {
-          if (!(job.kind === 'cancellation' && job.safe_payload.end) && !['notice_mail','contract_mail'].includes(job.kind) && job.attempts > 1 && Date.now() - Math.max(+new Date(job.created_at), +new Date(job.safe_payload.paymentFrom ?? 0)) > 23 * 3600000)
+          if (
+            !(job.kind === 'cancellation' && job.safe_payload.end) &&
+            !['notice_mail', 'contract_mail'].includes(job.kind) &&
+            job.attempts > 1 &&
+            Date.now() -
+              Math.max(+new Date(job.created_at), +new Date(job.safe_payload.paymentFrom ?? 0)) >
+              23 * 3600000
+          )
             throw new Error('reconciliation_required');
           const reference = await this.run(job);
           await this.system(async (c) => {
@@ -1188,22 +1775,43 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
     }
   }
   private async run(job: Row): Promise<string | undefined> {
-    if (['notice_mail','contract_mail'].includes(job.kind)) {
-      const p=job.safe_payload;
+    if (['notice_mail', 'contract_mail'].includes(job.kind)) {
+      const p = job.safe_payload;
       // Older queued confirmations may still contain the contract text and PDF.
       if (job.operation_key.startsWith('contract-mail:') && p.documentTitle) {
-        if (!p.recipient || !await this.mail.send(p.recipient,'ReluvoAI · Ihr Paket ist aktiv',
-          'Ihre gebuchten Apps stehen im Firmenkonto bereit. Ihre Paketübersicht finden Sie unter Abo & Apps.'))
+        if (
+          !p.recipient ||
+          !(await this.mail.send(
+            p.recipient,
+            'ReluvoAI · Ihr Paket ist aktiv',
+            'Ihre gebuchten Apps stehen im Firmenkonto bereit. Ihre Paketübersicht finden Sie unter Abo & Apps.',
+          ))
+        )
           throw Error('mail_delivery_failed');
         return;
       }
       if (p.reminder) {
-        const s = await this.system(c=>this.sub(c,job.company_id,true));
-        if (s.stripe_subscription_id!==p.reminder.sid || s.notice_status!=='confirmed' ||
-            !s.notice_end || +new Date(s.notice_end)!==+new Date(p.reminder.end) ||
-            +new Date(s.notice_end)<=Date.now()) return;
+        const s = await this.system((c) => this.sub(c, job.company_id, true));
+        if (
+          s.stripe_subscription_id !== p.reminder.sid ||
+          s.notice_status !== 'confirmed' ||
+          !s.notice_end ||
+          +new Date(s.notice_end) !== +new Date(p.reminder.end) ||
+          +new Date(s.notice_end) <= Date.now()
+        )
+          return;
       }
-      if(!p.recipient || !await this.mail.send(p.recipient,p.subject,p.message,undefined,job.operation_key.startsWith('contract-renewal:') ? undefined : p.documentTitle)) throw Error('mail_delivery_failed');
+      if (
+        !p.recipient ||
+        !(await this.mail.send(
+          p.recipient,
+          p.subject,
+          p.message,
+          undefined,
+          job.operation_key.startsWith('contract-renewal:') ? undefined : p.documentTitle,
+        ))
+      )
+        throw Error('mail_delivery_failed');
       return;
     }
     if (job.kind === 'catalog_sync') {
@@ -1231,15 +1839,25 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       key = this.stripe.mode + ':' + job.operation_key;
     if (job.kind === 'checkout' || job.kind === 'bank_transfer') {
       if (!q) throw new Error('change_missing');
-      if (!['accepted','checkout_pending'].includes(q.state)) return q.stripe_checkout_id ?? undefined;
+      if (!['accepted', 'checkout_pending'].includes(q.state))
+        return q.stripe_checkout_id ?? undefined;
       if (!q.price_snapshot.offerId) await this.syncCatalog(q.catalog_id);
       const customer = await this.customer(cid, q.actor_user_id),
-        items = q.price_snapshot.offerId ? await this.offerItems(q.price_snapshot.offerId,cid) : await this.system((c) =>
-          this.items(c, q.catalog_id, q.employee_count, q.target_addons),
-        );
+        items = q.price_snapshot.offerId
+          ? await this.offerItems(q.price_snapshot.offerId, cid)
+          : await this.system((c) =>
+              this.items(c, q.catalog_id, q.employee_count, q.target_addons),
+            );
       const remote =
         job.kind === 'checkout'
-          ? await this.stripe.checkout(customer, cid, q.id, items, key, q.price_snapshot.freeTrialDays)
+          ? await this.stripe.checkout(
+              customer,
+              cid,
+              q.id,
+              items,
+              key,
+              q.price_snapshot.freeTrialDays,
+            )
           : await this.stripe.transfer(customer, cid, q.id, items, key);
       await this.system(async (c) => {
         const started = await c.query(
@@ -1249,7 +1867,15 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         if (!started.rowCount) return;
         await c.query(
           "UPDATE billing_subscriptions SET offer_id=$6,renewal_months=$7,term_months=$5,contract_start=NULL,notice_received=NULL,notice_end=NULL,catalog_id=$2,charged_employee_count=$3,stripe_subscription_id=$4,state=CASE WHEN state='canceled' THEN 'incomplete' ELSE state END,paid_through=NULL,grace_until=NULL,current_period_start=NULL,current_period_end=NULL,cancel_at_period_end=false,scheduled_addons=NULL,version=version+1,updated_at=now() WHERE company_id=$1",
-          [cid, q.catalog_id, q.employee_count, job.kind === 'bank_transfer' ? remote.id : null, q.price_snapshot.termMonths ?? 0,q.price_snapshot.offerId ?? null,q.price_snapshot.renewalMonths ?? null],
+          [
+            cid,
+            q.catalog_id,
+            q.employee_count,
+            job.kind === 'bank_transfer' ? remote.id : null,
+            q.price_snapshot.termMonths ?? 0,
+            q.price_snapshot.offerId ?? null,
+            q.price_snapshot.renewalMonths ?? null,
+          ],
         );
       });
       if (job.kind === 'bank_transfer') {
@@ -1262,13 +1888,25 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       throw new Error('subscription_missing');
     let remote = await this.stripe.subscription(s.stripe_subscription_id);
     if (job.kind === 'cancellation' && job.safe_payload.end) {
-      if (job.safe_payload.sid !== s.stripe_subscription_id || !s.notice_end || +new Date(job.safe_payload.end) !== +new Date(s.notice_end)) throw Error('contract_mismatch');
+      if (
+        job.safe_payload.sid !== s.stripe_subscription_id ||
+        !s.notice_end ||
+        +new Date(job.safe_payload.end) !== +new Date(s.notice_end)
+      )
+        throw Error('contract_mismatch');
       const cancelAt = Math.floor(+new Date(s.notice_end) / 1000);
-      if (objectId(remote.customer) !== s.stripe_customer_id || remote.metadata?.reluvo_company !== cid)
+      if (
+        objectId(remote.customer) !== s.stripe_customer_id ||
+        remote.metadata?.reluvo_company !== cid
+      )
         throw new Error('subscription_mismatch');
       if (job.safe_payload.trial) {
         if (remote.status === 'canceled' || remote.cancel_at_period_end) return remote.id;
-        if (remote.status !== 'trialing' || remote.trial_end !== cancelAt || cancelAt <= Math.floor(Date.now()/1000))
+        if (
+          remote.status !== 'trialing' ||
+          remote.trial_end !== cancelAt ||
+          cancelAt <= Math.floor(Date.now() / 1000)
+        )
           throw new Error('trial_cancellation_requires_review');
         const updated = await this.stripe.cancel(remote.id, key);
         if (!updated.cancel_at_period_end) throw new Error('cancellation_not_confirmed');
@@ -1279,8 +1917,18 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       // This operation sets an absolute date. Verify the current value before each retry.
       const attemptKey = key + ':' + (job.locked_at ? +new Date(job.locked_at) : 'initial');
       if (remote.schedule)
-        await this.stripe.call('POST', 'subscription_schedules/' + objectId(remote.schedule) + '/release', {}, attemptKey + ':release');
-      const updated = await this.stripe.call('POST', 'subscriptions/' + remote.id, {cancel_at:cancelAt,proration_behavior:'none'}, attemptKey);
+        await this.stripe.call(
+          'POST',
+          'subscription_schedules/' + objectId(remote.schedule) + '/release',
+          {},
+          attemptKey + ':release',
+        );
+      const updated = await this.stripe.call(
+        'POST',
+        'subscriptions/' + remote.id,
+        { cancel_at: cancelAt, proration_behavior: 'none' },
+        attemptKey,
+      );
       if (updated.cancel_at !== cancelAt) throw new Error('cancellation_not_confirmed');
       return remote.id;
     }
@@ -1363,7 +2011,7 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       return objectId(remote.latest_invoice) ?? remote.id;
     }
     if (job.kind === 'seat_update') {
-      if(s.offer_id) return remote.id;
+      if (s.offer_id) return remote.id;
       if (!['active', 'past_due'].includes(s.state)) return;
       const count = s.active_employee_count,
         billed = Math.max(count, s.charged_employee_count);
@@ -1445,9 +2093,13 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       (remote.status === 'canceled' && !s.paid_through)
     ) {
       await this.system(async (c) => {
-        const current = await this.sub(c,cid);
-        if (current.stripe_subscription_id !== s.stripe_subscription_id ||
-            current.catalog_id !== s.catalog_id || current.version !== s.version) return;
+        const current = await this.sub(c, cid);
+        if (
+          current.stripe_subscription_id !== s.stripe_subscription_id ||
+          current.catalog_id !== s.catalog_id ||
+          current.version !== s.version
+        )
+          return;
         await c.query(
           "UPDATE billing_changes SET state='failed',completed_at=now() WHERE company_id=$1 AND state IN ('accepted','checkout_pending')",
           [cid],
@@ -1477,20 +2129,33 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
     await this.system(async (c) => {
       const current = await this.sub(c, cid),
         col = this.stripe.mode === 'live' ? 'stripe_live_price_id' : 'stripe_test_price_id';
-      if (current.stripe_subscription_id !== s.stripe_subscription_id || current.catalog_id !== s.catalog_id) return;
-      if (!current.stripe_subscription_id && !(await c.query(
-        "SELECT 1 FROM billing_changes WHERE id=$1 AND company_id=$2 AND kind='start' AND state='checkout_pending'",
-        [remote.metadata?.reluvo_change ?? null,cid],
-      )).rowCount) return;
+      if (
+        current.stripe_subscription_id !== s.stripe_subscription_id ||
+        current.catalog_id !== s.catalog_id
+      )
+        return;
+      if (
+        !current.stripe_subscription_id &&
+        !(
+          await c.query(
+            "SELECT 1 FROM billing_changes WHERE id=$1 AND company_id=$2 AND kind='start' AND state='checkout_pending'",
+            [remote.metadata?.reluvo_change ?? null, cid],
+          )
+        ).rowCount
+      )
+        return;
       const providerTrialEnd = date(remote.trial_end);
       if (remote.status === 'trialing' && providerTrialEnd) {
-        if (!current.paid_through) await c.query(`UPDATE billing_subscriptions
+        if (!current.paid_through)
+          await c.query(
+            `UPDATE billing_subscriptions
           SET stripe_subscription_id=$2, contract_start=$3, trial_ends_at=$3,
               trial_started_at=$3::timestamptz-interval '720 hours',
               current_period_start=$4,current_period_end=$3,
               cancel_at_period_end=$5,version=version+1,updated_at=now()
           WHERE company_id=$1`,
-          [cid,sid,providerTrialEnd,start,Boolean(remote.cancel_at_period_end)]);
+            [cid, sid, providerTrialEnd, start, Boolean(remote.cancel_at_period_end)],
+          );
         return;
       }
       const prices = (
@@ -1500,12 +2165,27 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       let fixedPackage = false;
       let charged = 0,
         hasBase = false;
-      const contractOffer=current.offer_id ? (await c.query('SELECT * FROM billing_offers WHERE id=$1 AND (company_id=$2 OR company_id IS NULL)',[current.offer_id,cid])).rows[0] : null;
+      const contractOffer = current.offer_id
+        ? (
+            await c.query(
+              'SELECT * FROM billing_offers WHERE id=$1 AND (company_id=$2 OR company_id IS NULL)',
+              [current.offer_id, cid],
+            )
+          ).rows[0]
+        : null;
       for (const item of remote.items.data) {
-        if(contractOffer) {
-          if(remote.items.data.length!==1 || item.quantity!==1 || objectId(item.price)!==contractOffer[col]) throw Error('price_mismatch');
-          selected.push(...addonIds.filter(id=>contractOffer.modules.includes(id)));
-          charged=current.active_employee_count; fixedPackage=true; hasBase=true; continue;
+        if (contractOffer) {
+          if (
+            remote.items.data.length !== 1 ||
+            item.quantity !== 1 ||
+            objectId(item.price) !== contractOffer[col]
+          )
+            throw Error('price_mismatch');
+          selected.push(...addonIds.filter((id) => contractOffer.modules.includes(id)));
+          charged = current.active_employee_count;
+          fixedPackage = true;
+          hasBase = true;
+          continue;
         }
         const p = prices.find((p) => p[col] === objectId(item.price));
         if (
@@ -1515,9 +2195,10 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           item.quantity > 1000000
         )
           throw new Error('price_mismatch');
-        const pack = presets.find(candidate => p.code === 'fixed_' + candidate.id);
+        const pack = presets.find((candidate) => p.code === 'fixed_' + candidate.id);
         if (pack) {
-          if (remote.items.data.length !== 1 || item.quantity !== 1) throw new Error('price_quantity_mismatch');
+          if (remote.items.data.length !== 1 || item.quantity !== 1)
+            throw new Error('price_quantity_mismatch');
           fixedPackage = true;
           charged = current.active_employee_count;
           selected.push(...pack.addons);
@@ -1590,10 +2271,13 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         );
         if (
           invoice.status === 'paid' &&
-          (!providerTrialEnd || (
-            start && start >= providerTrialEnd && (paid > 0 || current.paid_through) &&
-            invoice.lines?.data?.some((line: Row) => Number(line.period?.start) >= +providerTrialEnd / 1000)
-          )) &&
+          (!providerTrialEnd ||
+            (start &&
+              start >= providerTrialEnd &&
+              (paid > 0 || current.paid_through) &&
+              invoice.lines?.data?.some(
+                (line: Row) => Number(line.period?.start) >= +providerTrialEnd / 1000,
+              ))) &&
           due === 0 &&
           ['active', 'canceled'].includes(remote.status) &&
           !remote.pending_update
@@ -1615,35 +2299,71 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
               [cid, activeAddons],
             )
           ).rows;
-          for (const booking of ids.filter(b=>b.kind==='start')) {
+          for (const booking of ids.filter((b) => b.kind === 'start')) {
             await this.ctx(c, 'user_id', booking.actor_user_id);
             await this.ctx(c, 'company_id', cid);
-            await this.companyMail(c,cid,'contract-mail:'+booking.id,'Ihr Paket ist aktiv',[
-              'Ihre gebuchten Apps stehen im Firmenkonto bereit.',
-              'Ihre Paketübersicht finden Sie unter Abo & Apps.',
-            ],false,booking.id);
+            await this.companyMail(
+              c,
+              cid,
+              'contract-mail:' + booking.id,
+              'Ihr Paket ist aktiv',
+              [
+                'Ihre gebuchten Apps stehen im Firmenkonto bereit.',
+                'Ihre Paketübersicht finden Sie unter Abo & Apps.',
+              ],
+              false,
+              booking.id,
+            );
           }
-          if (invoice.billing_reason === 'subscription_cycle' && current.contract_start && start && end &&
-              !ids.some(b=>b.kind==='start') && start > current.contract_start) {
-            const boundary = current.term_months ? (await c.query(
-              "SELECT billing_renewal_end($1,$2,$3,$4::timestamptz-interval '1 month') finish",
-              [current.contract_start,current.term_months,current.renewal_months,start],
-            )).rows[0].finish : start;
-            if (boundary && boundary <= start && (!current.notice_end || boundary < current.notice_end)) {
-              const next = current.term_months ? (await c.query(
-                'SELECT billing_renewal_end($1,$2,$3,$4) finish',
-                [current.contract_start,current.term_months,current.renewal_months,boundary],
-              )).rows[0].finish : end;
+          if (
+            invoice.billing_reason === 'subscription_cycle' &&
+            current.contract_start &&
+            start &&
+            end &&
+            !ids.some((b) => b.kind === 'start') &&
+            start > current.contract_start
+          ) {
+            const boundary = current.term_months
+              ? (
+                  await c.query(
+                    "SELECT billing_renewal_end($1,$2,$3,$4::timestamptz-interval '1 month') finish",
+                    [current.contract_start, current.term_months, current.renewal_months, start],
+                  )
+                ).rows[0].finish
+              : start;
+            if (
+              boundary &&
+              boundary <= start &&
+              (!current.notice_end || boundary < current.notice_end)
+            ) {
+              const next = current.term_months
+                ? (
+                    await c.query('SELECT billing_renewal_end($1,$2,$3,$4) finish', [
+                      current.contract_start,
+                      current.term_months,
+                      current.renewal_months,
+                      boundary,
+                    ])
+                  ).rows[0].finish
+                : end;
               const net = invoice.total_excluding_tax;
-              await this.companyMail(c,cid,'contract-renewal:'+sid+':'+Math.floor(+boundary/1000),
-                'Ihr Vertrag wurde verlängert',[
+              await this.companyMail(
+                c,
+                cid,
+                'contract-renewal:' + sid + ':' + Math.floor(+boundary / 1000),
+                'Ihr Vertrag wurde verlängert',
+                [
                   'Ihr ReluvoAI-Vertrag läuft in der nächsten Vertragsperiode weiter.',
-                  'Paket: '+(contractOffer?.name ?? presetName(activeAddons)),
-                  'Neue Laufzeit ab: '+this.mailDate(boundary),
-                  ...(next ? ['Nächster Verlängerungstermin: '+this.mailDate(next)] : []),
-                  ...(Number.isSafeInteger(net) ? ['Netto auf dieser Rechnung: '+billingMoney(net)] : []),
+                  'Paket: ' + (contractOffer?.name ?? presetName(activeAddons)),
+                  'Neue Laufzeit ab: ' + this.mailDate(boundary),
+                  ...(next ? ['Nächster Verlängerungstermin: ' + this.mailDate(next)] : []),
+                  ...(Number.isSafeInteger(net)
+                    ? ['Netto auf dieser Rechnung: ' + billingMoney(net)]
+                    : []),
                   'Ihre Rechnung finden Sie in Ihrem Firmenkonto unter Abo & Apps.',
-                ],false);
+                ],
+                false,
+              );
             }
           }
           for (const q of ids)
@@ -1808,10 +2528,11 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       ).rows[0];
       if (!j) throw new BadRequestException('Keine fehlgeschlagene Aufgabe vorhanden.');
       if (
-        Date.now() - Math.max(+new Date(j.created_at), +new Date(j.safe_payload.paymentFrom ?? 0)) > 23 * 3600000 &&
+        Date.now() - Math.max(+new Date(j.created_at), +new Date(j.safe_payload.paymentFrom ?? 0)) >
+          23 * 3600000 &&
         j.kind !== 'reconcile' &&
         !(j.kind === 'cancellation' && j.safe_payload.end) &&
-        !['notice_mail','contract_mail','catalog_sync'].includes(j.kind)
+        !['notice_mail', 'contract_mail', 'catalog_sync'].includes(j.kind)
       ) {
         if (j.company_id) await this.job(c, j.company_id, null, 'reconcile', 'support:' + id, {});
         await this.audit(c, j.company_id, a.id, 'platform', 'payment_status_requested', 'task', id);

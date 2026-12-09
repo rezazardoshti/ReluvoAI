@@ -41,7 +41,7 @@ export function FinanceDialog({
         <button
           type="button"
           className="finance-icon-button"
-          aria-label={localize("Schließen")}
+          aria-label={localize('Schließen')}
           disabled={busy}
           onClick={onClose}
         >

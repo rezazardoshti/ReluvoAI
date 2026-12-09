@@ -1,6 +1,6 @@
 import { useInterfaceText } from '../InterfaceLanguage';
 import { InterfaceLabel } from '../InterfaceLanguage';
-import {ContractList,downloadContract} from './ContractList';
+import { ContractList, downloadContract } from './ContractList';
 import { CancellationForm } from './CancellationForm';
 import {
   billingModuleNames,
@@ -45,9 +45,24 @@ const billingSections = [
 ];
 
 const invoiceStates = ['draft', 'open', 'paid', 'void', 'uncollectible'];
-const bookingStates = ['quoted', 'accepted', 'checkout_pending', 'scheduled', 'applied', 'failed', 'superseded'];
+const bookingStates = [
+  'quoted',
+  'accepted',
+  'checkout_pending',
+  'scheduled',
+  'applied',
+  'failed',
+  'superseded',
+];
 
-function BillingTableFilters({ search, status, states, onSearch, onStatus, searchLabel }: {
+function BillingTableFilters({
+  search,
+  status,
+  states,
+  onSearch,
+  onStatus,
+  searchLabel,
+}: {
   search: string;
   status: string;
   states: string[];
@@ -61,13 +76,17 @@ function BillingTableFilters({ search, status, states, onSearch, onStatus, searc
     <div className="billing-table-filters">
       <label>
         {searchLabel}
-        <input type="search" value={search} onChange={event => onSearch(event.target.value)} />
+        <input type="search" value={search} onChange={(event) => onSearch(event.target.value)} />
       </label>
       <label>
-        <InterfaceLabel label={localize("Status")} />
-        <select value={status} onChange={event => onStatus(event.target.value)}>
+        <InterfaceLabel label={localize('Status')} />
+        <select value={status} onChange={(event) => onStatus(event.target.value)}>
           <option value="">Alle Status</option>
-          {states.map(value => <option key={value} value={value}>{labels[value] ?? value}</option>)}
+          {states.map((value) => (
+            <option key={value} value={value}>
+              {labels[value] ?? value}
+            </option>
+          ))}
         </select>
       </label>
     </div>
@@ -75,7 +94,9 @@ function BillingTableFilters({ search, status, states, onSearch, onStatus, searc
 }
 
 function bookingName(change: BillingState['changes'][number]) {
-  return change.kind === 'cancel' ? 'Kündigung' : change.offer_name ?? presetName(change.target_addons);
+  return change.kind === 'cancel'
+    ? 'Kündigung'
+    : (change.offer_name ?? presetName(change.target_addons));
 }
 
 export default function CompanyBilling({ companyId }: { companyId: string }) {
@@ -194,7 +215,8 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
   async function review(cancel = false, offer?: CompanyOffer) {
     await work(async () => {
       const q = await companyApi<BillingQuote>(base + '/quotes', {
-        directCheckout:true,offerId: offer?.id,
+        directCheckout: true,
+        offerId: offer?.id,
         addons: offer
           ? addonIds.filter((id) => offer.modules.includes(id))
           : cancel
@@ -210,9 +232,13 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
   async function confirm() {
     if (!quote) return;
     await work(async () => {
-      await companyApi(base + '/quotes/' + quote.id + '/confirm', { confirmed: true, method: quote.freeTrialDays ? 'online' : method });
+      await companyApi(base + '/quotes/' + quote.id + '/confirm', {
+        confirmed: true,
+        method: quote.freeTrialDays ? 'online' : method,
+      });
       setPayUrl(null);
-      if (quote.kind === 'start' && (quote.freeTrialDays || method === 'online')) redirectBooking.current = quote.id;
+      if (quote.kind === 'start' && (quote.freeTrialDays || method === 'online'))
+        redirectBooking.current = quote.id;
       setPending(quote.id);
       setQuote(null);
       setMessage('Ihre Buchung wird vorbereitet.');
@@ -233,7 +259,9 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
   if (!state)
     return (
       <section className="panel panel-body billing-page">
-        <h1><InterfaceLabel label={localize("Abo & Preise")} /></h1>
+        <h1>
+          <InterfaceLabel label={localize('Abo & Preise')} />
+        </h1>
         {error ? (
           <>
             <p role="alert">{error}</p>
@@ -249,15 +277,17 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
   const bookings = state.changes;
   const matches = (search: string, ...text: (string | null)[]) =>
     text.join(' ').toLocaleLowerCase('de-DE').includes(search.trim().toLocaleLowerCase('de-DE'));
-  const visibleInvoices = state.invoices.filter(invoice =>
-    (!invoiceStatus || invoice.state === invoiceStatus) &&
-    matches(invoiceSearch, invoice.invoice_number, date(invoice.created_at)),
+  const visibleInvoices = state.invoices.filter(
+    (invoice) =>
+      (!invoiceStatus || invoice.state === invoiceStatus) &&
+      matches(invoiceSearch, invoice.invoice_number, date(invoice.created_at)),
   );
-  const visibleBookings = bookings.filter(change =>
-    (!bookingStatus || change.state === bookingStatus) &&
-    matches(bookingSearch, bookingName(change), date(change.accepted_at)),
+  const visibleBookings = bookings.filter(
+    (change) =>
+      (!bookingStatus || change.state === bookingStatus) &&
+      matches(bookingSearch, bookingName(change), date(change.accepted_at)),
   );
-  const availableOffers = state.offers?.filter(o => !o.archived_at) ?? [];
+  const availableOffers = state.offers?.filter((o) => !o.archived_at) ?? [];
   const bookedOffer = state.offers?.find(
     (o) =>
       o.id === state.subscription.offerId &&
@@ -267,16 +297,21 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
   const sub = state.subscription,
     scheduled = !!sub.scheduled_addons || sub.cancel_at_period_end,
     contractLocked =
-      !!sub.freePackage || !!bookedOffer || !!sub.noticeEnd || (!!sub.termMonths && sub.state === 'past_due');
+      !!sub.freePackage ||
+      !!bookedOffer ||
+      !!sub.noticeEnd ||
+      (!!sub.termMonths && sub.state === 'past_due');
   const extendTerm = !!sub.termMonths && sub.state === 'active' && !sub.offerId;
-  const sections = billingSections.filter(section => !section.ownerOnly || state.canManage);
-  const current = sections.some(section => section.id === sectionId) ? sectionId : 'pakete';
+  const sections = billingSections.filter((section) => !section.ownerOnly || state.canManage);
+  const current = sections.some((section) => section.id === sectionId) ? sectionId : 'pakete';
   return (
     <div className="billing-page">
       <div className="page-heading">
         <div>
           <p className="eyebrow">Ihr ReluvoAI</p>
-          <h1><InterfaceLabel label={localize("Abo & Preise")} /></h1>
+          <h1>
+            <InterfaceLabel label={localize('Abo & Preise')} />
+          </h1>
         </div>
         <button
           className="button"
@@ -288,12 +323,16 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
             })
           }
         >
-          <InterfaceLabel label={localize("Aktualisieren")} />
+          <InterfaceLabel label={localize('Aktualisieren')} />
         </button>
       </div>
       <nav className="billing-view-menu" aria-label="Abo-Bereiche">
-        {sections.map(section => (
-          <a key={section.id} href={'#' + section.id} aria-current={current === section.id ? 'page' : undefined}>
+        {sections.map((section) => (
+          <a
+            key={section.id}
+            href={'#' + section.id}
+            aria-current={current === section.id ? 'page' : undefined}
+          >
             {section.label}
           </a>
         ))}
@@ -308,307 +347,367 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
           {message}
         </p>
       )}
-      {current === 'pakete' && <>
-      {state.trialEnd && new Date(state.trialEnd)>new Date() && <section className="panel panel-body">
-        <h2>Ihr kostenloser Test</h2><p>Alle angebotenen Apps sind bis {new Date(state.trialEnd).toLocaleString(interfaceLocale)} freigeschaltet.</p>
-        <small>Ohne bestätigte Buchung endet der Test kostenlos.</small>
-      </section>}
-      {state.canManage && !!state.contracts?.length && <ContractList rows={state.contracts}
-        canStop={!!state.trialEnd && new Date(state.trialEnd)>new Date()}
-        run={(r,action)=>work(async()=>{
-          const path=base+'/versions/'+r.id+'/'+action;
-          if(action==='pdf') downloadContract((await companyApi<{pdf:string}>(path,{})).pdf);
-          else if(action==='quote') {setQuote(await companyApi<BillingQuote>(path,{}));setAccepted(false);}
-          else {await companyApi(path,{});await load(true);}
-        })}/>}
-      <section className="panel panel-body billing-current">
-        <div>
-          <span className="billing-tag">
-            {sub.freePackage ? 'Kostenlos freigeschaltet' : (labels[sub.state] ?? sub.state)}
-          </span>
-          <h2>
-            {sub.freePackage
-              ? ({ basis: 'Basis', team: 'Team', komplett: 'Komplett' }[sub.freePackage] ??
-                sub.freePackage)
-              : sub.state === 'legacy'
-                ? 'Ihr bestehender Zugang bleibt erhalten'
-                : (state.offers?.find((o) => o.id === sub.offerId)?.name ?? presetName(sub.addons))}
-          </h2>
-          <dl className="billing-headcount">
-            <dt>Aktive Mitarbeiter</dt>
-            <dd>{state.activeEmployees}</dd>
-          </dl>
-          <small className="billing-fine">
-            {state.catalog.includedEmployees} Mitarbeiter in der Basis enthalten
-          </small>
-        </div>
-        <div>
-          {sub.freePackage && (
-            <p>
-              {sub.freeUntil
-                ? 'Kostenlos bis ' +
-                  date(new Date(new Date(sub.freeUntil).getTime() - 1).toISOString())
-                : 'Kostenlos ohne Enddatum'}
-            </p>
-          )}
-          {!!sub.termMonths && sub.contractEnd && (
-            <div className="billing-contract-note">
-              <strong>{sub.termMonths} Monate · monatliche Zahlung</strong>
+      {current === 'pakete' && (
+        <>
+          {state.trialEnd && new Date(state.trialEnd) > new Date() && (
+            <section className="panel panel-body">
+              <h2>Ihr kostenloser Test</h2>
               <p>
-                {sub.noticeEnd ? 'Vorgesehenes Vertragsende: ' : 'Aktuelle Laufzeit bis '}
-                {date(sub.contractEnd)}
+                Alle angebotenen Apps sind bis{' '}
+                {new Date(state.trialEnd).toLocaleString(interfaceLocale)} freigeschaltet.
               </p>
-              {!sub.noticeEnd && (
+              <small>Ohne bestätigte Buchung endet der Test kostenlos.</small>
+            </section>
+          )}
+          {state.canManage && !!state.contracts?.length && (
+            <ContractList
+              rows={state.contracts}
+              canStop={!!state.trialEnd && new Date(state.trialEnd) > new Date()}
+              run={(r, action) =>
+                work(async () => {
+                  const path = base + '/versions/' + r.id + '/' + action;
+                  if (action === 'pdf')
+                    downloadContract((await companyApi<{ pdf: string }>(path, {})).pdf);
+                  else if (action === 'quote') {
+                    setQuote(await companyApi<BillingQuote>(path, {}));
+                    setAccepted(false);
+                  } else {
+                    await companyApi(path, {});
+                    await load(true);
+                  }
+                })
+              }
+            />
+          )}
+          <section className="panel panel-body billing-current">
+            <div>
+              <span className="billing-tag">
+                {sub.freePackage ? 'Kostenlos freigeschaltet' : (labels[sub.state] ?? sub.state)}
+              </span>
+              <h2>
+                {sub.freePackage
+                  ? ({ basis: 'Basis', team: 'Team', komplett: 'Komplett' }[sub.freePackage] ??
+                    sub.freePackage)
+                  : sub.state === 'legacy'
+                    ? 'Ihr bestehender Zugang bleibt erhalten'
+                    : (state.offers?.find((o) => o.id === sub.offerId)?.name ??
+                      presetName(sub.addons))}
+              </h2>
+              <dl className="billing-headcount">
+                <dt>Aktive Mitarbeiter</dt>
+                <dd>{state.activeEmployees}</dd>
+              </dl>
+              <small className="billing-fine">
+                {state.catalog.includedEmployees} Mitarbeiter in der Basis enthalten
+              </small>
+            </div>
+            <div>
+              {sub.freePackage && (
                 <p>
-                  Verlängert sich um {sub.renewalMonths} Monate. Kündigung spätestens 14 Tage vor
-                  Vertragsende.
+                  {sub.freeUntil
+                    ? 'Kostenlos bis ' +
+                      date(new Date(new Date(sub.freeUntil).getTime() - 1).toISOString())
+                    : 'Kostenlos ohne Enddatum'}
                 </p>
               )}
+              {!!sub.termMonths && sub.contractEnd && (
+                <div className="billing-contract-note">
+                  <strong>{sub.termMonths} Monate · monatliche Zahlung</strong>
+                  <p>
+                    {sub.noticeEnd ? 'Vorgesehenes Vertragsende: ' : 'Aktuelle Laufzeit bis '}
+                    {date(sub.contractEnd)}
+                  </p>
+                  {!sub.noticeEnd && (
+                    <p>
+                      Verlängert sich um {sub.renewalMonths} Monate. Kündigung spätestens 14 Tage
+                      vor Vertragsende.
+                    </p>
+                  )}
+                </div>
+              )}
+              {sub.noticeEnd && (
+                <p className="billing-contract-note">
+                  {sub.noticeStatus === 'confirmed'
+                    ? 'Kündigung bestätigt zum ' + date(sub.noticeEnd)
+                    : sub.noticeStatus === 'failed'
+                      ? 'Kündigung eingegangen. Die Plattform prüft die Übertragung an den Zahlungsanbieter.'
+                      : 'Kündigung eingegangen. Die Bestätigung des Zahlungsanbieters steht aus.'}
+                </p>
+              )}
+              {sub.current_period_end && (
+                <p>
+                  Abrechnungsmonat bis <strong>{date(sub.current_period_end)}</strong>
+                </p>
+              )}
+              {sub.paid_through && <p>Bezahlt bis {date(sub.paid_through)}</p>}
             </div>
-          )}
-          {sub.noticeEnd && (
-            <p className="billing-contract-note">
-              {sub.noticeStatus === 'confirmed'
-                ? 'Kündigung bestätigt zum ' + date(sub.noticeEnd)
-                : sub.noticeStatus === 'failed'
-                  ? 'Kündigung eingegangen. Die Plattform prüft die Übertragung an den Zahlungsanbieter.'
-                  : 'Kündigung eingegangen. Die Bestätigung des Zahlungsanbieters steht aus.'}
+          </section>
+          {sub.state === 'legacy' && (
+            <p className="billing-hint">
+              Sie wechseln erst mit einer bestätigten Buchung in ein kostenpflichtiges Abo.
             </p>
           )}
-          {sub.current_period_end && (
+          {!state.payment.ready && (
+            <p className="billing-hint">
+              Die Pakete können Sie bereits ansehen und zusammenstellen. Kostenpflichtige Buchungen
+              werden nach Einrichtung der Zahlungsanbindung freigeschaltet.
+            </p>
+          )}
+          {!state.canManage && (
+            <p className="billing-hint">Änderungen am Abo übernimmt der Firmeninhaber.</p>
+          )}
+          {scheduled && (
+            <section className="panel panel-body">
+              <h2>Zum {date(sub.current_period_end)} vorgemerkt</h2>
+              <p>
+                {sub.cancel_at_period_end
+                  ? 'Ihr Abo endet nach dem bezahlten Zeitraum.'
+                  : 'Ihr Paket wechselt zu ' + presetName(sub.scheduled_addons ?? []) + '.'}
+              </p>
+              {state.canManage && (
+                <button
+                  className="button"
+                  disabled={busy || !state.payment.ready}
+                  onClick={() =>
+                    void work(async () => {
+                      await companyApi(base + '/undo-scheduled', {});
+                      await load();
+                      setMessage('Vorgemerkte Änderung zurückgenommen.');
+                    })
+                  }
+                >
+                  Änderung zurücknehmen
+                </button>
+              )}
+            </section>
+          )}
+          {bookedTrial && (
+            <section className="panel panel-body">
+              <h2>Gratisabo läuft</h2>
+              <p>
+                {sub.noticeEnd
+                  ? 'Gratiszugang bis ' + date(state.bookedTrialEnd) + '.'
+                  : 'Erste planmäßige Abbuchung am ' + date(state.bookedTrialEnd) + '.'}
+              </p>
+              {state.canManage && !sub.noticeEnd && (
+                <button type="button" className="button" onClick={() => setShowNotice(true)}>
+                  Gratisabo widerrufen
+                </button>
+              )}
+            </section>
+          )}
+          {pending && !bookedTrial && (
+            <section className="panel panel-body billing-pending" role="status">
+              <h2>Buchung in Bearbeitung</h2>
+              <p>Die Freischaltung erfolgt, sobald die Zahlung bestätigt ist.</p>
+              {payUrl ? (
+                <a href={payUrl} className="primary">
+                  Zahlung öffnen
+                </a>
+              ) : (
+                <p>
+                  {state.trialEnd && new Date(state.trialEnd) > new Date()
+                    ? 'Sobald die Zahlung bereitsteht, können Sie sie hier öffnen.'
+                    : 'Der Zahlungsstand wird automatisch geprüft.'}
+                </p>
+              )}
+              {canAbandon && (
+                <button
+                  className="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void work(async () => {
+                      await companyApi(base + '/changes/' + pending + '/abandon', {});
+                      setPending(null);
+                      setCanAbandon(false);
+                      setPayUrl(null);
+                      await load();
+                      setMessage('Ausstehende Buchung verworfen.');
+                    })
+                  }
+                >
+                  Buchung verwerfen
+                </button>
+              )}
+            </section>
+          )}
+          {!!state.grants?.length && (
+            <section className="panel panel-body">
+              <h2>Kostenlos freigeschaltet</h2>
+              {state.grants.map((g, i) => (
+                <p key={i}>
+                  {g.modules.map((m) => billingModuleNames[m]).join(' · ')}
+                  {g.ends_at
+                    ? ' · bis ' + date(new Date(+new Date(g.ends_at) - 1).toISOString())
+                    : ''}
+                </p>
+              ))}
+            </section>
+          )}
+          {!!availableOffers.length && (
+            <section className="panel panel-body">
+              <h2>Weitere Paketangebote</h2>
+              <div className="billing-cards">
+                {availableOffers.map((o) => (
+                  <div className="billing-card" key={o.id}>
+                    <h3>{o.name}</h3>
+                    <span>{o.modules.map((m) => billingModuleNames[m]).join(' · ')}</span>
+                    <strong>{billingMoney(o.cents)} netto / Monat</strong>
+                    <small>
+                      {o.months} Monate Laufzeit · Verlängerung um {o.renewal} Monate
+                    </small>
+                    <button
+                      className="button"
+                      disabled={
+                        busy ||
+                        !!pending ||
+                        !state.canManage ||
+                        !['legacy', 'incomplete', 'canceled'].includes(sub.state)
+                      }
+                      onClick={() => void review(false, o)}
+                    >
+                      Paket buchen
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          {pending && (
+            <p className="billing-hint">
+              Sie können Pakete vergleichen. Für eine neue Buchung schließen Sie zuerst die offene
+              Buchung ab oder verwerfen Sie sie.
+            </p>
+          )}
+          {!extendTerm && (
+            <PricingCards
+              catalog={state.catalog}
+              count={state.activeEmployees}
+              selection={selected}
+              onSelect={!busy && !contractLocked ? setSelected : undefined}
+            />
+          )}
+          <div className="billing-grid">
+            <section className="panel panel-body">
+              <h2>
+                {extendTerm ? 'Weitere Apps hinzubuchen' : 'Ihr Paket, passend zu Ihrem Betrieb'}
+              </h2>
+              <p className="muted">
+                {extendTerm
+                  ? 'Bereits gebuchte Apps bleiben enthalten. Die Vertragslaufzeit bleibt gleich.'
+                  : 'Personal und Projekte sind immer in der Basis enthalten.'}
+              </p>
+              <AppSelection
+                catalog={state.catalog}
+                selected={selected}
+                included={extendTerm ? sub.addons : []}
+                onChange={setSelected}
+                disabled={busy || !state.canManage || !!pending || scheduled || contractLocked}
+              />
+            </section>
+            <section className="panel panel-body billing-summary">
+              <h2>Ihre monatliche Übersicht</h2>
+              {bookedOffer ? (
+                <div className="billing-breakdown">
+                  <div>
+                    <span>{bookedOffer.name}</span>
+                    <strong>{billingMoney(bookedOffer.cents)} netto / Monat</strong>
+                  </div>
+                  <small>{bookedOffer.modules.map((m) => billingModuleNames[m]).join(' · ')}</small>
+                </div>
+              ) : (
+                <Breakdown
+                  catalog={state.catalog}
+                  count={state.activeEmployees}
+                  selected={selected}
+                />
+              )}
+              <button
+                className="primary"
+                disabled={
+                  busy ||
+                  !state.canManage ||
+                  !!pending ||
+                  scheduled ||
+                  contractLocked ||
+                  (extendTerm && !selected.some((id) => !sub.addons.includes(id)))
+                }
+                onClick={() => void review()}
+              >
+                {busy
+                  ? 'Wird geprüft …'
+                  : ['incomplete', 'legacy', 'canceled'].includes(sub.state)
+                    ? 'Paket buchen'
+                    : 'Auswahl prüfen'}
+              </button>
+              <p className="billing-fine">
+                Mehr aktive Mitarbeiter erhöhen den Preis entsprechend der Einzelpreise. Archivierte
+                Mitarbeiter und reine Adminzugänge zählen nicht.
+              </p>
+            </section>
+          </div>
+        </>
+      )}
+      {current === 'abrechnung' && (
+        <section id="abrechnung" className="panel panel-body billing-details">
+          <h2>Abrechnung &amp; Zahlungen</h2>
+          <div className="billing-section">
             <p>
-              Abrechnungsmonat bis <strong>{date(sub.current_period_end)}</strong>
+              Karte, SEPA-Lastschrift und PayPal über die sichere Zahlungsseite. Alternativ zahlen
+              Sie per Überweisung mit dem angegebenen Verwendungszweck.
             </p>
-          )}
-          {sub.paid_through && <p>Bezahlt bis {date(sub.paid_through)}</p>}
-        </div>
-      </section>
-      {sub.state === 'legacy' && (
-        <p className="billing-hint">
-          Sie wechseln erst mit einer bestätigten Buchung in ein kostenpflichtiges Abo.
-        </p>
-      )}
-      {!state.payment.ready && (
-        <p className="billing-hint">
-          Die Pakete können Sie bereits ansehen und zusammenstellen. Kostenpflichtige Buchungen
-          werden nach Einrichtung der Zahlungsanbindung freigeschaltet.
-        </p>
-      )}
-      {!state.canManage && (
-        <p className="billing-hint">Änderungen am Abo übernimmt der Firmeninhaber.</p>
-      )}
-      {scheduled && (
-        <section className="panel panel-body">
-          <h2>Zum {date(sub.current_period_end)} vorgemerkt</h2>
-          <p>
-            {sub.cancel_at_period_end
-              ? 'Ihr Abo endet nach dem bezahlten Zeitraum.'
-              : 'Ihr Paket wechselt zu ' + presetName(sub.scheduled_addons ?? []) + '.'}
-          </p>
-          {state.canManage && (
-            <button
-              className="button"
-              disabled={busy || !state.payment.ready}
-              onClick={() =>
-                void work(async () => {
-                  await companyApi(base + '/undo-scheduled', {});
-                  await load();
-                  setMessage('Vorgemerkte Änderung zurückgenommen.');
-                })
-              }
-            >
-              Änderung zurücknehmen
-            </button>
-          )}
-        </section>
-      )}
-      {bookedTrial && (
-        <section className="panel panel-body">
-          <h2>Gratisabo läuft</h2>
-          <p>{sub.noticeEnd
-            ? 'Gratiszugang bis ' + date(state.bookedTrialEnd) + '.'
-            : 'Erste planmäßige Abbuchung am ' + date(state.bookedTrialEnd) + '.'}</p>
-          {state.canManage && !sub.noticeEnd && (
-            <button type="button" className="button" onClick={() => setShowNotice(true)}>
-              Gratisabo widerrufen
-            </button>
-          )}
-        </section>
-      )}
-      {pending && !bookedTrial && (
-        <section className="panel panel-body billing-pending" role="status">
-          <h2>Buchung in Bearbeitung</h2>
-          <p>Die Freischaltung erfolgt, sobald die Zahlung bestätigt ist.</p>
-          {payUrl ? (
-            <a href={payUrl} className="primary">
-              Zahlung öffnen
-            </a>
-          ) : (
-            <p>{state.trialEnd && new Date(state.trialEnd)>new Date()
-              ? 'Sobald die Zahlung bereitsteht, können Sie sie hier öffnen.'
-              : 'Der Zahlungsstand wird automatisch geprüft.'}</p>
-          )}
-          {canAbandon && (
-            <button
-              className="button"
-              disabled={busy}
-              onClick={() =>
-                void work(async () => {
-                  await companyApi(base + '/changes/' + pending + '/abandon', {});
-                  setPending(null);
-                  setCanAbandon(false);
-                  setPayUrl(null);
-                  await load();
-                  setMessage('Ausstehende Buchung verworfen.');
-                })
-              }
-            >
-              Buchung verwerfen
-            </button>
-          )}
-        </section>
-      )}
-      {!!state.grants?.length && (
-        <section className="panel panel-body">
-          <h2>Kostenlos freigeschaltet</h2>
-          {state.grants.map((g, i) => (
-            <p key={i}>
-              {g.modules.map((m) => billingModuleNames[m]).join(' · ')}
-              {g.ends_at ? ' · bis ' + date(new Date(+new Date(g.ends_at) - 1).toISOString()) : ''}
+            <p>
+              Erweiterungen werden anteilig berechnet. Verkleinerungen und Kündigungen gelten ab dem
+              Ende des bezahlten Zeitraums. Ihre Daten bleiben erhalten.
             </p>
-          ))}
-        </section>
-      )}
-      {!!availableOffers.length && (
-        <section className="panel panel-body">
-          <h2>Weitere Paketangebote</h2>
-          <div className="billing-cards">
-            {availableOffers.map((o) => (
-              <div className="billing-card" key={o.id}>
-                <h3>{o.name}</h3>
-                <span>{o.modules.map((m) => billingModuleNames[m]).join(' · ')}</span>
-                <strong>{billingMoney(o.cents)} netto / Monat</strong>
-                <small>
-                  {o.months} Monate Laufzeit · Verlängerung um {o.renewal} Monate
-                </small>
+            {state.canManage && (
+              <div className="billing-actions">
+                <button
+                  className="button"
+                  disabled={
+                    busy ||
+                    !state.payment.ready ||
+                    sub.state === 'legacy' ||
+                    sub.state === 'incomplete'
+                  }
+                  onClick={() =>
+                    void work(async () => {
+                      const r = await companyApi<{ url: string | null }>(base + '/portal', {});
+                      if (r.url) window.location.assign(r.url);
+                    })
+                  }
+                >
+                  Zahlungsdaten verwalten
+                </button>
                 <button
                   className="button"
                   disabled={
                     busy ||
                     !!pending ||
-                    !state.canManage ||
-                    !['legacy', 'incomplete', 'canceled'].includes(sub.state)
+                    scheduled ||
+                    !!sub.noticeEnd ||
+                    !['active', 'past_due'].includes(sub.state)
                   }
-                  onClick={() => void review(false, o)}
+                  onClick={() => setShowNotice(true)}
                 >
-                  Paket buchen
+                  Vertrag kündigen
                 </button>
               </div>
-            ))}
+            )}
           </div>
         </section>
       )}
-      {pending && <p className="billing-hint">Sie können Pakete vergleichen. Für eine neue Buchung schließen Sie zuerst die offene Buchung ab oder verwerfen Sie sie.</p>}
-      {!extendTerm && <PricingCards
-        catalog={state.catalog}
-        count={state.activeEmployees}
-        selection={selected}
-        onSelect={!busy && !contractLocked ? setSelected : undefined}
-      />}
-      <div className="billing-grid">
-        <section className="panel panel-body">
-          <h2>{extendTerm ? 'Weitere Apps hinzubuchen' : 'Ihr Paket, passend zu Ihrem Betrieb'}</h2>
-          <p className="muted">{extendTerm ? 'Bereits gebuchte Apps bleiben enthalten. Die Vertragslaufzeit bleibt gleich.' : 'Personal und Projekte sind immer in der Basis enthalten.'}</p>
-          <AppSelection
-            catalog={state.catalog}
-            selected={selected}
-            included={extendTerm ? sub.addons : []}
-            onChange={setSelected}
-            disabled={busy || !state.canManage || !!pending || scheduled || contractLocked}
-          />
-        </section>
-        <section className="panel panel-body billing-summary">
-          <h2>Ihre monatliche Übersicht</h2>
-          {bookedOffer ? (
-            <div className="billing-breakdown">
-              <div>
-                <span>{bookedOffer.name}</span>
-                <strong>{billingMoney(bookedOffer.cents)} netto / Monat</strong>
-              </div>
-              <small>{bookedOffer.modules.map((m) => billingModuleNames[m]).join(' · ')}</small>
-            </div>
-          ) : (
-            <Breakdown catalog={state.catalog} count={state.activeEmployees} selected={selected} />
-          )}
-          <button
-            className="primary"
-            disabled={busy || !state.canManage || !!pending || scheduled || contractLocked || (extendTerm && !selected.some(id => !sub.addons.includes(id)))}
-            onClick={() => void review()}
-          >
-            {busy ? 'Wird geprüft …' : ['incomplete','legacy','canceled'].includes(sub.state) ? 'Paket buchen' : 'Auswahl prüfen'}
-          </button>
-          <p className="billing-fine">
-            Mehr aktive Mitarbeiter erhöhen den Preis entsprechend der Einzelpreise. Archivierte
-            Mitarbeiter und reine Adminzugänge zählen nicht.
-          </p>
-        </section>
-      </div>
-      </>}
-      {current === 'abrechnung' && <section id="abrechnung"  className="panel panel-body billing-details">
-        <h2>Abrechnung &amp; Zahlungen</h2>
-        <div className="billing-section">
-          <p>
-            Karte, SEPA-Lastschrift und PayPal über die sichere Zahlungsseite. Alternativ zahlen Sie
-            per Überweisung mit dem angegebenen Verwendungszweck.
-          </p>
-          <p>
-            Erweiterungen werden anteilig berechnet. Verkleinerungen und Kündigungen gelten ab dem
-            Ende des bezahlten Zeitraums. Ihre Daten bleiben erhalten.
-          </p>
-          {state.canManage && (
-            <div className="billing-actions">
-              <button
-                className="button"
-                disabled={
-                  busy ||
-                  !state.payment.ready ||
-                  sub.state === 'legacy' ||
-                  sub.state === 'incomplete'
-                }
-                onClick={() =>
-                  void work(async () => {
-                    const r = await companyApi<{ url: string | null }>(base + '/portal', {});
-                    if (r.url) window.location.assign(r.url);
-                  })
-                }
-              >
-                Zahlungsdaten verwalten
-              </button>
-              <button
-                className="button"
-                disabled={
-                  busy ||
-                  !!pending ||
-                  scheduled ||
-                  !!sub.noticeEnd ||
-                  !['active', 'past_due'].includes(sub.state)
-                }
-                onClick={() => setShowNotice(true)}
-              >
-                Vertrag kündigen
-              </button>
-            </div>
-          )}
-        </div>
-      </section>}
       {state.canManage && current === 'abo-rechnungen' && (
-        <section id="abo-rechnungen"  className="panel panel-body billing-details">
+        <section id="abo-rechnungen" className="panel panel-body billing-details">
           <h2>
             Abo-Rechnungen <span>{state.invoices.length}</span>
           </h2>
           <BillingTableFilters
-            search={invoiceSearch} status={invoiceStatus} states={invoiceStates}
-            onSearch={setInvoiceSearch} onStatus={setInvoiceStatus}
+            search={invoiceSearch}
+            status={invoiceStatus}
+            states={invoiceStates}
+            onSearch={setInvoiceSearch}
+            onStatus={setInvoiceStatus}
             searchLabel="Rechnungsnummer oder Datum suchen"
           />
           <div className="billing-table-wrap">
@@ -616,8 +715,12 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
               <thead>
                 <tr>
                   <th>Rechnung</th>
-                  <th><InterfaceLabel label={localize("Datum")} /></th>
-                  <th><InterfaceLabel label={localize("Status")} /></th>
+                  <th>
+                    <InterfaceLabel label={localize('Datum')} />
+                  </th>
+                  <th>
+                    <InterfaceLabel label={localize('Status')} />
+                  </th>
                   <th>Gesamt brutto</th>
                   <th>Beleg</th>
                 </tr>
@@ -645,7 +748,11 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
                 ))}
                 {!visibleInvoices.length && (
                   <tr>
-                    <td colSpan={5}>{state.invoices.length ? 'Keine passenden Rechnungen.' : 'Noch keine Abo-Rechnungen vorhanden.'}</td>
+                    <td colSpan={5}>
+                      {state.invoices.length
+                        ? 'Keine passenden Rechnungen.'
+                        : 'Noch keine Abo-Rechnungen vorhanden.'}
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -654,13 +761,16 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
         </section>
       )}
       {state.canManage && current === 'paketbuchungen' && (
-        <section id="paketbuchungen"  className="panel panel-body billing-details">
+        <section id="paketbuchungen" className="panel panel-body billing-details">
           <h2>
             Paketbuchungen <span>{bookings.length}</span>
           </h2>
           <BillingTableFilters
-            search={bookingSearch} status={bookingStatus} states={bookingStates}
-            onSearch={setBookingSearch} onStatus={setBookingStatus}
+            search={bookingSearch}
+            status={bookingStatus}
+            states={bookingStates}
+            onSearch={setBookingSearch}
+            onStatus={setBookingStatus}
             searchLabel="Paket oder Datum suchen"
           />
           <div className="billing-table-wrap">
@@ -670,7 +780,9 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
                   <th>Bestätigt am</th>
                   <th>Paket / Vorgang</th>
                   <th>Monatlich netto</th>
-                  <th><InterfaceLabel label={localize("Status")} /></th>
+                  <th>
+                    <InterfaceLabel label={localize('Status')} />
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -686,7 +798,9 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
                 ))}
                 {!visibleBookings.length && (
                   <tr>
-                    <td colSpan={4}>{bookings.length ? 'Keine passenden Buchungen.' : 'Noch keine Paketbuchung.'}</td>
+                    <td colSpan={4}>
+                      {bookings.length ? 'Keine passenden Buchungen.' : 'Noch keine Paketbuchung.'}
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -703,7 +817,11 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
               reason,
               message,
             });
-            setMessage((bookedTrial ? 'Widerruf' : 'Kündigung') + ' eingegangen. Vorgesehenes Vertragsende ' + date(result.end_at));
+            setMessage(
+              (bookedTrial ? 'Widerruf' : 'Kündigung') +
+                ' eingegangen. Vorgesehenes Vertragsende ' +
+                date(result.end_at),
+            );
             await load(true);
           }}
         />
@@ -736,11 +854,10 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
               <p>
                 Bei unveränderter Auswahl und Teamgröße insgesamt{' '}
                 {billingMoney(quote.totalCents * quote.termMonths)} netto. Die Laufzeit beginnt mit
-                der ersten bezahlten Abrechnungsperiode und verlängert sich jeweils um {quote.renewalMonths} Monate.
+                der ersten bezahlten Abrechnungsperiode und verlängert sich jeweils um{' '}
+                {quote.renewalMonths} Monate.
               </p>
-              <p>
-                Kündigung spätestens 14 Tage vor Vertragsende.
-              </p>
+              <p>Kündigung spätestens 14 Tage vor Vertragsende.</p>
             </div>
           )}
           {quote.kind !== 'cancel' && (
@@ -765,9 +882,11 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
             </p>
           )}
           {!!quote.freeTrialDays && (
-            <p><strong>Heute 0 €.</strong> Nach 30 Tagen wird der angezeigte Monatspreis
-              automatisch abgebucht. Die bezahlte Vertragslaufzeit beginnt dann.
-              Die Fortsetzung können Sie vorher im Firmenkonto stoppen.</p>
+            <p>
+              <strong>Heute 0 €.</strong> Nach 30 Tagen wird der angezeigte Monatspreis automatisch
+              abgebucht. Die bezahlte Vertragslaufzeit beginnt dann. Die Fortsetzung können Sie
+              vorher im Firmenkonto stoppen.
+            </p>
           )}
           {quote.kind === 'start' && (
             <fieldset className="billing-payment">
@@ -820,7 +939,7 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
           )}
           <div className="billing-actions">
             <button className="button" disabled={busy} onClick={() => setQuote(null)}>
-              <InterfaceLabel label={localize("Zurück")} />
+              <InterfaceLabel label={localize('Zurück')} />
             </button>
             <button
               className="primary"

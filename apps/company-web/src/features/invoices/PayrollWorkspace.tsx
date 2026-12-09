@@ -195,14 +195,14 @@ export default function PayrollWorkspace({ company }: { company: string }) {
                     : 'Monat wieder öffnen'}
               </button>
               {!readonly && (
-                  <button
-                    type="button"
-                    className="button secondary"
-                    disabled={busy || loading || readonly}
-                    onClick={() => void prepare()}
-                  >
-                    {busy ? 'Wird vorbereitet …' : 'Bestätigte Zeiten übernehmen'}
-                  </button>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy || loading || readonly}
+                  onClick={() => void prepare()}
+                >
+                  {busy ? 'Wird vorbereitet …' : 'Bestätigte Zeiten übernehmen'}
+                </button>
               )}
               <FinancePrintButton
                 company={company}
@@ -219,7 +219,6 @@ export default function PayrollWorkspace({ company }: { company: string }) {
               <details className="finance-action-menu">
                 <summary>Weitere Aktionen</summary>
                 <div className="finance-action-panel">
-
                   {data.period.state === 'reviewed' && (
                     <button
                       type="button"
@@ -314,7 +313,9 @@ export default function PayrollWorkspace({ company }: { company: string }) {
             }}
           >
             <label className="finance-field">
-              <span><InterfaceLabel label={localize("Mitarbeiter suchen")} /></span>
+              <span>
+                <InterfaceLabel label={localize('Mitarbeiter suchen')} />
+              </span>
               <div className="finance-search-input">
                 <Icon name="search" />
                 <input
@@ -329,7 +330,7 @@ export default function PayrollWorkspace({ company }: { company: string }) {
             <div className="finance-actions">
               <button className="button primary">
                 <Icon name="search" />
-                <InterfaceLabel label={localize("Suchen")} />
+                <InterfaceLabel label={localize('Suchen')} />
               </button>
               <button
                 type="button"
@@ -341,7 +342,7 @@ export default function PayrollWorkspace({ company }: { company: string }) {
                   setPage(1);
                 }}
               >
-                <InterfaceLabel label={localize("Zurücksetzen")} />
+                <InterfaceLabel label={localize('Zurücksetzen')} />
               </button>
             </div>
             {query && (
@@ -356,12 +357,16 @@ export default function PayrollWorkspace({ company }: { company: string }) {
               <table className="finance-table">
                 <thead>
                   <tr>
-                    <th><InterfaceLabel label={localize("Mitarbeiter")} /></th>
+                    <th>
+                      <InterfaceLabel label={localize('Mitarbeiter')} />
+                    </th>
                     <th>Bestätigte Arbeitszeit</th>
                     <th>Urlaubstage</th>
                     <th>Krankheitstage</th>
                     <th>Bruttovorbereitung</th>
-                    <th><InterfaceLabel label={localize("Aktion")} /></th>
+                    <th>
+                      <InterfaceLabel label={localize('Aktion')} />
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -376,7 +381,9 @@ export default function PayrollWorkspace({ company }: { company: string }) {
                       <td>
                         {minutesLabel(e.confirmed_minutes)}
                         {!!e.pending_time_count && (
-                          <small className="finance-cell-note">Offene Buchungen oder Pausenprüfungen: {e.pending_time_count}</small>
+                          <small className="finance-cell-note">
+                            Offene Buchungen oder Pausenprüfungen: {e.pending_time_count}
+                          </small>
                         )}
                       </td>
                       <td>{e.leave_days ?? 'Noch offen'}</td>
@@ -409,14 +416,14 @@ export default function PayrollWorkspace({ company }: { company: string }) {
                 disabled={page === 1}
                 onClick={() => setPage((v) => v - 1)}
               >
-                <InterfaceLabel label={localize("Zurück")} />
+                <InterfaceLabel label={localize('Zurück')} />
               </button>
               <button
                 className="button secondary"
                 disabled={!data.hasNext}
                 onClick={() => setPage((v) => v + 1)}
               >
-                <InterfaceLabel label={localize("Weiter")} />
+                <InterfaceLabel label={localize('Weiter')} />
               </button>
             </div>
           </footer>
@@ -542,7 +549,7 @@ function PayrollState({
         </div>
         <footer className="finance-dialog-footer">
           <button type="button" className="button secondary" disabled={busy} onClick={onClose}>
-            <InterfaceLabel label={localize("Abbrechen")} />
+            <InterfaceLabel label={localize('Abbrechen')} />
           </button>
           <button className="button primary" disabled={busy || !confirmed}>
             {busy ? 'Wird gespeichert …' : 'Bestätigen'}
@@ -975,7 +982,7 @@ function PayrollEmployeeForm({
                   disabled={busy}
                   onClick={() => setPublication(null)}
                 >
-                  <InterfaceLabel label={localize("Abbrechen")} />
+                  <InterfaceLabel label={localize('Abbrechen')} />
                 </button>
               </div>
             </div>
@@ -997,7 +1004,7 @@ function PayrollEmployeeForm({
           }}
         />
         <button className="button secondary" disabled={busy} onClick={onClose}>
-          <InterfaceLabel label={localize("Schließen")} />
+          <InterfaceLabel label={localize('Schließen')} />
         </button>
       </footer>
     </FinanceDialog>

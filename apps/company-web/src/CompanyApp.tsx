@@ -2,7 +2,7 @@ import { watchBrowserSession } from '../../../packages/api-client/idle-session';
 import { AppearanceSettings, useAppearance } from './AppearanceSettings';
 import { useInterfaceText } from './InterfaceLanguage';
 import { InterfaceLabel, InterfaceLanguage } from './InterfaceLanguage';
-import { TrendChart,type CompanyCharts } from './TrendChart';
+import { TrendChart, type CompanyCharts } from './TrendChart';
 import { OverviewAnalysis } from './OverviewAnalysis';
 import { NotificationsBell, NotificationPreferences } from './Notifications';
 import { Suspense, useEffect, useState, type MouseEvent } from 'react';
@@ -23,19 +23,31 @@ function LockedAppBadge() {
   return (
     <span className="app-lock-label">
       <Icon name="lock" />
-      <InterfaceLabel label={localize("Gesperrt")} />
+      <InterfaceLabel label={localize('Gesperrt')} />
     </span>
   );
 }
 
-import { languages,isLanguage,translate,type Language } from '../../../packages/api-client/languages';
+import {
+  languages,
+  isLanguage,
+  translate,
+  type Language,
+} from '../../../packages/api-client/languages';
 export function CompanyApp() {
   const appearance = useAppearance();
   const { localize, language: interfaceLocale } = useInterfaceText();
 
-  const [language,setLanguage]=useState<Language>(()=>{const v=localStorage.getItem('reluvo.language');return isLanguage(v)?v:'de'});
-  const t=(key:string)=>translate(language,key);
-  useEffect(()=>{document.documentElement.lang=language;document.documentElement.dir='ltr';localStorage.setItem('reluvo.language',language)},[language]);
+  const [language, setLanguage] = useState<Language>(() => {
+    const v = localStorage.getItem('reluvo.language');
+    return isLanguage(v) ? v : 'de';
+  });
+  const t = (key: string) => translate(language, key);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = 'ltr';
+    localStorage.setItem('reluvo.language', language);
+  }, [language]);
   const [identity, setIdentity] = useState<CompanyIdentity | null>(null),
     [companyId, setCompanyId] = useState(''),
     [checking, setChecking] = useState(true),
@@ -82,8 +94,8 @@ export function CompanyApp() {
       window.removeEventListener('pageshow', recheck);
     };
   }, []);
-  const [charts,setCharts] = useState<CompanyCharts>();
-  const [metrics,setMetrics] = useState<Record<string,string | number>>({});
+  const [charts, setCharts] = useState<CompanyCharts>();
+  const [metrics, setMetrics] = useState<Record<string, string | number>>({});
   const [verifiedCompany, setVerifiedCompany] = useState('');
   const [licensed, setLicensed] = useState<{ id: string; modules: string[] } | null>(null);
   const [licenseError, setLicenseError] = useState('');
@@ -123,12 +135,20 @@ export function CompanyApp() {
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [companyId, signedIn]);
-  useEffect(()=>{
-    if(!companyId || !signedIn) return;
-    const record=()=>{if(document.visibilityState==='visible')void companyApi('/companies/'+companyId+'/language',{language}).catch(()=>{});};
-    record();window.addEventListener('focus',record);const timer=setInterval(record,3600000);
-    return ()=>{window.removeEventListener('focus',record);clearInterval(timer)};
-  },[companyId,signedIn,language]);
+  useEffect(() => {
+    if (!companyId || !signedIn) return;
+    const record = () => {
+      if (document.visibilityState === 'visible')
+        void companyApi('/companies/' + companyId + '/language', { language }).catch(() => {});
+    };
+    record();
+    window.addEventListener('focus', record);
+    const timer = setInterval(record, 3600000);
+    return () => {
+      window.removeEventListener('focus', record);
+      clearInterval(timer);
+    };
+  }, [companyId, signedIn, language]);
   const hasApp = (id: string) => licensed?.id === companyId && licensed.modules.includes(id);
   const licensesLoaded = !!companyId && licensed?.id === companyId;
   function openApp(event: MouseEvent<HTMLAnchorElement>, item: (typeof companyFeatures)[number]) {
@@ -161,7 +181,9 @@ export function CompanyApp() {
     window.addEventListener('company-image-updated', refreshPhoto);
     window.addEventListener('focus', refreshPhoto);
     Promise.all([
-      companyApi<{charts:CompanyCharts;metrics:Record<string,string | number>}>('/companies/' + companyId + '/overview'),
+      companyApi<{ charts: CompanyCharts; metrics: Record<string, string | number> }>(
+        '/companies/' + companyId + '/overview',
+      ),
       companyApi<CompanyImage>('/companies/' + companyId + '/logo').catch(() => ({ image: null })),
       companyApi<CompanyImage>('/companies/' + companyId + '/me/photo').catch(() => ({
         image: null,
@@ -190,18 +212,22 @@ export function CompanyApp() {
     if (!signedIn) return;
     let active = true;
     const stop = watchBrowserSession({
-      request: renew => companyApi<{ idleMs: number }>('/auth/activity', renew ? {} : undefined),
-      isExpired: error => error instanceof CompanyApiError && error.status === 401,
-      onExpired: () => { window.location.replace('/anmelden'); },
+      request: (renew) => companyApi<{ idleMs: number }>('/auth/activity', renew ? {} : undefined),
+      isExpired: (error) => error instanceof CompanyApiError && error.status === 401,
+      onExpired: () => {
+        window.location.replace('/anmelden');
+      },
       refresh: () => {
         if (!companyId || path !== '/app') return;
         void companyApi<{ charts: CompanyCharts; metrics: Record<string, string | number> }>(
           '/companies/' + companyId + '/overview',
-        ).then(overview => {
-          if (!active) return;
-          setCharts(overview.charts);
-          setMetrics(overview.metrics);
-        }).catch(() => {});
+        )
+          .then((overview) => {
+            if (!active) return;
+            setCharts(overview.charts);
+            setMetrics(overview.metrics);
+          })
+          .catch(() => {});
       },
     });
     return () => {
@@ -257,304 +283,356 @@ export function CompanyApp() {
     .join('')
     .toUpperCase();
   return (
-    <InterfaceLanguage.Provider value={language}><div className="layout workspace-shell" data-theme={appearance.dark ? "dark" : "light"} data-accent={appearance.accent}>
-      <aside className="sidebar shell-sidebar" aria-label="Firmen-Navigation">
-        <a
-          href={href('/app')}
-          className={
-            'brand company-dashboard-brand shell-brand' + (logo ? ' shell-brand-logo-only' : '')
-          }
-          aria-label={company?.name ? company.name + ' – Firmenübersicht' : 'Firmenübersicht'}
-        >
-          {logo ? (
-            <img className="company-brand-logo" src={logo} alt="Firmenlogo" />
-          ) : (
-            initials && (
-              <span className="company-brand-mark" aria-hidden="true">
-                {initials}
-              </span>
-            )
-          )}
-          <span className="company-brand-name">{company?.name ?? 'Firmenbereich'}</span>
-        </a>
-        <p className="workspace-label shell-workspace-label">Firmenverwaltung</p>
-        <nav aria-label="Firmen-Apps">
+    <InterfaceLanguage.Provider value={language}>
+      <div
+        className="layout workspace-shell"
+        data-theme={appearance.dark ? 'dark' : 'light'}
+        data-accent={appearance.accent}
+      >
+        <aside className="sidebar shell-sidebar" aria-label="Firmen-Navigation">
           <a
-            className="nav-item"
             href={href('/app')}
-            aria-current={!feature && !settings && !packagePreview ? 'page' : undefined}
+            className={
+              'brand company-dashboard-brand shell-brand' + (logo ? ' shell-brand-logo-only' : '')
+            }
+            aria-label={company?.name ? company.name + ' – Firmenübersicht' : 'Firmenübersicht'}
           >
-            <Icon name="overview" />
-            <span>{t('Übersicht')}</span>
+            {logo ? (
+              <img className="company-brand-logo" src={logo} alt="Firmenlogo" />
+            ) : (
+              initials && (
+                <span className="company-brand-mark" aria-hidden="true">
+                  {initials}
+                </span>
+              )
+            )}
+            <span className="company-brand-name">{company?.name ?? 'Firmenbereich'}</span>
           </a>
-          {[
-            {
-              label: 'Team & Arbeit',
-              ids: ['personal', 'zeiten', 'arbeitsplan', 'abwesenheiten', 'projekte'],
-            },
-            { label: 'Kommunikation', ids: ['dokumente', 'chat'] },
-            { label: 'Verwaltung', ids: ['rechnungen'] },
-          ].map((group) => (
-            <div className="shell-nav-group" key={group.label}>
-              <span className="shell-nav-label">{group.label}</span>
-              {group.ids
-                .map((id) => companyFeatures.find((item) => item.id === id))
-                .filter((item) => item !== undefined)
-                .filter((item) => item.id !== 'chat' || hasApp('chat'))
-                .map((item) => (
-                  <a
-                    className="nav-item"
-                    href={href('/app/' + item.id)}
-                    onClick={(event) => openApp(event, item)}
-                    key={item.id}
-                    aria-current={feature?.id === item.id ? 'page' : undefined}
-                  >
-                    <Icon
-                      name={
-                        (
-                          {
-                            personal: 'people',
-                            zeiten: 'time',
-                            arbeitsplan: 'calendar',
-                            abwesenheiten: 'absence',
-                            projekte: 'projects',
-                            dokumente: 'mail',
-                            chat: 'chat',
-                            rechnungen: 'invoices',
-                          } as Record<string, string>
-                        )[item.id] ?? 'modules'
-                      }
-                    />
-                    <span>{t(item.name)}</span>
-                    {licensesLoaded && !hasApp(item.id) && <LockedAppBadge />}
-                  </a>
-                ))}
-            </div>
-          ))}
-          {company && (
+          <p className="workspace-label shell-workspace-label">Firmenverwaltung</p>
+          <nav aria-label="Firmen-Apps">
             <a
               className="nav-item"
-              href={href('/app/pakete')}
-              aria-current={packagePreview ? 'page' : undefined}
+              href={href('/app')}
+              aria-current={!feature && !settings && !packagePreview ? 'page' : undefined}
             >
-              <Icon name="modules" />
-              <span>{t('Abo & Preise')}</span>
+              <Icon name="overview" />
+              <span>{t('Übersicht')}</span>
             </a>
-          )}
-          <a
-            className="nav-item"
-            href={href('/app/einstellungen')}
-            aria-current={settings ? 'page' : undefined}
-          >
-            <Icon name="settings" />
-            <span>{t('Einstellungen')}</span>
-          </a>
-        </nav>
-        <div className="sidebar-bottom shell-sidebar-footer">
-          <span className="shell-role-dot" aria-hidden="true" />
-          <div>
-            <strong>ReluvoAI</strong>
-            <span>Ihr Firmenbereich</span>
-          </div>
-        </div>
-      </aside>
-      <div className="content">
-        <header className="topbar shell-topbar">
-          <label className="shell-language">
-            <span>{t('Sprache')}</span>
-            <select value={language} onChange={(event) => {
-              if (isLanguage(event.target.value)) setLanguage(event.target.value);
-            }}>
-              {Object.entries(languages).map(([id, name]) => (
-                <option key={id} value={id}>{name}</option>
-              ))}
-            </select>
-          </label>
-          <div className="company-current-firm shell-context">
-            <span className="company-current-firm-label"><InterfaceLabel label={localize("Firma")} /></span>
-            <strong>{company?.name ?? 'Firmenbereich'}</strong>
-            {identity.companies.length > 1 && (
-              <details className="company-firm-switch">
-                <summary>Firma wechseln</summary>
-                <nav aria-label="Firma wechseln">
-                  {identity.companies.map((item) => (
+            {[
+              {
+                label: 'Team & Arbeit',
+                ids: ['personal', 'zeiten', 'arbeitsplan', 'abwesenheiten', 'projekte'],
+              },
+              { label: 'Kommunikation', ids: ['dokumente', 'chat'] },
+              { label: 'Verwaltung', ids: ['rechnungen'] },
+            ].map((group) => (
+              <div className="shell-nav-group" key={group.label}>
+                <span className="shell-nav-label">{group.label}</span>
+                {group.ids
+                  .map((id) => companyFeatures.find((item) => item.id === id))
+                  .filter((item) => item !== undefined)
+                  .filter((item) => item.id !== 'chat' || hasApp('chat'))
+                  .map((item) => (
                     <a
+                      className="nav-item"
+                      href={href('/app/' + item.id)}
+                      onClick={(event) => openApp(event, item)}
                       key={item.id}
-                      href={companyAppUrl('/app', item.id)}
-                      aria-current={item.id === companyId ? 'page' : undefined}
+                      aria-current={feature?.id === item.id ? 'page' : undefined}
                     >
-                      {item.name}
+                      <Icon
+                        name={
+                          (
+                            {
+                              personal: 'people',
+                              zeiten: 'time',
+                              arbeitsplan: 'calendar',
+                              abwesenheiten: 'absence',
+                              projekte: 'projects',
+                              dokumente: 'mail',
+                              chat: 'chat',
+                              rechnungen: 'invoices',
+                            } as Record<string, string>
+                          )[item.id] ?? 'modules'
+                        }
+                      />
+                      <span>{t(item.name)}</span>
+                      {licensesLoaded && !hasApp(item.id) && <LockedAppBadge />}
                     </a>
                   ))}
-                </nav>
-              </details>
+              </div>
+            ))}
+            {company && (
+              <a
+                className="nav-item"
+                href={href('/app/pakete')}
+                aria-current={packagePreview ? 'page' : undefined}
+              >
+                <Icon name="modules" />
+                <span>{t('Abo & Preise')}</span>
+              </a>
             )}
-          </div>
-          <div className="account-controls shell-account-controls">
-            {company && <NotificationsBell key={companyId} companyId={companyId} />}
             <a
-              className="shell-user"
+              className="nav-item"
               href={href('/app/einstellungen')}
-              aria-label={'Einstellungen für ' + adminName}
+              aria-current={settings ? 'page' : undefined}
             >
-              {photo ? (
-                <img
-                  className="shell-avatar shell-avatar-photo"
-                  src={photo}
-                  alt={'Profilfoto von ' + adminName}
-                  onError={() =>
-                    setAdminPhoto((current) =>
-                      current?.id === companyId ? { ...current, image: null } : current,
-                    )
-                  }
-                />
-              ) : (
-                <span className="shell-avatar" aria-hidden="true">
-                  {adminName
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((part) => Array.from(part)[0])
-                    .join('')
-                    .toUpperCase()}
-                </span>
-              )}
-              <span className="shell-user-copy">
-                <strong>{adminName}</strong>
-                <small><InterfaceLabel label={localize("Firmenadmin")} /></small>
-              </span>
+              <Icon name="settings" />
+              <span>{t('Einstellungen')}</span>
             </a>
-            <span className="shell-account-divider" aria-hidden="true" />
-            <button
-              type="button"
-              className="button shell-logout"
-              disabled={busy}
-              onClick={() => void logout()}
-            >
-              <Icon name="logout" />
-              <span>{t('Abmelden')}</span>
-            </button>
+          </nav>
+          <div className="sidebar-bottom shell-sidebar-footer">
+            <span className="shell-role-dot" aria-hidden="true" />
+            <div>
+              <strong>ReluvoAI</strong>
+              <span>Ihr Firmenbereich</span>
+            </div>
           </div>
-        </header>
-        <main>
-          {error && (
-            <p role="alert" className="registration-error">
-              {error}
-            </p>
-          )}
-          {companyId && !verifiedCompany && !error ? (
-            <p role="status">Firmenzugriff wird geprüft …</p>
-          ) : !company ? (
-            <section className="panel panel-body">
-              <h1>Keine aktive Firma verfügbar.</h1>
-              <p>Für diesen Zugang ist eine aktive Firmenzuordnung erforderlich.</p>
-            </section>
-          ) : settings ? (
-            <>
-              <h1><InterfaceLabel label={localize("Einstellungen")} /></h1>
-              <p className="subtitle">{company.name}</p>
-              <div className="settings-page">
-                <AppearanceSettings appearance={appearance} english={language === "en"} />
-                <SettingsSection
-                  title={localize("Abo & Preise")}
-                  description="Paket, Zusatz-Apps und Abrechnung"
-                  icon="modules"
-                >
-                  <p>Wählen Sie die passenden Apps für Ihren Betrieb.</p>
-                  <a className="button" href={href('/app/pakete')}>
-                    <InterfaceLabel label={localize("Abo verwalten")} />
-                  </a>
-                </SettingsSection>
-                <CompanySettings
+        </aside>
+        <div className="content">
+          <header className="topbar shell-topbar">
+            <label className="shell-language">
+              <span>{t('Sprache')}</span>
+              <select
+                value={language}
+                onChange={(event) => {
+                  if (isLanguage(event.target.value)) setLanguage(event.target.value);
+                }}
+              >
+                {Object.entries(languages).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="company-current-firm shell-context">
+              <span className="company-current-firm-label">
+                <InterfaceLabel label={localize('Firma')} />
+              </span>
+              <strong>{company?.name ?? 'Firmenbereich'}</strong>
+              {identity.companies.length > 1 && (
+                <details className="company-firm-switch">
+                  <summary>Firma wechseln</summary>
+                  <nav aria-label="Firma wechseln">
+                    {identity.companies.map((item) => (
+                      <a
+                        key={item.id}
+                        href={companyAppUrl('/app', item.id)}
+                        aria-current={item.id === companyId ? 'page' : undefined}
+                      >
+                        {item.name}
+                      </a>
+                    ))}
+                  </nav>
+                </details>
+              )}
+            </div>
+            <div className="account-controls shell-account-controls">
+              {company && <NotificationsBell key={companyId} companyId={companyId} />}
+              <a
+                className="shell-user"
+                href={href('/app/einstellungen')}
+                aria-label={'Einstellungen für ' + adminName}
+              >
+                {photo ? (
+                  <img
+                    className="shell-avatar shell-avatar-photo"
+                    src={photo}
+                    alt={'Profilfoto von ' + adminName}
+                    onError={() =>
+                      setAdminPhoto((current) =>
+                        current?.id === companyId ? { ...current, image: null } : current,
+                      )
+                    }
+                  />
+                ) : (
+                  <span className="shell-avatar" aria-hidden="true">
+                    {adminName
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part) => Array.from(part)[0])
+                      .join('')
+                      .toUpperCase()}
+                  </span>
+                )}
+                <span className="shell-user-copy">
+                  <strong>{adminName}</strong>
+                  <small>
+                    <InterfaceLabel label={localize('Firmenadmin')} />
+                  </small>
+                </span>
+              </a>
+              <span className="shell-account-divider" aria-hidden="true" />
+              <button
+                type="button"
+                className="button shell-logout"
+                disabled={busy}
+                onClick={() => void logout()}
+              >
+                <Icon name="logout" />
+                <span>{t('Abmelden')}</span>
+              </button>
+            </div>
+          </header>
+          <main>
+            {error && (
+              <p role="alert" className="registration-error">
+                {error}
+              </p>
+            )}
+            {companyId && !verifiedCompany && !error ? (
+              <p role="status">Firmenzugriff wird geprüft …</p>
+            ) : !company ? (
+              <section className="panel panel-body">
+                <h1>Keine aktive Firma verfügbar.</h1>
+                <p>Für diesen Zugang ist eine aktive Firmenzuordnung erforderlich.</p>
+              </section>
+            ) : settings ? (
+              <>
+                <h1>
+                  <InterfaceLabel label={localize('Einstellungen')} />
+                </h1>
+                <p className="subtitle">{company.name}</p>
+                <div className="settings-page">
+                  <AppearanceSettings appearance={appearance} english={language === 'en'} />
+                  <SettingsSection
+                    title={localize('Abo & Preise')}
+                    description="Paket, Zusatz-Apps und Abrechnung"
+                    icon="modules"
+                  >
+                    <p>Wählen Sie die passenden Apps für Ihren Betrieb.</p>
+                    <a className="button" href={href('/app/pakete')}>
+                      <InterfaceLabel label={localize('Abo verwalten')} />
+                    </a>
+                  </SettingsSection>
+                  <CompanySettings
+                    key={companyId}
+                    companyId={companyId}
+                    logo={logo}
+                    onLogo={(image) => setCompanyLogo({ id: companyId, image })}
+                    onName={(name) =>
+                      setIdentity((current) =>
+                        current
+                          ? {
+                              ...current,
+                              companies: current.companies.map((item) =>
+                                item.id === companyId ? { ...item, name } : item,
+                              ),
+                            }
+                          : null,
+                      )
+                    }
+                  />
+                  <SettingsSection
+                    title="Mitteilungen"
+                    description="Hinweise für Ihre Arbeitsbereiche verwalten"
+                    icon="info"
+                  >
+                    <NotificationPreferences key={companyId} companyId={companyId} />
+                  </SettingsSection>
+                </div>
+              </>
+            ) : packagePreview ? (
+              <CompanyBilling key={companyId} companyId={companyId} />
+            ) : feature && !hasApp(feature.id) ? (
+              <section className="panel panel-body">
+                <h1>{t(feature.name)}</h1>
+                {licenseError ? (
+                  <p role="alert">{licenseError}</p>
+                ) : !licensed ? (
+                  <p role="status">Apps werden geprüft …</p>
+                ) : (
+                  <>
+                    <p>Diese App ist in Ihrem aktuellen Paket noch nicht enthalten.</p>
+                    <a className="primary" href={href('/app/pakete')}>
+                      Abo & Preise öffnen
+                    </a>
+                  </>
+                )}
+              </section>
+            ) : feature ? (
+              <>
+                <h1>{t(feature.name)}</h1>
+                <p className="subtitle">{company.name}</p>
+                <Suspense fallback={<p role="status">App wird geladen …</p>}>
+                  <ProjectFinanceAccess.Provider value={hasApp('rechnungen')}>
+                    <CompanyContext.Provider value={companyId}>
+                      <feature.Component key={companyId} />
+                    </CompanyContext.Provider>
+                  </ProjectFinanceAccess.Provider>
+                </Suspense>
+              </>
+            ) : (
+              <>
+                <p className="eyebrow">{company.name}</p>
+                <h1>
+                  <InterfaceLabel label={localize('Übersicht')} />
+                </h1>
+                <div className="analysis chart-pair">
+                  {charts?.staff && (
+                    <TrendChart
+                      compact
+                      title="Personal nach Status"
+                      description="Aktueller Bestand in Personen"
+                      labels={charts.staff.map(
+                        (s) =>
+                          ({
+                            active: 'Aktiv',
+                            draft: 'Entwurf',
+                            blocked: 'Gesperrt',
+                            archived: 'Archiviert',
+                            inactive: 'Inaktiv',
+                          })[s.status] ?? s.status,
+                      )}
+                      series={[{ label: 'Mitarbeiter', values: charts.staff.map((s) => s.value) }]}
+                    />
+                  )}
+                  {charts?.leave?.length ? (
+                    <TrendChart
+                      compact
+                      title={'Urlaub im Jahresverlauf · ' + charts.leave[0]?.month.slice(0, 4)}
+                      description="Genehmigte, verbuchte Urlaubstage je Monat, einschließlich bereits geplantem Urlaub."
+                      labels={charts.leave.map((m) =>
+                        new Date(m.month + '-15T12:00:00Z').toLocaleDateString(interfaceLocale, {
+                          month: 'short',
+                        }),
+                      )}
+                      series={[{ label: 'Urlaubstage', values: charts.leave.map((m) => m.value) }]}
+                    />
+                  ) : null}
+                </div>
+                <OverviewAnalysis
                   key={companyId}
                   companyId={companyId}
-                  logo={logo}
-                  onLogo={(image) => setCompanyLogo({ id: companyId, image })}
-                  onName={(name) =>
-                    setIdentity((current) =>
-                      current
-                        ? {
-                            ...current,
-                            companies: current.companies.map((item) =>
-                              item.id === companyId ? { ...item, name } : item,
-                            ),
-                          }
-                        : null,
-                    )
-                  }
+                  companyName={company.name}
+                  charts={charts}
+                  metrics={metrics}
+                  canReport={hasApp('zeiten')}
+                  canFinance={hasApp('rechnungen')}
                 />
-                <SettingsSection
-                  title="Mitteilungen"
-                  description="Hinweise für Ihre Arbeitsbereiche verwalten"
-                  icon="info"
-                >
-                  <NotificationPreferences key={companyId} companyId={companyId} />
-                </SettingsSection>
-              </div>
-            </>
-          ) : packagePreview ? (
-            <CompanyBilling key={companyId} companyId={companyId} />
-          ) : feature && !hasApp(feature.id) ? (
-            <section className="panel panel-body">
-              <h1>{t(feature.name)}</h1>
-              {licenseError ? (
-                <p role="alert">{licenseError}</p>
-              ) : !licensed ? (
-                <p role="status">Apps werden geprüft …</p>
-              ) : (
-                <>
-                  <p>Diese App ist in Ihrem aktuellen Paket noch nicht enthalten.</p>
+              </>
+            )}
+            {lockedApp && (
+              <BillingDialog title={lockedApp + ' freischalten'} onClose={() => setLockedApp(null)}>
+                <p>
+                  Für diese App benötigt Ihre Firma ein Paket, das die App enthält, oder eine
+                  Freigabe durch die Plattformverwaltung.
+                </p>
+                <div className="billing-actions">
+                  <button type="button" className="button" onClick={() => setLockedApp(null)}>
+                    <InterfaceLabel label={localize('Schließen')} />
+                  </button>
                   <a className="primary" href={href('/app/pakete')}>
-                    Abo & Preise öffnen
+                    Pakete ansehen
                   </a>
-                </>
-              )}
-            </section>
-          ) : feature ? (
-            <>
-              <h1>{t(feature.name)}</h1>
-              <p className="subtitle">{company.name}</p>
-              <Suspense fallback={<p role="status">App wird geladen …</p>}>
-                <ProjectFinanceAccess.Provider value={hasApp('rechnungen')}><CompanyContext.Provider value={companyId}>
-                  <feature.Component key={companyId} />
-                </CompanyContext.Provider></ProjectFinanceAccess.Provider>
-              </Suspense>
-            </>
-          ) : (
-            <>
-              <p className="eyebrow">{company.name}</p>
-              <h1><InterfaceLabel label={localize("Übersicht")} /></h1>
-              <div className="analysis chart-pair">
-                {charts?.staff && <TrendChart compact title="Personal nach Status" description="Aktueller Bestand in Personen"
-                  labels={charts.staff.map(s=>({active:'Aktiv',draft:'Entwurf',blocked:'Gesperrt',archived:'Archiviert',inactive:'Inaktiv'}[s.status] ?? s.status))}
-                  series={[{label:'Mitarbeiter',values:charts.staff.map(s=>s.value)}]} />}
-                {charts?.leave?.length ? <TrendChart compact title={'Urlaub im Jahresverlauf · '+charts.leave[0]?.month.slice(0,4)}
-                  description="Genehmigte, verbuchte Urlaubstage je Monat, einschließlich bereits geplantem Urlaub."
-                  labels={charts.leave.map(m=>new Date(m.month+'-15T12:00:00Z').toLocaleDateString(interfaceLocale,{month:'short'}))}
-                  series={[{label:'Urlaubstage',values:charts.leave.map(m=>m.value)}]} /> : null}
-              </div>
-              <OverviewAnalysis key={companyId} companyId={companyId} companyName={company.name}
-                charts={charts} metrics={metrics} canReport={hasApp('zeiten')} canFinance={hasApp('rechnungen')} />
-            </>
-          )}
-          {lockedApp && (
-            <BillingDialog title={lockedApp + ' freischalten'} onClose={() => setLockedApp(null)}>
-              <p>
-                Für diese App benötigt Ihre Firma ein Paket, das die App enthält, oder eine Freigabe
-                durch die Plattformverwaltung.
-              </p>
-              <div className="billing-actions">
-                <button type="button" className="button" onClick={() => setLockedApp(null)}>
-                  <InterfaceLabel label={localize("Schließen")} />
-                </button>
-                <a className="primary" href={href('/app/pakete')}>
-                  Pakete ansehen
-                </a>
-              </div>
-            </BillingDialog>
-          )}
-        </main>
+                </div>
+              </BillingDialog>
+            )}
+          </main>
+        </div>
       </div>
-    </div></InterfaceLanguage.Provider>
+    </InterfaceLanguage.Provider>
   );
 }

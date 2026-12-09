@@ -76,7 +76,11 @@ export function PublicPricing() {
               </section>
               <section className="panel panel-body">
                 <h2>Ihr Preisbeispiel</h2>
-                <Breakdown catalog={catalog} count={catalog.includedEmployees} selected={selected} />
+                <Breakdown
+                  catalog={catalog}
+                  count={catalog.includedEmployees}
+                  selected={selected}
+                />
                 <a className="primary" href="/registrieren">
                   Firma registrieren
                 </a>

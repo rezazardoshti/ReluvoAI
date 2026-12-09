@@ -86,7 +86,10 @@ try {
   };
   for (const direction of ['purchase', 'sale']) {
     const draft = await finance.create(
-      cookie, company, { ...input, direction, invoice_number: null }, randomUUID(),
+      cookie,
+      company,
+      { ...input, direction, invoice_number: null },
+      randomUUID(),
     );
     await assert.rejects(
       finance.deleteDraft(cookie, company, draft.id, { version: 2, confirmed: true }),
@@ -96,11 +99,19 @@ try {
       (await finance.deleteDraft(cookie, company, draft.id, { version: 1, confirmed: true })).id,
       draft.id,
     );
-    await assert.rejects(finance.detail(cookie, company, draft.id), (error) => error.getStatus?.() === 404);
-    assert.equal((await c.query(
-      "SELECT count(*)::int AS count FROM finance_events WHERE company_id=$1 AND entity_id=$2 AND action='document_deleted'",
-      [company, draft.id],
-    )).rows[0].count, 1);
+    await assert.rejects(
+      finance.detail(cookie, company, draft.id),
+      (error) => error.getStatus?.() === 404,
+    );
+    assert.equal(
+      (
+        await c.query(
+          "SELECT count(*)::int AS count FROM finance_events WHERE company_id=$1 AND entity_id=$2 AND action='document_deleted'",
+          [company, draft.id],
+        )
+      ).rows[0].count,
+      1,
+    );
   }
   const purchase = await finance.create(cookie, company, input, randomUUID());
   const file = await sharp({ create: { width: 3, height: 3, channels: 3, background: 'white' } })

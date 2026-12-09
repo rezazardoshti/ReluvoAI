@@ -41,9 +41,13 @@ if (account.id !== settings.BILLING_STRIPE_ACCOUNT_ID) {
   const accountId = /^acct_[A-Za-z0-9]+$/.test(account.id ?? '') ? account.id : 'unbekannt';
   throw Error(
     'Der Testschlüssel gehört zu einem anderen Stripe-Konto.\n' +
-    'Im Projekt hinterlegt: ' + settings.BILLING_STRIPE_ACCOUNT_ID + '\n' +
-    'Von Stripe für diesen Schlüssel gemeldet: ' + accountId + '\n' +
-    'Bitte die Sandbox im Stripe-Kontowechsler prüfen. Es wurde kein Schlüssel gespeichert.',
+      'Im Projekt hinterlegt: ' +
+      settings.BILLING_STRIPE_ACCOUNT_ID +
+      '\n' +
+      'Von Stripe für diesen Schlüssel gemeldet: ' +
+      accountId +
+      '\n' +
+      'Bitte die Sandbox im Stripe-Kontowechsler prüfen. Es wurde kein Schlüssel gespeichert.',
   );
 }
 const tax = await api('tax/settings');

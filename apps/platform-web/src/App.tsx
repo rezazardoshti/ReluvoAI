@@ -187,12 +187,16 @@ export function App() {
   useEffect(() => {
     if (!user) return;
     return watchBrowserSession({
-      request: active => api<{ idleMs: number }>('/auth/activity', active ? {} : undefined),
-      isExpired: error => error instanceof ApiError && error.status === 401,
-      onExpired: () => { window.location.replace('/'); },
+      request: (active) => api<{ idleMs: number }>('/auth/activity', active ? {} : undefined),
+      isExpired: (error) => error instanceof ApiError && error.status === 401,
+      onExpired: () => {
+        window.location.replace('/');
+      },
       refresh: () => {
         if (section !== 'overview' || user.mustChangePassword) return;
-        void api<Overview>('/overview').then(setOverview).catch(() => {});
+        void api<Overview>('/overview')
+          .then(setOverview)
+          .catch(() => {});
       },
     });
   }, [user, section]);
@@ -592,40 +596,172 @@ export function App() {
                     <div className="analysis">
                       <section className="analysis-card">
                         <h2>Abos und Firmen</h2>
-                        <p className="analysis-muted">{overview.daily ? 'Tagesstand vom ' + overview.daily.day.split('-').reverse().join('.') : 'Der erste Tagesstand wird mit dem Nachtlauf erstellt.'}</p>
-                        {overview.daily && <div className="analysis-grid">
-                          <section className="analysis-card"><span>Zahlende Firmen</span><strong>{overview.daily.paying}</strong></section>
-                          <section className="analysis-card"><span>Firmen im Gratiszeitraum</span><strong>{overview.daily.trials}</strong></section>
-                          <section className="analysis-card"><span>Vertragsenden in 30 Tagen</span><strong>{overview.daily.ending}</strong></section>
-                        </div>}
-                        <button className="text-button" onClick={() => setSection('modules')}>Pakete & Preise öffnen →</button>
+                        <p className="analysis-muted">
+                          {overview.daily
+                            ? 'Tagesstand vom ' + overview.daily.day.split('-').reverse().join('.')
+                            : 'Der erste Tagesstand wird mit dem Nachtlauf erstellt.'}
+                        </p>
+                        {overview.daily && (
+                          <div className="analysis-grid">
+                            <section className="analysis-card">
+                              <span>Zahlende Firmen</span>
+                              <strong>{overview.daily.paying}</strong>
+                            </section>
+                            <section className="analysis-card">
+                              <span>Firmen im Gratiszeitraum</span>
+                              <strong>{overview.daily.trials}</strong>
+                            </section>
+                            <section className="analysis-card">
+                              <span>Vertragsenden in 30 Tagen</span>
+                              <strong>{overview.daily.ending}</strong>
+                            </section>
+                          </div>
+                        )}
+                        <button className="text-button" onClick={() => setSection('modules')}>
+                          Pakete & Preise öffnen →
+                        </button>
                       </section>
-                      <section className="analysis-card"><h2>Sprachnutzung</h2><p>Aktive Nutzertage der letzten 30 Tage</p>
-                        {['company','mobile'].map(surface=>{const rows=overview.languages?.filter(r=>r.surface===surface) ?? [];const total=rows.reduce((n,r)=>n+r.uses,0);
-                          return <section key={surface}><h3>{surface==='company'?'Firmenadmin':'Mobile App'}</h3>{rows.map(r=><p key={r.language}>{new Intl.DisplayNames(['de'],{type:'language'}).of(r.language)} · {r.uses} · {Math.round(100*r.uses/total)} %</p>)}{!total && <p>Noch keine Nutzung erfasst.</p>}</section>})}</section>
-                      <TrendChart title="Registrierungen und Vertragsbeendigungen" description="Registrierte Firmen und eingegangene Kündigungs- oder Widerrufsformulare je Monat" labels={(overview.monthly ?? []).map(m=>m.label)} series={[{label:'Registrierungen',values:(overview.monthly ?? []).map(m=>m.registrations)},{label:'Vertragsbeendigungen',values:(overview.monthly ?? []).map(m=>m.notices)}]} />
-                      <TrendChart title="Bezahlte Abo-Rechnungen" description="Livebetrieb · Bruttobetrag in Euro nach Zahlungsmonat" labels={(overview.monthly ?? []).map(m=>m.label)} series={[{label:'Euro',values:(overview.monthly ?? []).map(m=>m.receipts)}]} />
-                      <div className="analysis-rankings">{[
-                        {title:'Firmen je Paket',rows:overview.packages,description:'Aktive Live-Abos'},
-                        {title:'Kündigungsgründe',rows:overview.reasons?.map(r=>({...r,label:cancellationReasons[r.label as keyof typeof cancellationReasons] ?? r.label})),description:'Eingegangene Formulare'},
-                        {title:'Größte Teams',rows:overview.teams,description:'Bis zu zehn Firmen nach aktiven Mitarbeitern'},
-                        {title:'Erfolgreiche Empfehlungen',rows:overview.referrals,description:'Bis zu zehn Empfehlende nach zugeordneten Firmen'}
-                      ].map(g=><section className="analysis-card" key={g.title}><h2>{g.title}</h2><p className="analysis-muted">{g.description}</p>
-                        {g.rows?.map((r,i)=><div className="analysis-bar" key={i}><span>{r.label}</span><strong>{r.value}</strong><div className="analysis-track"><div style={{width:100*r.value/Math.max(1,g.rows?.[0]?.value ?? 1)+'%'}}/></div></div>)}
-                        {!g.rows?.length && <p>Noch keine Daten vorhanden.</p>}</section>)}</div>
-                      <TrendChart title="Entwicklung der Firmenabos" description="Letzter erfasster Tagesstand je Monat · bis zu zwölf Monate"
-                        labels={(overview.history ?? []).map(h=>new Date(h.day+'T12:00:00Z').toLocaleDateString('de-DE',{month:'short',year:'2-digit'}))}
-                        series={[{label:'Zahlende Firmen',values:(overview.history ?? []).map(h=>h.paying)},
-                          {label:'Gratiszeitraum',values:(overview.history ?? []).map(h=>h.trials)}]} />
+                      <section className="analysis-card">
+                        <h2>Sprachnutzung</h2>
+                        <p>Aktive Nutzertage der letzten 30 Tage</p>
+                        {['company', 'mobile'].map((surface) => {
+                          const rows =
+                            overview.languages?.filter((r) => r.surface === surface) ?? [];
+                          const total = rows.reduce((n, r) => n + r.uses, 0);
+                          return (
+                            <section key={surface}>
+                              <h3>{surface === 'company' ? 'Firmenadmin' : 'Mobile App'}</h3>
+                              {rows.map((r) => (
+                                <p key={r.language}>
+                                  {new Intl.DisplayNames(['de'], { type: 'language' }).of(
+                                    r.language,
+                                  )}{' '}
+                                  · {r.uses} · {Math.round((100 * r.uses) / total)} %
+                                </p>
+                              ))}
+                              {!total && <p>Noch keine Nutzung erfasst.</p>}
+                            </section>
+                          );
+                        })}
+                      </section>
+                      <TrendChart
+                        title="Registrierungen und Vertragsbeendigungen"
+                        description="Registrierte Firmen und eingegangene Kündigungs- oder Widerrufsformulare je Monat"
+                        labels={(overview.monthly ?? []).map((m) => m.label)}
+                        series={[
+                          {
+                            label: 'Registrierungen',
+                            values: (overview.monthly ?? []).map((m) => m.registrations),
+                          },
+                          {
+                            label: 'Vertragsbeendigungen',
+                            values: (overview.monthly ?? []).map((m) => m.notices),
+                          },
+                        ]}
+                      />
+                      <TrendChart
+                        title="Bezahlte Abo-Rechnungen"
+                        description="Livebetrieb · Bruttobetrag in Euro nach Zahlungsmonat"
+                        labels={(overview.monthly ?? []).map((m) => m.label)}
+                        series={[
+                          {
+                            label: 'Euro',
+                            values: (overview.monthly ?? []).map((m) => m.receipts),
+                          },
+                        ]}
+                      />
+                      <div className="analysis-rankings">
+                        {[
+                          {
+                            title: 'Firmen je Paket',
+                            rows: overview.packages,
+                            description: 'Aktive Live-Abos',
+                          },
+                          {
+                            title: 'Kündigungsgründe',
+                            rows: overview.reasons?.map((r) => ({
+                              ...r,
+                              label:
+                                cancellationReasons[r.label as keyof typeof cancellationReasons] ??
+                                r.label,
+                            })),
+                            description: 'Eingegangene Formulare',
+                          },
+                          {
+                            title: 'Größte Teams',
+                            rows: overview.teams,
+                            description: 'Bis zu zehn Firmen nach aktiven Mitarbeitern',
+                          },
+                          {
+                            title: 'Erfolgreiche Empfehlungen',
+                            rows: overview.referrals,
+                            description: 'Bis zu zehn Empfehlende nach zugeordneten Firmen',
+                          },
+                        ].map((g) => (
+                          <section className="analysis-card" key={g.title}>
+                            <h2>{g.title}</h2>
+                            <p className="analysis-muted">{g.description}</p>
+                            {g.rows?.map((r, i) => (
+                              <div className="analysis-bar" key={i}>
+                                <span>{r.label}</span>
+                                <strong>{r.value}</strong>
+                                <div className="analysis-track">
+                                  <div
+                                    style={{
+                                      width:
+                                        (100 * r.value) / Math.max(1, g.rows?.[0]?.value ?? 1) +
+                                        '%',
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                            {!g.rows?.length && <p>Noch keine Daten vorhanden.</p>}
+                          </section>
+                        ))}
+                      </div>
+                      <TrendChart
+                        title="Entwicklung der Firmenabos"
+                        description="Letzter erfasster Tagesstand je Monat · bis zu zwölf Monate"
+                        labels={(overview.history ?? []).map((h) =>
+                          new Date(h.day + 'T12:00:00Z').toLocaleDateString('de-DE', {
+                            month: 'short',
+                            year: '2-digit',
+                          }),
+                        )}
+                        series={[
+                          {
+                            label: 'Zahlende Firmen',
+                            values: (overview.history ?? []).map((h) => h.paying),
+                          },
+                          {
+                            label: 'Gratiszeitraum',
+                            values: (overview.history ?? []).map((h) => h.trials),
+                          },
+                        ]}
+                      />
                       <section className="analysis-card">
                         <h2>Plattformzugänge</h2>
                         <div className="analysis-grid">
-                          <section className="analysis-card"><span>Aktive Superadmins</span><strong>{overview.admins}</strong></section>
-                          <section className="analysis-card"><span>Offene Einladungen</span><strong>{overview.invitations}</strong></section>
-                          <section className="analysis-card"><span>Aktive Sitzungen</span><strong>{overview.sessions}</strong></section>
+                          <section className="analysis-card">
+                            <span>Aktive Superadmins</span>
+                            <strong>{overview.admins}</strong>
+                          </section>
+                          <section className="analysis-card">
+                            <span>Offene Einladungen</span>
+                            <strong>{overview.invitations}</strong>
+                          </section>
+                          <section className="analysis-card">
+                            <span>Aktive Sitzungen</span>
+                            <strong>{overview.sessions}</strong>
+                          </section>
                         </div>
-                        <button className="text-button" onClick={() => setSection('admins')}>Zugänge verwalten →</button>
-                        <button className="text-button" onClick={() => setSection('audit')}>Aktivitätsprotokoll öffnen →</button>
+                        <button className="text-button" onClick={() => setSection('admins')}>
+                          Zugänge verwalten →
+                        </button>
+                        <button className="text-button" onClick={() => setSection('audit')}>
+                          Aktivitätsprotokoll öffnen →
+                        </button>
                       </section>
                     </div>
                   </>
@@ -914,7 +1050,6 @@ export function App() {
                 {section === 'modules' && <BillingManagement />}
               </>
             )}
-
           </main>
         </div>
       </div>

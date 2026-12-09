@@ -48,21 +48,35 @@ export function AbsenceForm({
     end_time: editing?.end_time?.slice(0, 5) ?? '',
   });
   const durationQuery = JSON.stringify({
-    durationOnly: true, kind: draft.kind, start_date: draft.start_date, end_date: draft.end_date,
-    firstPart: draft.firstPart, lastPart: draft.lastPart, selectedDays: draft.selectedDays,
+    durationOnly: true,
+    kind: draft.kind,
+    start_date: draft.start_date,
+    end_date: draft.end_date,
+    firstPart: draft.firstPart,
+    lastPart: draft.lastPart,
+    selectedDays: draft.selectedDays,
   });
-  const [durationResult, setDurationResult] = useState<{ query: string; value: AbsenceDuration | null }>();
+  const [durationResult, setDurationResult] = useState<{
+    query: string;
+    value: AbsenceDuration | null;
+  }>();
   const estimate = absenceDraftDuration(draft, today);
-  const duration = durationResult?.query === durationQuery ? durationResult.value ?? estimate : estimate;
+  const duration =
+    durationResult?.query === durationQuery ? (durationResult.value ?? estimate) : estimate;
   useEffect(() => {
     if (!estimate || draft.kind !== 'leave') return;
     let active = true;
     const timer = setTimeout(() => {
-      void preview(JSON.parse(durationQuery)).then(value => {
-        if (active) setDurationResult({ query: durationQuery, value });
-      }).catch(() => {});
+      void preview(JSON.parse(durationQuery))
+        .then((value) => {
+          if (active) setDurationResult({ query: durationQuery, value });
+        })
+        .catch(() => {});
     }, 350);
-    return () => { active = false; clearTimeout(timer); };
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [durationQuery, preview]);
   const [reason, setReason] = useState('');
   const pending = useRef('');
@@ -126,7 +140,7 @@ export function AbsenceForm({
         </View>
       )}
       <AbsenceDateField
-        label={localize("Von")}
+        label={localize('Von')}
         value={draft.start_date}
         onChange={(v) => update({ start_date: v })}
         disabled={busy}
@@ -220,7 +234,9 @@ export function AbsenceForm({
           )}
         </>
       )}
-      <AppearanceText style={styles.label}>{draft.kind === 'other' ? 'Grund' : 'Nachricht'}</AppearanceText>
+      <AppearanceText style={styles.label}>
+        {draft.kind === 'other' ? 'Grund' : 'Nachricht'}
+      </AppearanceText>
       <AppearanceInput
         style={styles.input}
         multiline
@@ -239,7 +255,7 @@ export function AbsenceForm({
             multiline
             maxLength={1000}
             textAlignVertical="top"
-            accessibilityLabel={localize("Grund der Änderung")}
+            accessibilityLabel={localize('Grund der Änderung')}
             value={reason}
             editable={!busy}
             onChangeText={(v) => {
@@ -250,7 +266,9 @@ export function AbsenceForm({
         </>
       )}
       {draft.kind === 'leave' && (
-        <AppearanceText style={styles.text}>Ihre Firma erhält den Antrag und entscheidet darüber.</AppearanceText>
+        <AppearanceText style={styles.text}>
+          Ihre Firma erhält den Antrag und entscheidet darüber.
+        </AppearanceText>
       )}
       {formError ? (
         <AppearanceText style={styles.formError} accessibilityRole="alert">

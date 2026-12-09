@@ -46,22 +46,36 @@ export function RequestForm({
     end_time: editing?.end_time ?? '',
   });
   const durationQuery = JSON.stringify({
-    durationOnly: true, kind: draft.kind, start_date: draft.start_date, end_date: draft.end_date,
-    firstPart: draft.firstPart, lastPart: draft.lastPart, selectedDays: draft.selectedDays,
+    durationOnly: true,
+    kind: draft.kind,
+    start_date: draft.start_date,
+    end_date: draft.end_date,
+    firstPart: draft.firstPart,
+    lastPart: draft.lastPart,
+    selectedDays: draft.selectedDays,
     employeeId,
   });
-  const [durationResult, setDurationResult] = useState<{ query: string; value: AbsenceDuration | null }>();
+  const [durationResult, setDurationResult] = useState<{
+    query: string;
+    value: AbsenceDuration | null;
+  }>();
   const estimate = absenceDraftDuration(draft, today);
-  const duration = durationResult?.query === durationQuery ? durationResult.value ?? estimate : estimate;
+  const duration =
+    durationResult?.query === durationQuery ? (durationResult.value ?? estimate) : estimate;
   useEffect(() => {
     if (!estimate || draft.kind !== 'leave') return;
     let active = true;
     const timer = setTimeout(() => {
-      void preview(JSON.parse(durationQuery)).then(value => {
-        if (active) setDurationResult({ query: durationQuery, value });
-      }).catch(() => {});
+      void preview(JSON.parse(durationQuery))
+        .then((value) => {
+          if (active) setDurationResult({ query: durationQuery, value });
+        })
+        .catch(() => {});
     }, 350);
-    return () => { active = false; clearTimeout(timer); };
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [durationQuery, preview]);
   const [reason, setReason] = useState('');
   const pending = useRef('');
@@ -138,7 +152,7 @@ export function RequestForm({
         )}
 
         <label>
-          <InterfaceLabel label={localize("Von")} />
+          <InterfaceLabel label={localize('Von')} />
           <input
             type="date"
             required
@@ -156,7 +170,11 @@ export function RequestForm({
           />
         </label>
       </div>
-      {duration && <p className="absence-muted" aria-live="polite">{absenceDurationLabel(duration, draft.kind)}</p>}
+      {duration && (
+        <p className="absence-muted" aria-live="polite">
+          {absenceDurationLabel(duration, draft.kind)}
+        </p>
+      )}
       {draft.kind === 'sick' && (
         <p className="absence-muted">
           Das Ende darf offen bleiben. Bitte keine Diagnosen oder medizinischen Unterlagen
@@ -336,7 +354,7 @@ export function CalendarForm({
         </select>
       </label>
       <label>
-        <InterfaceLabel label={localize("Name")} />
+        <InterfaceLabel label={localize('Name')} />
         <input
           value={name}
           required

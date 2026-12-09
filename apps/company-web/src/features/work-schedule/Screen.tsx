@@ -121,7 +121,7 @@ function Editor({
             </p>
           </div>
           <button className="button" type="button" onClick={cancel} disabled={busy}>
-            <InterfaceLabel label={localize("Schließen")} />
+            <InterfaceLabel label={localize('Schließen')} />
           </button>
         </div>
         <div className="schedule-fields">
@@ -146,7 +146,7 @@ function Editor({
             </select>
           </label>
           <label>
-            <InterfaceLabel label={localize("Projekt")} />
+            <InterfaceLabel label={localize('Projekt')} />
             <select value={project} onChange={(e) => setProject(e.target.value)}>
               <option value="">Ohne Projekt</option>
               {project && !projects.some((candidate) => candidate.id === project) && (
@@ -312,7 +312,9 @@ function WeekGrid({
       <table>
         <thead>
           <tr>
-            <th scope="col"><InterfaceLabel label={localize("Mitarbeiter")} /></th>
+            <th scope="col">
+              <InterfaceLabel label={localize('Mitarbeiter')} />
+            </th>
             {days.map((day) => (
               <th
                 scope="col"
@@ -337,7 +339,9 @@ function WeekGrid({
               <tr key={person.id}>
                 <th scope="row">
                   <span className="schedule-person-name">{personName(person)}</span>
-                  <small><InterfaceLabel label={localize("Personal-ID")} /> {person.personnel_number}</small>
+                  <small>
+                    <InterfaceLabel label={localize('Personal-ID')} /> {person.personnel_number}
+                  </small>
                 </th>
                 {days.map((day) => {
                   const items = assigned.filter((item) => item.days.includes(day));
@@ -358,7 +362,11 @@ function WeekGrid({
                             </strong>
                             {shift.project_name && <small>{shift.project_name}</small>}
                             {shift.location_label && <small>{shift.location_label}</small>}
-                            {pause > 0 && <small>{hours(pause)} <InterfaceLabel label={localize("Pause")} /></small>}
+                            {pause > 0 && (
+                              <small>
+                                {hours(pause)} <InterfaceLabel label={localize('Pause')} />
+                              </small>
+                            )}
                             {shift.note && <small className="schedule-note">{shift.note}</small>}
                           </>
                         );
@@ -578,7 +586,7 @@ function Calendar({ company }: { company: string }) {
                 ←
               </button>
               <button className="button" onClick={() => openWeek(view.currentWeek)}>
-                <InterfaceLabel label={localize("Diese Woche")} />
+                <InterfaceLabel label={localize('Diese Woche')} />
               </button>
               <button
                 className="button"
@@ -595,10 +603,10 @@ function Calendar({ company }: { company: string }) {
                   setRefresh((value) => value + 1);
                 }}
               >
-                <InterfaceLabel label={localize("Aktualisieren")} />
+                <InterfaceLabel label={localize('Aktualisieren')} />
               </button>
               <label>
-                <InterfaceLabel label={localize("Woche auswählen")} />
+                <InterfaceLabel label={localize('Woche auswählen')} />
                 <input
                   type="date"
                   value={view.week}
@@ -723,7 +731,7 @@ function Calendar({ company }: { company: string }) {
                     Jetzt veröffentlichen
                   </button>
                   <button className="button" disabled={busy} onClick={() => setPublish(false)}>
-                    <InterfaceLabel label={localize("Abbrechen")} />
+                    <InterfaceLabel label={localize('Abbrechen')} />
                   </button>
                 </div>
               </div>
@@ -731,7 +739,9 @@ function Calendar({ company }: { company: string }) {
           </section>
           <dl className="schedule-metrics" aria-label="Wochenübersicht">
             <div>
-              <dt><InterfaceLabel label={localize("Schichten")} /></dt>
+              <dt>
+                <InterfaceLabel label={localize('Schichten')} />
+              </dt>
               <dd>{view.shifts.length}</dd>
             </div>
             <div>
@@ -777,7 +787,9 @@ function Calendar({ company }: { company: string }) {
           <section className="panel panel-body schedule-stack">
             <div className="schedule-row schedule-between schedule-heading">
               <div>
-                <h2><InterfaceLabel label={localize("Wochenplan")} /></h2>
+                <h2>
+                  <InterfaceLabel label={localize('Wochenplan')} />
+                </h2>
                 <p>
                   {editable
                     ? 'Schicht anklicken zum Bearbeiten oder einen neuen Einsatz hinzufügen.'
@@ -787,16 +799,16 @@ function Calendar({ company }: { company: string }) {
             </div>
             <div className="schedule-row schedule-filter">
               <label>
-                <InterfaceLabel label={localize("Mitarbeiter suchen")} />
+                <InterfaceLabel label={localize('Mitarbeiter suchen')} />
                 <input
                   type="search"
-                  placeholder={localize("Name oder Personal-ID")}
+                  placeholder={localize('Name oder Personal-ID')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </label>
               <label>
-                <InterfaceLabel label={localize("Projekt")} />
+                <InterfaceLabel label={localize('Projekt')} />
                 <select value={project} onChange={(e) => setProject(e.target.value)}>
                   <option value="">Alle Projekte</option>
                   {[...projects].map(([id, label]) => (
@@ -814,7 +826,7 @@ function Calendar({ company }: { company: string }) {
                   setProject('');
                 }}
               >
-                <InterfaceLabel label={localize("Zurücksetzen")} />
+                <InterfaceLabel label={localize('Zurücksetzen')} />
               </button>
             </div>
             {!current && !view.shifts.length && (

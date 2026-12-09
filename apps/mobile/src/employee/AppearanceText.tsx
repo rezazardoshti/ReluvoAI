@@ -10,8 +10,14 @@ export function AppearanceText({ style, ...props }: TextProps) {
 export const AppearanceInput = forwardRef<ComponentRef<typeof TextInput>, TextInputProps>(
   function AppearanceInput({ style, ...props }, ref) {
     const { dark } = useMobileAppearance();
-    return <TextInput ref={ref} keyboardAppearance={dark ? 'dark' : 'light'}
-      placeholderTextColor={dark ? '#a9a2b3' : '#746d7e'} {...props}
-      style={[dark && { color: '#eeeaf2' }, style]} />;
+    return (
+      <TextInput
+        ref={ref}
+        keyboardAppearance={dark ? 'dark' : 'light'}
+        placeholderTextColor={dark ? '#a9a2b3' : '#746d7e'}
+        {...props}
+        style={[dark && { color: '#eeeaf2' }, style]}
+      />
+    );
   },
 );

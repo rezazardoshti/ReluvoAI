@@ -99,7 +99,7 @@ function ChoiceField({
             <Pressable
               style={StyleSheet.absoluteFill}
               accessibilityRole="button"
-              accessibilityLabel={localize("Auswahl schließen")}
+              accessibilityLabel={localize('Auswahl schließen')}
               onPress={() => setOpen(false)}
             />
             <View style={[styles.panel, { maxHeight: height * 0.85 }]} accessibilityViewIsModal>
@@ -136,7 +136,9 @@ function ChoiceField({
                       item.value === value && styles.selected,
                     ]}
                   >
-                    <AppearanceText style={[styles.optionText, item.value === value && styles.selectedText]}>
+                    <AppearanceText
+                      style={[styles.optionText, item.value === value && styles.selectedText]}
+                    >
                       {item.label}
                     </AppearanceText>
                     {item.value === value && (
@@ -147,7 +149,7 @@ function ChoiceField({
                   </Pressable>
                 )}
               />
-              <ActionButton label={localize("Schließen")} quiet onPress={() => setOpen(false)} />
+              <ActionButton label={localize('Schließen')} quiet onPress={() => setOpen(false)} />
             </View>
           </View>
         </Modal>
@@ -219,12 +221,12 @@ export function AbsenceDateField({
         </View>
         <View style={{ flex: 2, minWidth: 0 }}>
           <ChoiceField
-            label={localize("Monat")}
+            label={localize('Monat')}
             title={'Monat wählen · ' + label}
             context={String(year)}
             value={valid ? month : undefined}
             initialValue={month}
-            placeholder={localize("Monat")}
+            placeholder={localize('Monat')}
             options={months.map((label, i) => ({ value: i + 1, label }))}
             disabled={disabled}
             onSelect={(month) => select({ month })}
@@ -232,7 +234,7 @@ export function AbsenceDateField({
         </View>
         <View style={{ flex: 1.3, minWidth: 0 }}>
           <ChoiceField
-            label={localize("Jahr")}
+            label={localize('Jahr')}
             title={'Jahr wählen · ' + label}
             value={valid ? year : undefined}
             initialValue={year}
@@ -265,7 +267,7 @@ export function AbsenceMonthField({
       title="Monat wählen"
       value={value}
       initialValue={value}
-      placeholder={localize("Monat")}
+      placeholder={localize('Monat')}
       options={[
         { value: 0, label: 'Alle Monate' },
         ...months.map((label, index) => ({ value: index + 1, label })),
@@ -295,7 +297,7 @@ export function AbsenceYearField({
       title="Jahr wählen"
       value={/^\d{4}$/.test(value) ? y : undefined}
       initialValue={y}
-      placeholder={localize("Jahr")}
+      placeholder={localize('Jahr')}
       options={years(y)}
       onSelect={(v) => onChange(String(v))}
       disabled={disabled}

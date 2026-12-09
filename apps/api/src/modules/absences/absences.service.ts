@@ -246,9 +246,13 @@ export class AbsencesService {
     row.firstPart = latest?.firstPart ?? 'full';
     row.lastPart = latest?.lastPart ?? 'full';
     row.selectedDays = latest?.selectedDays ?? [];
-    row.duration = (await c.query('SELECT absence_record_duration($1,$2,$3) AS duration', [
-      a.company, row.id, (await this.info(c, a)).today,
-    ])).rows[0].duration;
+    row.duration = (
+      await c.query('SELECT absence_record_duration($1,$2,$3) AS duration', [
+        a.company,
+        row.id,
+        (await this.info(c, a)).today,
+      ])
+    ).rows[0].duration;
     if (row.kind === 'sick') {
       row.sick_days = sicknessDuration(row.start_date, row.end_date, (await this.info(c, a)).today);
       row.sick_days_ongoing = row.end_date === null;
@@ -679,7 +683,9 @@ export class AbsencesService {
     return this.db.transaction(async (c) => {
       const a = await this.actor(c, access, true),
         data = objectBody(raw),
-        d = input(data.durationOnly === true && data.kind === 'other' ? { ...data, note: 'Vorschau' } : raw),
+        d = input(
+          data.durationOnly === true && data.kind === 'other' ? { ...data, note: 'Vorschau' } : raw,
+        ),
         employee = a.employee ?? id(data.employeeId);
       let exclude: string | undefined;
       if (data.editId && data.durationOnly !== true) {
@@ -689,14 +695,25 @@ export class AbsencesService {
         exclude = r.id;
       }
       if (data.durationOnly === true) {
-        const exists = await c.query('SELECT 1 FROM employees WHERE company_id=$1 AND id=$2', [a.company, employee]);
+        const exists = await c.query('SELECT 1 FROM employees WHERE company_id=$1 AND id=$2', [
+          a.company,
+          employee,
+        ]);
         if (!exists.rowCount) throw new NotFoundException('Personalprofil nicht gefunden.');
         const { today } = await this.info(c, a);
-        return (await c.query(
-          'SELECT absence_display_duration($1,$2,$3,$4,$5,$6,$7,$8,$9) AS duration',
-          [a.company, employee, d.kind, d.start_date, d.end_date, d.firstPart, d.lastPart,
-            JSON.stringify(d.selectedDays), today],
-        )).rows[0].duration;
+        return (
+          await c.query('SELECT absence_display_duration($1,$2,$3,$4,$5,$6,$7,$8,$9) AS duration', [
+            a.company,
+            employee,
+            d.kind,
+            d.start_date,
+            d.end_date,
+            d.firstPart,
+            d.lastPart,
+            JSON.stringify(d.selectedDays),
+            today,
+          ])
+        ).rows[0].duration;
       }
       return this.calculate(c, a, employee, d, exclude);
     });

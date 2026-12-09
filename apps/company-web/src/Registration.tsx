@@ -219,7 +219,7 @@ export function Registration() {
             setReviewed(false);
           }}
         >
-          <InterfaceLabel label={localize("Bearbeiten")} />
+          <InterfaceLabel label={localize('Bearbeiten')} />
         </button>
       </div>
       <dl>
@@ -278,7 +278,6 @@ export function Registration() {
               </li>
             ))}
           </ol>
-
         </aside>
         <main id="registration-main" className="registration-card">
           <div className="registration-step-heading">
@@ -314,7 +313,9 @@ export function Registration() {
               <strong>Firmenantrag gespeichert.</strong>
               <p>
                 {result?.pending
-                  ? (result.verificationToken ? 'Bitte bestätigen Sie Ihr Konto.' : 'Bitte öffnen Sie die Bestätigungsmail an die E-Mail-Adresse Ihres Benutzerkontos. Der Link gilt 24 Stunden.')
+                  ? result.verificationToken
+                    ? 'Bitte bestätigen Sie Ihr Konto.'
+                    : 'Bitte öffnen Sie die Bestätigungsmail an die E-Mail-Adresse Ihres Benutzerkontos. Der Link gilt 24 Stunden.'
                   : 'Die Registrierung ist bestätigt. Sie können sich anmelden.'}
               </p>
             </div>
@@ -409,7 +410,7 @@ export function Registration() {
                     })}
                     <div className="registration-field">
                       <label htmlFor="reg-countryCode">
-                        <InterfaceLabel label={localize("Land")} />{' '}
+                        <InterfaceLabel label={localize('Land')} />{' '}
                         <span className="registration-required" aria-hidden="true">
                           *
                         </span>
@@ -522,7 +523,7 @@ export function Registration() {
                   })}
                   <div className="registration-field">
                     <label htmlFor="reg-password">
-                      <InterfaceLabel label={localize("Passwort")} />{' '}
+                      <InterfaceLabel label={localize('Passwort')} />{' '}
                       <span className="registration-required" aria-hidden="true">
                         *
                       </span>
@@ -720,7 +721,7 @@ export function Registration() {
                       setReviewed(false);
                     }}
                   >
-                    <InterfaceLabel label={localize("Zurück")} />
+                    <InterfaceLabel label={localize('Zurück')} />
                   </button>
                 )}
                 <button type="submit" className="registration-next" disabled={busy}>

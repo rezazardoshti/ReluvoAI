@@ -169,7 +169,9 @@ export function invoiceReport(detail: FinanceDetail): PrintReport {
         : []),
     ],
     notes: [
-      ...(smallBusiness ? ['Für diese Leistung gilt die Steuerbefreiung für Kleinunternehmer nach § 19 UStG.'] : []),
+      ...(smallBusiness
+        ? ['Für diese Leistung gilt die Steuerbefreiung für Kleinunternehmer nach § 19 UStG.']
+        : []),
       ...(sale && issuer?.iban
         ? [
             'Überweisung an IBAN ' +
@@ -536,7 +538,11 @@ export function printHtml(
       : '') +
     '</main><footer>' +
     escapePrint(firm.legal_name || 'Firma') +
-    (firm.vat_id ? ' · USt-IdNr. ' + escapePrint(firm.vat_id) : firm.tax_number ? ' · Steuernummer ' + escapePrint(firm.tax_number) : '') +
+    (firm.vat_id
+      ? ' · USt-IdNr. ' + escapePrint(firm.vat_id)
+      : firm.tax_number
+        ? ' · Steuernummer ' + escapePrint(firm.tax_number)
+        : '') +
     ' · Stand: ' +
     escapePrint(stamp) +
     '</footer></body></html>'

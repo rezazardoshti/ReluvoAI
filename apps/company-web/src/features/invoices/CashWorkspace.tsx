@@ -164,7 +164,9 @@ export default function CashWorkspace({ company }: { company: string }) {
       </div>
       <div className="finance-filters">
         <label className="finance-field">
-          <span><InterfaceLabel label={localize("Monat")} /></span>
+          <span>
+            <InterfaceLabel label={localize('Monat')} />
+          </span>
           <input
             type="month"
             value={month}
@@ -195,7 +197,9 @@ export default function CashWorkspace({ company }: { company: string }) {
           </select>
         </label>
         <label className="finance-field">
-          <span><InterfaceLabel label={localize("Status")} /></span>
+          <span>
+            <InterfaceLabel label={localize('Status')} />
+          </span>
           <select
             value={state}
             onChange={(e) => {
@@ -203,7 +207,9 @@ export default function CashWorkspace({ company }: { company: string }) {
               resetPage();
             }}
           >
-            <option value="all"><InterfaceLabel label={localize("Alle")} /></option>
+            <option value="all">
+              <InterfaceLabel label={localize('Alle')} />
+            </option>
             <option value="draft">Entwurf</option>
             <option value="confirmed">Bestätigt</option>
           </select>
@@ -217,7 +223,7 @@ export default function CashWorkspace({ company }: { company: string }) {
             resetPage();
           }}
         >
-          <InterfaceLabel label={localize("Zurücksetzen")} />
+          <InterfaceLabel label={localize('Zurücksetzen')} />
         </button>
       </div>
       {error && (
@@ -262,12 +268,18 @@ export default function CashWorkspace({ company }: { company: string }) {
           <table className="finance-table">
             <thead>
               <tr>
-                <th><InterfaceLabel label={localize("Datum")} /></th>
+                <th>
+                  <InterfaceLabel label={localize('Datum')} />
+                </th>
                 <th>Kasse</th>
                 <th>Umsatz brutto</th>
                 <th>Kassendifferenz</th>
-                <th><InterfaceLabel label={localize("Status")} /></th>
-                <th><InterfaceLabel label={localize("Aktion")} /></th>
+                <th>
+                  <InterfaceLabel label={localize('Status')} />
+                </th>
+                <th>
+                  <InterfaceLabel label={localize('Aktion')} />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -291,7 +303,7 @@ export default function CashWorkspace({ company }: { company: string }) {
                   </td>
                   <td>
                     <button className="button secondary" onClick={() => void open(r.id)}>
-                      <InterfaceLabel label={localize("Öffnen")} />
+                      <InterfaceLabel label={localize('Öffnen')} />
                     </button>
                   </td>
                 </tr>
@@ -319,7 +331,7 @@ export default function CashWorkspace({ company }: { company: string }) {
             disabled={loading || page === 0}
             onClick={() => setPage((v) => v - 1)}
           >
-            <InterfaceLabel label={localize("Zurück")} />
+            <InterfaceLabel label={localize('Zurück')} />
           </button>
           <button
             className="button secondary"
@@ -331,7 +343,7 @@ export default function CashWorkspace({ company }: { company: string }) {
               }
             }}
           >
-            <InterfaceLabel label={localize("Weiter")} />
+            <InterfaceLabel label={localize('Weiter')} />
           </button>
         </div>
       </footer>
@@ -365,7 +377,7 @@ export default function CashWorkspace({ company }: { company: string }) {
                         setMode('register');
                       }}
                     >
-                      <InterfaceLabel label={localize("Bearbeiten")} />
+                      <InterfaceLabel label={localize('Bearbeiten')} />
                     </button>
                   </div>
                 ))}
@@ -376,7 +388,7 @@ export default function CashWorkspace({ company }: { company: string }) {
           </div>
           <footer className="finance-dialog-footer">
             <button className="button secondary" onClick={() => setMode(null)}>
-              <InterfaceLabel label={localize("Schließen")} />
+              <InterfaceLabel label={localize('Schließen')} />
             </button>
           </footer>
         </FinanceDialog>
@@ -530,7 +542,7 @@ export default function CashWorkspace({ company }: { company: string }) {
               gespeichert.
             </span>
             <button className="button secondary" onClick={() => setDetail(null)}>
-              <InterfaceLabel label={localize("Schließen")} />
+              <InterfaceLabel label={localize('Schließen')} />
             </button>
           </footer>
         </FinanceDialog>
@@ -628,7 +640,7 @@ function CashRegisterForm({
         </div>
         <footer className="finance-dialog-footer">
           <button type="button" className="button secondary" disabled={busy} onClick={onClose}>
-            <InterfaceLabel label={localize("Abbrechen")} />
+            <InterfaceLabel label={localize('Abbrechen')} />
           </button>
           <button className="button primary" disabled={busy}>
             {busy ? 'Wird gespeichert …' : 'Kasse speichern'}
@@ -995,7 +1007,7 @@ function CashReportForm({
           <span>Bestätigte Berichte werden bei Korrekturen nicht überschrieben.</span>
           <div className="finance-actions">
             <button type="button" className="button secondary" disabled={busy} onClick={onClose}>
-              <InterfaceLabel label={localize("Abbrechen")} />
+              <InterfaceLabel label={localize('Abbrechen')} />
             </button>
             <button
               type="submit"

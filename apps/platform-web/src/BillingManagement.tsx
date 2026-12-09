@@ -1,5 +1,5 @@
 import './billing-notices.css';
-import {ContractList,downloadContract} from '../../company-web/src/billing/ContractList';
+import { ContractList, downloadContract } from '../../company-web/src/billing/ContractList';
 import { OfferEditor } from './OfferEditor';
 import { cancellationReasons } from '../../company-web/src/billing/CancellationForm';
 import { billingModuleNames } from '../../../packages/api-client/billing';
@@ -47,7 +47,12 @@ type Platform = BillingPlatform & {
     created_at: string;
   }[];
 };
-const noticeLabels = { pending: 'In Bearbeitung', confirmed: 'Bestätigt', failed: 'Übertragung prüfen', unknown: 'Status offen' };
+const noticeLabels = {
+  pending: 'In Bearbeitung',
+  confirmed: 'Bestätigt',
+  failed: 'Übertragung prüfen',
+  unknown: 'Status offen',
+};
 export function BillingManagement() {
   const [state, setState] = useState<Platform | null>(null),
     [error, setError] = useState(''),
@@ -77,7 +82,12 @@ export function BillingManagement() {
   async function load(q = '', background = false) {
     const version = ++requestVersion.current;
     try {
-      const s = await api<Platform>('/billing?search=' + encodeURIComponent(q) + '&noticeStatus=' + encodeURIComponent(activeNoticeFilter.current));
+      const s = await api<Platform>(
+        '/billing?search=' +
+          encodeURIComponent(q) +
+          '&noticeStatus=' +
+          encodeURIComponent(activeNoticeFilter.current),
+      );
       if (version !== requestVersion.current) return;
       setState(s);
       if (!background) setError('');
@@ -210,10 +220,22 @@ export function BillingManagement() {
         >
           Firmen-Abos
         </button>
-        <button className={view==='contracts'?'primary':'button'} aria-pressed={view==='contracts'} onClick={()=>setView('contracts')}>Verträge</button>
-        <button className={view === 'notices' ? 'primary' : 'button'} aria-pressed={view === 'notices'} onClick={() => setView('notices')}>Kündigungen &amp; Widerrufe</button>
+        <button
+          className={view === 'contracts' ? 'primary' : 'button'}
+          aria-pressed={view === 'contracts'}
+          onClick={() => setView('contracts')}
+        >
+          Verträge
+        </button>
+        <button
+          className={view === 'notices' ? 'primary' : 'button'}
+          aria-pressed={view === 'notices'}
+          onClick={() => setView('notices')}
+        >
+          Kündigungen &amp; Widerrufe
+        </button>
       </nav>
-      {(view==='companies' || view==='contracts' || view==='notices') && (
+      {(view === 'companies' || view === 'contracts' || view === 'notices') && (
         <section className="panel panel-body">
           <form
             className="billing-toolbar billing-search-bar"
@@ -233,12 +255,19 @@ export function BillingManagement() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
-            {view === 'notices' && <label>Status
-              <select value={noticeFilter} onChange={e => setNoticeFilter(e.target.value)}>
-                <option value="">Alle Status</option>
-                {Object.entries(noticeLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
-            </label>}
+            {view === 'notices' && (
+              <label>
+                Status
+                <select value={noticeFilter} onChange={(e) => setNoticeFilter(e.target.value)}>
+                  <option value="">Alle Status</option>
+                  {Object.entries(noticeLabels).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button className="primary">Suchen</button>
             <button
               className="button"
@@ -254,19 +283,33 @@ export function BillingManagement() {
               Zurücksetzen
             </button>
           </form>
-          {view==='contracts' && <small>Die Liste zeigt die letzten 100 passenden Vertragsfassungen.</small>}
+          {view === 'contracts' && (
+            <small>Die Liste zeigt die letzten 100 passenden Vertragsfassungen.</small>
+          )}
         </section>
       )}
-      {view==='contracts' && <ContractList platform rows={state?.contracts ?? []} run={async(r,action)=>{
-        try {
-          const result=await api<{pdf?:string}>('/billing/companies/'+r.company_id+'/versions/'+r.id+'/'+action,{});
-          if(result.pdf) downloadContract(result.pdf); else await load(appliedSearch);
-        } catch(e) {setError((e as Error).message);}
-      }}/>}
+      {view === 'contracts' && (
+        <ContractList
+          platform
+          rows={state?.contracts ?? []}
+          run={async (r, action) => {
+            try {
+              const result = await api<{ pdf?: string }>(
+                '/billing/companies/' + r.company_id + '/versions/' + r.id + '/' + action,
+                {},
+              );
+              if (result.pdf) downloadContract(result.pdf);
+              else await load(appliedSearch);
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        />
+      )}
       {editor && (
         <OfferEditor
           {...editor}
-          offers={state?.offers.filter(o => !o.archived_at) ?? []}
+          offers={state?.offers.filter((o) => !o.archived_at) ?? []}
           saved={() => load(appliedSearch)}
           close={() => setEditor(null)}
         />
@@ -281,40 +324,68 @@ export function BillingManagement() {
               </button>
             </div>
             <div className="billing-offer-switch" aria-label="Paketansicht">
-              <button className="button" aria-pressed={!archivedOffers} onClick={() => setArchivedOffers(false)}>Im Verkauf</button>
-              <button className="button" aria-pressed={archivedOffers} onClick={() => setArchivedOffers(true)}>Archiv</button>
+              <button
+                className="button"
+                aria-pressed={!archivedOffers}
+                onClick={() => setArchivedOffers(false)}
+              >
+                Im Verkauf
+              </button>
+              <button
+                className="button"
+                aria-pressed={archivedOffers}
+                onClick={() => setArchivedOffers(true)}
+              >
+                Archiv
+              </button>
             </div>
-            {state?.offers.filter(o => Boolean(o.archived_at) === archivedOffers).map((o) => (
-              <div className="billing-current" key={o.id}>
-                <div>
-                  <strong>{o.name}</strong>{' '}
-                  <small>
-                    {o.company_id
-                      ? (state.firms.find((f) => f.company_id === o.company_id)?.name ??
-                        'Firmenangebot')
-                      : 'Alle Firmen'}
-                  </small>
-                  <p>{o.modules.map((m) => billingModuleNames[m]).join(' · ')}</p>
+            {state?.offers
+              .filter((o) => Boolean(o.archived_at) === archivedOffers)
+              .map((o) => (
+                <div className="billing-current" key={o.id}>
+                  <div>
+                    <strong>{o.name}</strong>{' '}
+                    <small>
+                      {o.company_id
+                        ? (state.firms.find((f) => f.company_id === o.company_id)?.name ??
+                          'Firmenangebot')
+                        : 'Alle Firmen'}
+                    </small>
+                    <p>{o.modules.map((m) => billingModuleNames[m]).join(' · ')}</p>
+                  </div>
+                  <div>
+                    {billingMoney(o.cents)} / Monat
+                    <p>
+                      {o.months} Monate · Verlängerung um {o.renewal} Monate
+                    </p>
+                    <button
+                      className="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        const action = o.archived_at
+                          ? 'endgültig löschen'
+                          : 'aus dem Verkauf nehmen';
+                        if (!window.confirm('„' + o.name + '“ ' + action + '?')) return;
+                        setBusy(true);
+                        try {
+                          await api(
+                            '/billing/offers/' + o.id + (o.archived_at ? '/delete' : '/archive'),
+                            {},
+                          );
+                          await load(appliedSearch);
+                          setNotice(o.archived_at ? 'Paket gelöscht.' : 'Paket archiviert.');
+                        } catch (e) {
+                          setError((e as Error).message);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      {o.archived_at ? 'Endgültig löschen' : 'Archivieren'}
+                    </button>
+                  </div>
                 </div>
-                <div>
-                  {billingMoney(o.cents)} / Monat
-                  <p>
-                    {o.months} Monate · Verlängerung um {o.renewal} Monate
-                  </p>
-                  <button className="button" disabled={busy} onClick={async () => {
-                    const action = o.archived_at ? 'endgültig löschen' : 'aus dem Verkauf nehmen';
-                    if (!window.confirm('„' + o.name + '“ ' + action + '?')) return;
-                    setBusy(true);
-                    try {
-                      await api('/billing/offers/' + o.id + (o.archived_at ? '/delete' : '/archive'), {});
-                      await load(appliedSearch);
-                      setNotice(o.archived_at ? 'Paket gelöscht.' : 'Paket archiviert.');
-                    } catch (e) { setError((e as Error).message); }
-                    finally { setBusy(false); }
-                  }}>{o.archived_at ? 'Endgültig löschen' : 'Archivieren'}</button>
-                </div>
-              </div>
-            ))}
+              ))}
           </section>
           <section className="panel panel-body">
             <div className="billing-current">
@@ -479,30 +550,46 @@ export function BillingManagement() {
                       <a href={'/firmen/' + f.company_id}>{f.name}</a>
                     </td>
                     <td>
-                      <span className="billing-tag" data-state={f.notice_end ? f.notice_status : f.state}>
+                      <span
+                        className="billing-tag"
+                        data-state={f.notice_end ? f.notice_status : f.state}
+                      >
                         {f.notice_end
-                          ? f.notice_status === 'failed' ? 'Übertragung prüfen'
-                            : f.notice_status === 'confirmed' ? 'Kündigung bestätigt' : 'Kündigung eingegangen'
-                          : f.booked_trial_end ? 'Gratiszeitraum'
-                            : f.free_package ? 'Kostenlos' : (states[f.state] ?? f.state)}
+                          ? f.notice_status === 'failed'
+                            ? 'Übertragung prüfen'
+                            : f.notice_status === 'confirmed'
+                              ? 'Kündigung bestätigt'
+                              : 'Kündigung eingegangen'
+                          : f.booked_trial_end
+                            ? 'Gratiszeitraum'
+                            : f.free_package
+                              ? 'Kostenlos'
+                              : (states[f.state] ?? f.state)}
                       </span>
-                      {f.pending_state && !(f.pending_state === 'checkout_pending' && (f.booked_trial_end || f.notice_end)) && (
-                        <small className="billing-pending-label">
-                          {
-                            (
-                              {
-                                accepted: 'Buchung wird vorbereitet',
-                                checkout_pending: 'Zahlung ausstehend',
-                                scheduled: 'Änderung vorgemerkt',
-                                failed: 'Buchung bitte prüfen',
-                              } as Record<string, string>
-                            )[f.pending_state]
-                          }
-                        </small>
-                      )}
+                      {f.pending_state &&
+                        !(
+                          f.pending_state === 'checkout_pending' &&
+                          (f.booked_trial_end || f.notice_end)
+                        ) && (
+                          <small className="billing-pending-label">
+                            {
+                              (
+                                {
+                                  accepted: 'Buchung wird vorbereitet',
+                                  checkout_pending: 'Zahlung ausstehend',
+                                  scheduled: 'Änderung vorgemerkt',
+                                  failed: 'Buchung bitte prüfen',
+                                } as Record<string, string>
+                              )[f.pending_state]
+                            }
+                          </small>
+                        )}
                       {f.notice_end ? (
                         <small className="billing-pending-label">
-                          Abo-Ende: {new Date(f.notice_end).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}
+                          Abo-Ende:{' '}
+                          {new Date(f.notice_end).toLocaleDateString('de-DE', {
+                            timeZone: 'Europe/Berlin',
+                          })}
                         </small>
                       ) : (
                         f.cancel_at_period_end && ' · gekündigt'
@@ -585,17 +672,37 @@ export function BillingManagement() {
                         </small>
                       )}
                       {f.booked_trial_end && !f.notice_end && (
-                        <button className="button" disabled={busy} onClick={() => {
-                          if (!window.confirm('Automatische Abbuchung für dieses Gratisabo stoppen?')) return;
-                          setBusy(true);
-                          void api('/billing/companies/'+f.company_id+'/contract', {
-                            action:'stopTrial', version:f.version,
-                          }).then(async () => {
-                            await load(appliedSearch);
-                            setNotice('Stopp der automatischen Zahlung beauftragt.');
-                          }).catch(error => setError(error instanceof Error ? error.message : 'Gratisabo konnte nicht beendet werden.'))
-                            .finally(() => setBusy(false));
-                        }}>Gratisabo beenden</button>
+                        <button
+                          className="button"
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              !window.confirm(
+                                'Automatische Abbuchung für dieses Gratisabo stoppen?',
+                              )
+                            )
+                              return;
+                            setBusy(true);
+                            void api('/billing/companies/' + f.company_id + '/contract', {
+                              action: 'stopTrial',
+                              version: f.version,
+                            })
+                              .then(async () => {
+                                await load(appliedSearch);
+                                setNotice('Stopp der automatischen Zahlung beauftragt.');
+                              })
+                              .catch((error) =>
+                                setError(
+                                  error instanceof Error
+                                    ? error.message
+                                    : 'Gratisabo konnte nicht beendet werden.',
+                                ),
+                              )
+                              .finally(() => setBusy(false));
+                          }}
+                        >
+                          Gratisabo beenden
+                        </button>
                       )}
                       {(f.free_package ||
                         (['active', 'past_due'].includes(f.state) &&
@@ -621,7 +728,9 @@ export function BillingManagement() {
                 ))}
                 {!state?.firms.length && (
                   <tr>
-                    <td colSpan={6}>{state ? 'Keine Firmen gefunden.' : 'Firmen werden geladen …'}</td>
+                    <td colSpan={6}>
+                      {state ? 'Keine Firmen gefunden.' : 'Firmen werden geladen …'}
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -632,19 +741,67 @@ export function BillingManagement() {
       {view === 'notices' && (
         <section className="panel panel-body notice-inbox">
           <h2>Eingang aus dem Firmenkonto</h2>
-          <div className="billing-table-wrap" tabIndex={0} role="region" aria-label="Kündigungen und Widerrufe"><table className="billing-table">
-            <thead><tr><th>Firma</th><th>Vorgang</th><th>Eingang</th><th>Abo-Ende</th><th>Status</th><th>Details</th></tr></thead>
-            <tbody>{state?.notices.map(n => <tr key={n.id}>
-              <td><strong>{n.name}</strong></td>
-              <td>{n.trial == null ? 'Vertragsbeendigung' : n.trial ? 'Widerruf' : 'Kündigung'}</td>
-              {[n.received_at,n.end_at].map((value,index) => <td key={index}>{new Date(value).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'})}</td>)}
-              <td><span className="notice-state" data-state={n.status}>{noticeLabels[n.status] ?? 'Status offen'}</span></td>
-              <td><details><summary>Grund ansehen</summary><strong>{cancellationReasons[n.reason as keyof typeof cancellationReasons] ?? n.reason}</strong>{n.message && <p>{n.message}</p>}</details></td>
-            </tr>)}
-            {!state?.notices.length && <tr><td colSpan={6}>{state ? 'Keine passenden Vorgänge gefunden.' : 'Vorgänge werden geladen …'}</td></tr>}
-            </tbody>
-          </table></div>
-          {state?.notices.length === 100 && <small>Die neuesten 100 Treffer. Grenzen Sie die Auswahl über die Filter ein.</small>}
+          <div
+            className="billing-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Kündigungen und Widerrufe"
+          >
+            <table className="billing-table">
+              <thead>
+                <tr>
+                  <th>Firma</th>
+                  <th>Vorgang</th>
+                  <th>Eingang</th>
+                  <th>Abo-Ende</th>
+                  <th>Status</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {state?.notices.map((n) => (
+                  <tr key={n.id}>
+                    <td>
+                      <strong>{n.name}</strong>
+                    </td>
+                    <td>
+                      {n.trial == null ? 'Vertragsbeendigung' : n.trial ? 'Widerruf' : 'Kündigung'}
+                    </td>
+                    {[n.received_at, n.end_at].map((value, index) => (
+                      <td key={index}>
+                        {new Date(value).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}
+                      </td>
+                    ))}
+                    <td>
+                      <span className="notice-state" data-state={n.status}>
+                        {noticeLabels[n.status] ?? 'Status offen'}
+                      </span>
+                    </td>
+                    <td>
+                      <details>
+                        <summary>Grund ansehen</summary>
+                        <strong>
+                          {cancellationReasons[n.reason as keyof typeof cancellationReasons] ??
+                            n.reason}
+                        </strong>
+                        {n.message && <p>{n.message}</p>}
+                      </details>
+                    </td>
+                  </tr>
+                ))}
+                {!state?.notices.length && (
+                  <tr>
+                    <td colSpan={6}>
+                      {state ? 'Keine passenden Vorgänge gefunden.' : 'Vorgänge werden geladen …'}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {state?.notices.length === 100 && (
+            <small>Die neuesten 100 Treffer. Grenzen Sie die Auswahl über die Filter ein.</small>
+          )}
         </section>
       )}
       {!!state?.jobs.length && (
@@ -699,7 +856,9 @@ export function BillingManagement() {
               ))}
               {!state?.events.length && (
                 <tr>
-                  <td colSpan={3}>{state ? 'Noch keine Abo-Aktivitäten.' : 'Aktivitäten werden geladen …'}</td>
+                  <td colSpan={3}>
+                    {state ? 'Noch keine Abo-Aktivitäten.' : 'Aktivitäten werden geladen …'}
+                  </td>
                 </tr>
               )}
             </tbody>

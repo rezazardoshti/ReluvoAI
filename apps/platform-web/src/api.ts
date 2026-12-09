@@ -33,14 +33,14 @@ export interface AuditEvent {
   actor_email: string | null;
 }
 export interface Overview {
-  languages?: {surface:string;language:string;uses:number}[];
-  monthly?: {label:string;registrations:number;notices:number;receipts:number}[];
-  teams?: {label:string;value:number}[];
-  referrals?: {label:string;value:number}[];
-  reasons?: {label:string;value:number}[];
-  packages?: {label:string;value:number}[];
-  history?: {day:string;paying:number;trials:number;ending:number}[];
-  daily?: {day:string;paying:number;trials:number;ending:number};
+  languages?: { surface: string; language: string; uses: number }[];
+  monthly?: { label: string; registrations: number; notices: number; receipts: number }[];
+  teams?: { label: string; value: number }[];
+  referrals?: { label: string; value: number }[];
+  reasons?: { label: string; value: number }[];
+  packages?: { label: string; value: number }[];
+  history?: { day: string; paying: number; trials: number; ending: number }[];
+  daily?: { day: string; paying: number; trials: number; ending: number };
   admins: number;
   invitations: number;
   sessions: number;

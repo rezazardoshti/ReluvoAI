@@ -152,7 +152,7 @@ export function FinancePrintButton({
             <span>Im Druckfenster können Sie auch „Als PDF speichern“ wählen.</span>
             <div className="finance-actions">
               <button type="button" className="button secondary" onClick={close}>
-                <InterfaceLabel label={localize("Schließen")} />
+                <InterfaceLabel label={localize('Schließen')} />
               </button>
               <button
                 type="button"

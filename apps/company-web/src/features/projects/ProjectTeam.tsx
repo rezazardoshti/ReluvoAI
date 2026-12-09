@@ -118,13 +118,13 @@ export function ProjectTeam({
             type="search"
             maxLength={100}
             value={query}
-            placeholder={localize("Name oder Personal-ID")}
+            placeholder={localize('Name oder Personal-ID')}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
         <div className="project-actions">
           <button className="button" disabled={busy}>
-            <InterfaceLabel label={localize("Suchen")} />
+            <InterfaceLabel label={localize('Suchen')} />
           </button>
           <button
             className="button"
@@ -136,7 +136,7 @@ export function ProjectTeam({
               setCursor(null);
             }}
           >
-            <InterfaceLabel label={localize("Zurücksetzen")} />
+            <InterfaceLabel label={localize('Zurücksetzen')} />
           </button>
         </div>
       </form>
@@ -165,7 +165,9 @@ export function ProjectTeam({
                 <strong>
                   {p.first_name} {p.last_name}
                 </strong>
-                <small><InterfaceLabel label={localize("Personal-ID")} /> {p.personnel_number}</small>
+                <small>
+                  <InterfaceLabel label={localize('Personal-ID')} /> {p.personnel_number}
+                </small>
               </span>
               {!archived && (
                 <button

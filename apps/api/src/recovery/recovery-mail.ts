@@ -12,7 +12,9 @@ export class RecoveryMail {
   ensureConfigured() {
     if (
       !this.config.get<string>('RECOVERY_MAIL_FROM')?.trim() ||
-      !(this.config.get<string>('SMTP_PASSWORD') ?? this.config.get<string>('IONOS_SMTP_PASSWORD'))?.trim()
+      !(
+        this.config.get<string>('SMTP_PASSWORD') ?? this.config.get<string>('IONOS_SMTP_PASSWORD')
+      )?.trim()
     ) {
       throw new ServiceUnavailableException('Der E-Mail-Versand ist noch nicht eingerichtet.');
     }
@@ -33,7 +35,12 @@ export class RecoveryMail {
         host: this.config.get<string>('SMTP_HOST') ?? 'smtp.ionos.de',
         port: 465,
         secure: true,
-        auth: { user: from, pass: this.config.get<string>('SMTP_PASSWORD') ?? this.config.getOrThrow<string>('IONOS_SMTP_PASSWORD') },
+        auth: {
+          user: from,
+          pass:
+            this.config.get<string>('SMTP_PASSWORD') ??
+            this.config.getOrThrow<string>('IONOS_SMTP_PASSWORD'),
+        },
         connectionTimeout: 7000,
         greetingTimeout: 7000,
         socketTimeout: 10000,

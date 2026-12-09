@@ -34,7 +34,14 @@ export function ActionButton({
         pressed && !disabled && styles.pressed,
       ]}
     >
-      <AppearanceText style={[styles.text, quiet && styles.quietText, selected && styles.selectedText, disabled && styles.disabledText]}>
+      <AppearanceText
+        style={[
+          styles.text,
+          quiet && styles.quietText,
+          selected && styles.selectedText,
+          disabled && styles.disabledText,
+        ]}
+      >
         <InterfaceLabel label={label} />
       </AppearanceText>
     </Pressable>
@@ -52,7 +59,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: { color: '#fff', fontSize: 15, lineHeight: 21, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  text: {
+    color: '#fff',
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '700',
+    textAlign: 'center',
+    flexShrink: 1,
+  },
   quiet: { backgroundColor: '#f6f1fb', borderColor: '#e0d3ec' },
   quietText: { color: '#542d86' },
   selected: { backgroundColor: '#482572', borderColor: '#482572' },

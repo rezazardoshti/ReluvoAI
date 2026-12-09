@@ -122,7 +122,9 @@ export default function PayrollScreen({
         ) : !data ? (
           <AppearanceText style={s.help}>Abrechnungen werden geladen …</AppearanceText>
         ) : !data.items.length ? (
-          <AppearanceText style={s.help}>Für dieses Jahr wurden noch keine Abrechnungen freigegeben.</AppearanceText>
+          <AppearanceText style={s.help}>
+            Für dieses Jahr wurden noch keine Abrechnungen freigegeben.
+          </AppearanceText>
         ) : (
           data.items.map((item) => (
             <View style={s.file} key={item.id}>
@@ -137,7 +139,9 @@ export default function PayrollScreen({
                 <AppearanceText style={s.help} numberOfLines={2}>
                   {item.original_name}
                 </AppearanceText>
-                <AppearanceText style={s.small}>{Math.ceil(item.byte_size / 1024)} KB · PDF</AppearanceText>
+                <AppearanceText style={s.small}>
+                  {Math.ceil(item.byte_size / 1024)} KB · PDF
+                </AppearanceText>
               </View>
               <ActionButton
                 label={busy ? 'Bitte warten …' : 'Öffnen'}
@@ -151,7 +155,7 @@ export default function PayrollScreen({
         {(pages.length > 0 || data?.next) && (
           <View style={s.filter}>
             <ActionButton
-              label={localize("Zurück")}
+              label={localize('Zurück')}
               disabled={!pages.length || busy}
               quiet
               onPress={() => {

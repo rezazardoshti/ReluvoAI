@@ -10,9 +10,11 @@ function fixture({ authorized = true } = {}) {
   const client = {
     async query(sql, params) {
       queries.push({ sql, params });
-      return { rows: sql.includes('FROM document_transfers t JOIN employees')
-        ? [{ id: 'message', note: 'Betreff: Abrechnung\n\nBitte prüfen.' }]
-        : [] };
+      return {
+        rows: sql.includes('FROM document_transfers t JOIN employees')
+          ? [{ id: 'message', note: 'Betreff: Abrechnung\n\nBitte prüfen.' }]
+          : [],
+      };
     },
   };
   const companies = {
@@ -31,10 +33,15 @@ function fixture({ authorized = true } = {}) {
 test('Superadmin sieht Nachrichtentext ausschließlich im authentifizierten Firmenkontext', async () => {
   const { service, queries } = fixture();
   const search = "Betreff: ' oder Nachricht";
-  const result = await service.list({ role: 'platform', company: companyId, cookie: 'platform-session' }, { q: search });
+  const result = await service.list(
+    { role: 'platform', company: companyId, cookie: 'platform-session' },
+    { q: search },
+  );
   assert.equal(result.items[0].note, 'Betreff: Abrechnung\n\nBitte prüfen.');
   assert.equal(result.hasNext, false);
-  const selection = queries.find(({ sql }) => sql.includes('FROM document_transfers t JOIN employees'));
+  const selection = queries.find(({ sql }) =>
+    sql.includes('FROM document_transfers t JOIN employees'),
+  );
   assert.ok(selection);
   assert.match(selection.sql, /WHERE t\.company_id=\$1/);
   assert.match(selection.sql, /t\.note/);
@@ -45,6 +52,9 @@ test('Superadmin sieht Nachrichtentext ausschließlich im authentifizierten Firm
 
 test('Ohne Plattformanmeldung werden weder Nachrichten noch Betreff abgefragt', async () => {
   const { service, queries } = fixture({ authorized: false });
-  await assert.rejects(service.list({ role: 'platform', company: companyId, cookie: 'platform-session' }, {}), /Keine gültige Plattformanmeldung/);
+  await assert.rejects(
+    service.list({ role: 'platform', company: companyId, cookie: 'platform-session' }, {}),
+    /Keine gültige Plattformanmeldung/,
+  );
   assert.equal(queries.length, 0);
 });

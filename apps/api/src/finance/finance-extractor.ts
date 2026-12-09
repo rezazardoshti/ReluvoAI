@@ -166,9 +166,13 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
 async function ocrImage(buffer: Buffer, deadline: number) {
   const languagePath = join(financeTools, 'lang');
   try {
-    await Promise.all(['deu', 'eng'].map((lang) => access(join(languagePath, lang + '.traineddata'))));
+    await Promise.all(
+      ['deu', 'eng'].map((lang) => access(join(languagePath, lang + '.traineddata'))),
+    );
   } catch {
-    throw new ServiceUnavailableException('Die Sprachdaten der Belegerkennung fehlen auf dem Server. Sie können den Beleg manuell erfassen.');
+    throw new ServiceUnavailableException(
+      'Die Sprachdaten der Belegerkennung fehlen auf dem Server. Sie können den Beleg manuell erfassen.',
+    );
   }
   const safe = await sharp(buffer, { limitInputPixels: 40000000 })
     .rotate()
@@ -179,9 +183,10 @@ async function ocrImage(buffer: Buffer, deadline: number) {
   let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let expired = false;
-  const timedOut = () => new ServiceUnavailableException(
-    'Die Belegerkennung hat zu lange gedauert. Bitte ein schärferes Bild versuchen oder den Beleg manuell erfassen.',
-  );
+  const timedOut = () =>
+    new ServiceUnavailableException(
+      'Die Belegerkennung hat zu lange gedauert. Bitte ein schärferes Bild versuchen oder den Beleg manuell erfassen.',
+    );
   if (deadline <= Date.now()) throw timedOut();
   try {
     const recognition = new Promise<string>((resolve, reject) => {
@@ -190,17 +195,22 @@ async function ocrImage(buffer: Buffer, deadline: number) {
         langPath: languagePath,
         gzip: false,
         cacheMethod: 'none',
-        errorHandler: () => reject(new ServiceUnavailableException(
-          'Die Texterkennung konnte nicht gestartet oder abgeschlossen werden.',
-        )),
-      }).then(async (initialized) => {
-        if (expired) {
-          await initialized.terminate();
-          return;
-        }
-        worker = initialized;
-        resolve((await initialized.recognize(safe)).data.text);
-      }).catch(reject);
+        errorHandler: () =>
+          reject(
+            new ServiceUnavailableException(
+              'Die Texterkennung konnte nicht gestartet oder abgeschlossen werden.',
+            ),
+          ),
+      })
+        .then(async (initialized) => {
+          if (expired) {
+            await initialized.terminate();
+            return;
+          }
+          worker = initialized;
+          resolve((await initialized.recognize(safe)).data.text);
+        })
+        .catch(reject);
     });
     return await recognition;
   } finally {
@@ -298,7 +308,9 @@ export async function extractFinanceFile(type: string, buffer: Buffer) {
         text = result.stdout;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-          throw new ServiceUnavailableException('Das PDF-Lesewerkzeug fehlt auf dem Server. Sie können den Beleg manuell erfassen.');
+          throw new ServiceUnavailableException(
+            'Das PDF-Lesewerkzeug fehlt auf dem Server. Sie können den Beleg manuell erfassen.',
+          );
       }
       if (text.replace(/\s/g, '').length < 30) {
         try {
@@ -309,7 +321,9 @@ export async function extractFinanceFile(type: string, buffer: Buffer) {
           );
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-            throw new ServiceUnavailableException('Das PDF-Scanwerkzeug fehlt auf dem Server. Sie können den Beleg manuell erfassen.');
+            throw new ServiceUnavailableException(
+              'Das PDF-Scanwerkzeug fehlt auf dem Server. Sie können den Beleg manuell erfassen.',
+            );
           throw new BadRequestException(
             'Die PDF konnte nicht gelesen werden. Sie können die Angaben weiterhin manuell eingeben.',
           );

@@ -327,7 +327,9 @@ export default function DocumentsScreen({
       {compose && (
         <View style={styles.card}>
           <AppearanceText style={styles.heading}>Nachricht an die Firma</AppearanceText>
-          <AppearanceText style={styles.label}><InterfaceLabel label={localize("Betreff")} /></AppearanceText>
+          <AppearanceText style={styles.label}>
+            <InterfaceLabel label={localize('Betreff')} />
+          </AppearanceText>
           <AppearanceInput
             value={subject}
             onChangeText={(value) => {
@@ -336,8 +338,8 @@ export default function DocumentsScreen({
             }}
             style={styles.input}
             editable={!busy}
-            accessibilityLabel={localize("Betreff")}
-            placeholder={localize("Betreff eingeben")}
+            accessibilityLabel={localize('Betreff')}
+            placeholder={localize('Betreff eingeben')}
             maxLength={160}
           />
           <AppearanceText style={styles.text}>PDF, JPG und PNG bis 10 MB.</AppearanceText>
@@ -371,7 +373,9 @@ export default function DocumentsScreen({
             />
           )}
           {file && <Action label="Anhang entfernen" quiet disabled={busy} run={removeAttachment} />}
-          <AppearanceText style={styles.label}><InterfaceLabel label={localize("Nachricht")} /></AppearanceText>
+          <AppearanceText style={styles.label}>
+            <InterfaceLabel label={localize('Nachricht')} />
+          </AppearanceText>
           <AppearanceInput
             value={note}
             onChangeText={(value) => {
@@ -380,8 +384,8 @@ export default function DocumentsScreen({
             }}
             style={[styles.input, styles.messageInput]}
             editable={!busy}
-            accessibilityLabel={localize("Nachricht")}
-            placeholder={localize("Nachricht schreiben …")}
+            accessibilityLabel={localize('Nachricht')}
+            placeholder={localize('Nachricht schreiben …')}
             scrollEnabled
             multiline
             maxLength={messageLimit}
@@ -433,9 +437,13 @@ export default function DocumentsScreen({
             {listError}
           </AppearanceText>
         ) : null}
-        {!list && !listError && <AppearanceText style={styles.text}>Sendungen werden geladen …</AppearanceText>}
+        {!list && !listError && (
+          <AppearanceText style={styles.text}>Sendungen werden geladen …</AppearanceText>
+        )}
         {list && !list.items.length && (
-          <AppearanceText style={styles.text}>Für diese Auswahl gibt es keine Sendungen.</AppearanceText>
+          <AppearanceText style={styles.text}>
+            Für diese Auswahl gibt es keine Sendungen.
+          </AppearanceText>
         )}
         {list?.items.map((item) => {
           const content = documentMessageParts(item.note);
@@ -537,7 +545,9 @@ export default function DocumentsScreen({
                       })
                     }
                   />
-                  {content.body && <AppearanceText style={styles.text}>{content.body}</AppearanceText>}
+                  {content.body && (
+                    <AppearanceText style={styles.text}>{content.body}</AppearanceText>
+                  )}
                   {item.original_filename && (
                     <View style={styles.fileCard}>
                       <View style={styles.fileBadge}>
@@ -555,7 +565,7 @@ export default function DocumentsScreen({
                         </AppearanceText>
                       </View>
                       <Action
-                        label={localize("Öffnen")}
+                        label={localize('Öffnen')}
                         quiet
                         disabled={busy}
                         run={() => void download(item)}
@@ -569,12 +579,22 @@ export default function DocumentsScreen({
         })}
         {list && (page > 1 || list.hasNext) && (
           <View style={styles.filters}>
-            <Action label={localize("Zurück")} quiet disabled={page <= 1} run={() => setPage(page - 1)} />
-            <Action label={localize("Weiter")} quiet disabled={!list.hasNext} run={() => setPage(page + 1)} />
+            <Action
+              label={localize('Zurück')}
+              quiet
+              disabled={page <= 1}
+              run={() => setPage(page - 1)}
+            />
+            <Action
+              label={localize('Weiter')}
+              quiet
+              disabled={!list.hasNext}
+              run={() => setPage(page + 1)}
+            />
           </View>
         )}
         <Action
-          label={localize("Aktualisieren")}
+          label={localize('Aktualisieren')}
           quiet
           disabled={busy}
           run={() => setRevision((value) => value + 1)}

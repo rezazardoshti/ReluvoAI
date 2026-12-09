@@ -306,10 +306,12 @@ export class StripeProvider {
         metadata: { reluvo_company: company, reluvo_change: change },
         subscription_data: {
           metadata: { reluvo_company: company, reluvo_change: change },
-          ...(trialDays ? {
-            trial_period_days: trialDays,
-            trial_settings: { end_behavior: { missing_payment_method: 'cancel' } },
-          } : {}),
+          ...(trialDays
+            ? {
+                trial_period_days: trialDays,
+                trial_settings: { end_behavior: { missing_payment_method: 'cancel' } },
+              }
+            : {}),
         },
         success_url: origin + '/app/pakete?firma=' + company + '&zahlung=zurueck',
         cancel_url: origin + '/app/pakete?firma=' + company + '&zahlung=abgebrochen',

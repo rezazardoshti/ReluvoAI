@@ -146,10 +146,11 @@ export class PlatformService {
     return this.session(cookie, true, async (c, user) => {
       const sql = renew
         ? "UPDATE platform_sessions SET expires_at=clock_timestamp()+interval '10 minutes' WHERE id=$1 AND expires_at>clock_timestamp() RETURNING expires_at"
-        : "SELECT expires_at FROM platform_sessions WHERE id=$1";
+        : 'SELECT expires_at FROM platform_sessions WHERE id=$1';
       const result = await c.query<{ expires_at: Date }>(sql, [user.session_id]);
       const expiresAt = result.rows[0]?.expires_at;
-      if (!expiresAt || +expiresAt <= Date.now()) throw new UnauthorizedException('Bitte anmelden.');
+      if (!expiresAt || +expiresAt <= Date.now())
+        throw new UnauthorizedException('Bitte anmelden.');
       return { idleMs: Math.min(600000, +expiresAt - Date.now()), token: this.rawCookie(cookie) };
     });
   }
@@ -246,35 +247,69 @@ export class PlatformService {
     });
   }
   overview(cookie: string | undefined) {
-    return this.session(cookie, false, async (c,u) => {
+    return this.session(cookie, false, async (c, u) => {
       const counts = (
         await c.query(
           "SELECT (SELECT count(*)::int FROM platform_admins a JOIN users u ON u.id=a.user_id WHERE a.revoked_at IS NULL AND u.status='active') AS admins, (SELECT count(*)::int FROM platform_admin_invitations WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now()) AS invitations, (SELECT count(*)::int FROM platform_sessions s JOIN users u ON u.id=s.user_id JOIN platform_admins a ON a.user_id=u.id WHERE s.revoked_at IS NULL AND s.expires_at>now() AND u.status='active' AND a.revoked_at IS NULL) AS sessions",
         )
       ).rows[0];
-      await c.query("SELECT set_config('app.billing_platform_hash',s.token_hash,true) FROM platform_sessions s WHERE s.id=$1",[u.session_id]);
-      const daily=(await c.query('SELECT day::text,paying,trials,ending FROM dashboard_platform_days ORDER BY day DESC LIMIT 1')).rows[0];
-      const history=(await c.query(`SELECT DISTINCT ON (date_trunc('month',day::timestamp))
+      await c.query(
+        "SELECT set_config('app.billing_platform_hash',s.token_hash,true) FROM platform_sessions s WHERE s.id=$1",
+        [u.session_id],
+      );
+      const daily = (
+        await c.query(
+          'SELECT day::text,paying,trials,ending FROM dashboard_platform_days ORDER BY day DESC LIMIT 1',
+        )
+      ).rows[0];
+      const history = (
+        await c.query(`SELECT DISTINCT ON (date_trunc('month',day::timestamp))
         day::text,paying,trials,ending FROM dashboard_platform_days
         WHERE day>=date_trunc('month',current_date)-interval '11 months'
-        ORDER BY date_trunc('month',day::timestamp),day DESC`)).rows;
+        ORDER BY date_trunc('month',day::timestamp),day DESC`)
+      ).rows;
       await c.query("SELECT set_config('app.platform_admin','true',true)");
-      const monthly=(await c.query(`WITH months AS (SELECT generate_series(date_trunc('month',now() AT TIME ZONE 'Europe/Berlin')-interval '11 months',date_trunc('month',now() AT TIME ZONE 'Europe/Berlin'),interval '1 month') m)
+      const monthly = (
+        await c.query(`WITH months AS (SELECT generate_series(date_trunc('month',now() AT TIME ZONE 'Europe/Berlin')-interval '11 months',date_trunc('month',now() AT TIME ZONE 'Europe/Berlin'),interval '1 month') m)
         SELECT to_char(m,'YYYY-MM') label,
           (SELECT count(*)::int FROM companies WHERE created_at>=m AT TIME ZONE 'Europe/Berlin' AND created_at<(m+interval '1 month') AT TIME ZONE 'Europe/Berlin') registrations,
           (SELECT count(*)::int FROM billing_notices WHERE received_at>=m AT TIME ZONE 'Europe/Berlin' AND received_at<(m+interval '1 month') AT TIME ZONE 'Europe/Berlin') notices,
-          (SELECT coalesce(sum(paid_cents),0)::float8/100 FROM billing_invoices WHERE provider_mode='live' AND state='paid' AND paid_at>=m AT TIME ZONE 'Europe/Berlin' AND paid_at<(m+interval '1 month') AT TIME ZONE 'Europe/Berlin') receipts FROM months ORDER BY m`)).rows;
-      const teams=(await c.query(`SELECT c.legal_name label,s.active_employee_count value FROM billing_subscriptions s JOIN companies c ON c.id=s.company_id WHERE c.status='active' ORDER BY value DESC,c.legal_name LIMIT 10`)).rows;
-      const referrals=(await c.query(`SELECT coalesce(rc.code,r.submitted_name,'Unbekannt') label,count(*)::int value
+          (SELECT coalesce(sum(paid_cents),0)::float8/100 FROM billing_invoices WHERE provider_mode='live' AND state='paid' AND paid_at>=m AT TIME ZONE 'Europe/Berlin' AND paid_at<(m+interval '1 month') AT TIME ZONE 'Europe/Berlin') receipts FROM months ORDER BY m`)
+      ).rows;
+      const teams = (
+        await c.query(
+          `SELECT c.legal_name label,s.active_employee_count value FROM billing_subscriptions s JOIN companies c ON c.id=s.company_id WHERE c.status='active' ORDER BY value DESC,c.legal_name LIMIT 10`,
+        )
+      ).rows;
+      const referrals = (
+        await c.query(`SELECT coalesce(rc.code,r.submitted_name,'Unbekannt') label,count(*)::int value
         FROM company_referrals r LEFT JOIN referral_codes rc ON rc.owner_user_id=r.referrer_user_id AND rc.status='active'
-        WHERE r.status='attributed' GROUP BY r.referrer_user_id,coalesce(rc.code,r.submitted_name,'Unbekannt') ORDER BY value DESC,label LIMIT 10`)).rows;
-      const reasons=(await c.query('SELECT reason label,count(*)::int value FROM billing_notices GROUP BY reason ORDER BY value DESC,reason')).rows;
-      const packages=(await c.query(`SELECT coalesce(o.name,case when cardinality(s.addons)=0 then 'Basis'
+        WHERE r.status='attributed' GROUP BY r.referrer_user_id,coalesce(rc.code,r.submitted_name,'Unbekannt') ORDER BY value DESC,label LIMIT 10`)
+      ).rows;
+      const reasons = (
+        await c.query(
+          'SELECT reason label,count(*)::int value FROM billing_notices GROUP BY reason ORDER BY value DESC,reason',
+        )
+      ).rows;
+      const packages = (
+        await c.query(`SELECT coalesce(o.name,case when cardinality(s.addons)=0 then 'Basis'
         when s.addons @> ARRAY['zeiten','arbeitsplan','abwesenheiten'] and cardinality(s.addons)=3 then 'Team'
         when cardinality(s.addons)=5 then 'Komplett' else 'Individuelle Auswahl' end) label,count(*)::int value
-        FROM billing_subscriptions s LEFT JOIN billing_offers o ON o.id=s.offer_id WHERE s.state='active' AND s.provider_mode='live' GROUP BY 1 ORDER BY value DESC,label`)).rows;
-      const languages=(await c.query('SELECT * FROM language_stats()')).rows;
-      return { ...counts, languages, database: 'connected', daily, history,monthly,teams,referrals,reasons,packages };
+        FROM billing_subscriptions s LEFT JOIN billing_offers o ON o.id=s.offer_id WHERE s.state='active' AND s.provider_mode='live' GROUP BY 1 ORDER BY value DESC,label`)
+      ).rows;
+      const languages = (await c.query('SELECT * FROM language_stats()')).rows;
+      return {
+        ...counts,
+        languages,
+        database: 'connected',
+        daily,
+        history,
+        monthly,
+        teams,
+        referrals,
+        reasons,
+        packages,
+      };
     });
   }
   admins(cookie: string | undefined) {

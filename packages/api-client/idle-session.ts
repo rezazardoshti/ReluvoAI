@@ -56,9 +56,12 @@ export function watchIdleSession({
 
   function queueActivity() {
     clearTimeout(activityTimer);
-    activityTimer = setTimeout(() => {
-      if (!checking && pendingActivity) void check(true);
-    }, Math.max(0, lastSent + activityInterval - Date.now()));
+    activityTimer = setTimeout(
+      () => {
+        if (!checking && pendingActivity) void check(true);
+      },
+      Math.max(0, lastSent + activityInterval - Date.now()),
+    );
   }
 
   const refreshTimer = setInterval(() => void check(false, true), 60_000);
@@ -76,13 +79,17 @@ export function watchIdleSession({
   };
 }
 
-export function watchBrowserSession(options: Omit<Parameters<typeof watchIdleSession>[0], 'visible'>) {
+export function watchBrowserSession(
+  options: Omit<Parameters<typeof watchIdleSession>[0], 'visible'>,
+) {
   const session = watchIdleSession({ ...options, visible: () => !document.hidden });
   const events = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const;
-  events.forEach(event => window.addEventListener(event, session.activity, { capture: true, passive: true }));
+  events.forEach((event) =>
+    window.addEventListener(event, session.activity, { capture: true, passive: true }),
+  );
   document.addEventListener('visibilitychange', session.resume);
   return () => {
-    events.forEach(event => window.removeEventListener(event, session.activity, true));
+    events.forEach((event) => window.removeEventListener(event, session.activity, true));
     document.removeEventListener('visibilitychange', session.resume);
     session.stop();
   };

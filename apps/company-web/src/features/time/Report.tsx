@@ -58,11 +58,13 @@ export function Report({
     <section className="panel panel-body time-stack" aria-label="Arbeitszeit auswerten">
       <div className="time-row time-between">
         <div className="time-section-heading">
-          <h2><InterfaceLabel label={localize("Auswertung")} /></h2>
+          <h2>
+            <InterfaceLabel label={localize('Auswertung')} />
+          </h2>
           <p>Arbeitszeiten auf einen Blick. Mitarbeiter öffnen für die Monatsabrechnung.</p>
         </div>
         <button className="button" type="button" onClick={refresh}>
-          <InterfaceLabel label={localize("Aktualisieren")} />
+          <InterfaceLabel label={localize('Aktualisieren')} />
         </button>
       </div>
       <form
@@ -73,7 +75,7 @@ export function Report({
         }}
       >
         <label>
-          <InterfaceLabel label={localize("Von")} />
+          <InterfaceLabel label={localize('Von')} />
           <input
             type="date"
             required
@@ -83,7 +85,7 @@ export function Report({
           />
         </label>
         <label>
-          <InterfaceLabel label={localize("Bis")} />
+          <InterfaceLabel label={localize('Bis')} />
           <input
             type="date"
             required
@@ -92,7 +94,9 @@ export function Report({
             onChange={(e) => setDates({ from: dates?.from ?? '', to: e.target.value })}
           />
         </label>
-        <button className="button primary"><InterfaceLabel label={localize("Zeitraum anwenden")} /></button>
+        <button className="button primary">
+          <InterfaceLabel label={localize('Zeitraum anwenden')} />
+        </button>
       </form>
       <div className="time-row time-group-switch" role="group" aria-label="Auswertung gruppieren">
         <button
@@ -101,7 +105,7 @@ export function Report({
           aria-pressed={group === 'people'}
           onClick={() => setGroup('people')}
         >
-          <InterfaceLabel label={localize("Mitarbeiter")} />
+          <InterfaceLabel label={localize('Mitarbeiter')} />
         </button>
         <button
           type="button"
@@ -127,7 +131,9 @@ export function Report({
         <>
           <dl className="time-report-totals">
             <div>
-              <dt><InterfaceLabel label={localize("Nettoarbeitszeit")} /></dt>
+              <dt>
+                <InterfaceLabel label={localize('Nettoarbeitszeit')} />
+              </dt>
               <dd>{hours(report.workingMs)}</dd>
             </div>
             <div>
@@ -154,8 +160,12 @@ export function Report({
                 <thead>
                   <tr>
                     <th>{labels[group]}</th>
-                    <th><InterfaceLabel label={localize("Nettoarbeitszeit")} /></th>
-                    <th><InterfaceLabel label={localize("Buchungen")} /></th>
+                    <th>
+                      <InterfaceLabel label={localize('Nettoarbeitszeit')} />
+                    </th>
+                    <th>
+                      <InterfaceLabel label={localize('Buchungen')} />
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

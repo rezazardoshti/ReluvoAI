@@ -51,7 +51,11 @@ export function FinishTime({ token, onDone }: { token: string; onDone: () => voi
         Sie können Ihre begonnene Arbeitszeit hier abschließen. Für weitere Buchungen wenden Sie
         sich bitte an den Firmenadmin.
       </AppearanceText>
-      {entry && <AppearanceText>Beginn: {new Date(entry.started_at).toLocaleString(interfaceLocale)}</AppearanceText>}
+      {entry && (
+        <AppearanceText>
+          Beginn: {new Date(entry.started_at).toLocaleString(interfaceLocale)}
+        </AppearanceText>
+      )}
       {error && (
         <AppearanceText accessibilityRole="alert" style={{ color: '#a22b46' }}>
           {error}

@@ -174,7 +174,7 @@ export function CompanySettings({
   return (
     <div className="company-settings">
       <SettingsSection
-        title={localize("Firmenprofil")}
+        title={localize('Firmenprofil')}
         description="Firmendaten, Anschrift und Kontakt"
         icon="companies"
       >
@@ -197,7 +197,9 @@ export function CompanySettings({
             )}
             <fieldset className="settings-profile-fieldset" disabled={busy || !settings.canEdit}>
               <div className="settings-form-group">
-                <h3><InterfaceLabel label={localize("Allgemein")} /></h3>
+                <h3>
+                  <InterfaceLabel label={localize('Allgemein')} />
+                </h3>
                 <div className="company-settings-fields">
                   {fields
                     .filter(([key]) => ['name', 'legal_form', 'industry'].includes(key))
