@@ -102,6 +102,9 @@ jobs:
       - name: Beide Webanwendungen bauen
         run: pnpm build:web
 
+      - name: Laufzeitrolle im CI-Postgres anlegen
+        run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE reluvo_app NOLOGIN"
+
       - name: API bauen und HTTP-Tests ausführen
         run: pnpm test:api
 
