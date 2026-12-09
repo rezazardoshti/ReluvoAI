@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "node --max-old-space-size=512 ../../node_modules/typescript/bin/tsc --project tsconfig.json",
+    "typecheck": "node --max-old-space-size=1536 ../../node_modules/typescript/bin/tsc --project tsconfig.json",
     "build": "pnpm typecheck && vite build",
     "preview": "vite preview",
     "test:finance-print": "node tests/finance-print.test.cjs",
