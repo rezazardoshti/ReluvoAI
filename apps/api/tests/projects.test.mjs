@@ -696,7 +696,7 @@ test(
           assert.equal(recorded.entry.break_review_status, 'needs_review');
           assert.equal((await get(platformTime + url, adminCookie)).locations.length, 1);
           assert.equal(
-            (await get(adminTime + '?q=Zeitprojekt&status=needs_review', a.cookie)).items[0].id,
+            (await get(adminTime + '?q=Zeitprojekt&status=recorded', a.cookie)).items[0].id,
             entry,
           );
           const corrected = {
