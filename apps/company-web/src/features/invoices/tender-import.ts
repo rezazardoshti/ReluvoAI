@@ -10,7 +10,7 @@ export interface TenderRow extends FinanceLine {
 }
 
 const limit = 15 * 1024 * 1024;
-const supported = /\.(?:x83|x86|xml)$/i;
+const supported = /\.(?:x83|x86|xml|pdf)$/i;
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 
 function textField(element: Element, field: string) {
@@ -69,15 +69,22 @@ export function readTenderXml(xml: string): TenderRow[] {
       description: description.replace(/\s+/gu, ' ').slice(0, 500),
       quantity: textField(item, 'Qty'),
       unit: standardUnit(textField(item, 'QU')),
-      unit_net_price: '',
+      unit_net_price: textField(item, 'UP'),
       tax_rate: '19',
     };
   });
 }
 
-export interface TenderSource {
-  name: string;
-  xml: string;
+export type TenderSource = { name: string; xml: string } | { name: string; file: File };
+function tenderSource(name: string, bytes: Uint8Array<ArrayBuffer>): TenderSource {
+  return /\.pdf$/i.test(name)
+    ? {
+        name,
+        file: new File([bytes], name.split(/[\\/]/).at(-1) ?? 'Leistungsverzeichnis.pdf', {
+          type: 'application/pdf',
+        }),
+      }
+    : { name, xml: utf8.decode(bytes) };
 }
 async function decodeStream(
   input: Uint8Array<ArrayBuffer>,
@@ -148,7 +155,7 @@ async function zipSources(bytes: Uint8Array<ArrayBuffer>) {
     const plain = method === 8 ? await decodeStream(data, 'deflate-raw', size) : data;
     if (plain.length !== size)
       throw Error('Die Dateigröße stimmt nicht mit dem ZIP-Verzeichnis überein.');
-    sources.push({ name, xml: utf8.decode(plain) });
+    sources.push(tenderSource(name, plain));
   }
   return sources;
 }
@@ -168,7 +175,7 @@ function tarSources(bytes: Uint8Array<ArrayBuffer>) {
     at += 512;
     if (at + size > bytes.length) throw Error('Das TAR-Archiv ist unvollständig.');
     if ((!header[156] || header[156] === 48) && supported.test(name))
-      sources.push({ name, xml: utf8.decode(bytes.subarray(at, at + size)) });
+      sources.push(tenderSource(name, bytes.subarray(at, at + size)));
     at += Math.ceil(size / 512) * 512;
   }
   return sources;
@@ -177,7 +184,7 @@ function tarSources(bytes: Uint8Array<ArrayBuffer>) {
 export async function readTenderFile(file: File): Promise<TenderSource[]> {
   if (!file.size || file.size > limit) throw Error('Bitte eine Datei bis 15 MB auswählen.');
   if (supported.test(file.name))
-    return [{ name: file.name, xml: utf8.decode(await file.arrayBuffer()) }];
+    return [tenderSource(file.name, new Uint8Array(await file.arrayBuffer()))];
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sources = /\.zip$/i.test(file.name)
     ? await zipSources(bytes)
@@ -186,6 +193,6 @@ export async function readTenderFile(file: File): Promise<TenderSource[]> {
       : /\.(?:tar\.gz|tgz)$/i.test(file.name)
         ? tarSources(await decodeStream(bytes, 'gzip', limit))
         : [];
-  if (!sources.length) throw Error('Keine GAEB-XML-Datei im Archiv gefunden.');
+  if (!sources.length) throw Error('Keine GAEB-XML- oder PDF-Datei im Archiv gefunden.');
   return sources;
 }
