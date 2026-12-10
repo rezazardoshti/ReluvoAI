@@ -11,7 +11,7 @@
   "scripts": {
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "typecheck": "pnpm --recursive --if-present run typecheck",
+    "typecheck": "pnpm --recursive --workspace-concurrency=1 --if-present run typecheck",
     "check": "pnpm typecheck && pnpm format:check",
     "dev:platform": "pnpm --filter @reluvoai/platform-web dev",
     "dev:company": "pnpm --filter @reluvoai/company-web dev",
@@ -24,7 +24,18 @@
     "dev:mobile:device": "pnpm --filter @reluvoai/mobile dev:device",
     "typecheck:mobile": "pnpm --filter @reluvoai/mobile typecheck",
     "check:mobile": "pnpm --filter @reluvoai/mobile check:dependencies",
-    "bundle:mobile": "pnpm --filter @reluvoai/mobile bundle:android && pnpm --filter @reluvoai/mobile bundle:ios"
+    "bundle:mobile": "pnpm --filter @reluvoai/mobile bundle:android && pnpm --filter @reluvoai/mobile bundle:ios",
+    "setup:local": "pnpm --filter @reluvoai/api run setup:local",
+    "db:up": "docker compose up -d --wait",
+    "db:stop": "docker compose stop",
+    "db:migrate": "pnpm --filter @reluvoai/api run db:migrate",
+    "admin:bootstrap": "pnpm --filter @reluvoai/api run admin:bootstrap",
+    "test:platform": "pnpm --filter @reluvoai/api run test:platform",
+    "db:up:windows": "pnpm --filter @reluvoai/api run db:up:windows",
+    "db:stop:windows": "pnpm --filter @reluvoai/api run db:stop:windows",
+    "test:platform:local": "pnpm --filter @reluvoai/api run test:local",
+    "setup:billing:tools": "node apps/api/scripts/install-stripe-cli.mjs",
+    "setup:billing:test": "node apps/api/scripts/setup-billing-prompt.mjs"
   },
   "devDependencies": {
     "prettier": "3.9.10",

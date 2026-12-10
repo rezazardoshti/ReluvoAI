@@ -2,7 +2,7 @@
 
 ## Aktueller Stand
 
-Dokumentation, Ordnerstruktur und pnpm-Workspace mit TypeScript-Basis und Prettier sind eingerichtet. Beide React-Webanwendungen sind als Grundoberflächen angelegt. Ein NestJS-Grundgerüst mit Konfiguration, Healthcheck und OpenAPI ist angelegt. Das Expo-Mobile-Grundgerüst ist angelegt. Der GitHub-Workflow ist lokal vorbereitet; ein GitHub-Lauf steht noch aus. Datenbank und Anmeldung sind noch nicht implementiert.
+Dokumentation, pnpm-Workspace, TypeScript und Prettier sind eingerichtet. Die SaaS-Plattform enthält eine echte Superadmin-Anmeldung und Verwaltung mit PostgreSQL. Firmen-Web und Expo-Mobile bleiben Grundgerüste. Der ursprüngliche GitHub-Lauf war erfolgreich; die erweiterten PostgreSQL-Prüfungen sind nach dem nächsten Push nachzuweisen.
 
 ## Werkzeuge
 
@@ -47,7 +47,7 @@ Firmen-Web: http://127.0.0.1:5174
 
 Beenden jeweils mit Strg+C. Die Server lauschen nur auf der lokalen Adresse; belegte Ports führen zu einem Fehler statt zu einem stillen Portwechsel.
 
-`pnpm build:web` prüft und baut beide Webanwendungen. Navigation und leere Zustände sind vorhanden, aber keine Anmeldung, Backend-Verbindung oder Datenspeicherung. Diese ungeschützten Vorschauen sind kein produktives Verwaltungssystem.
+`pnpm build:web` prüft und baut beide Webanwendungen. Plattform-Web verwendet das Backend für Anmeldung und Verwaltung. Firmen-Web bleibt eine ungeschützte Grundvorschau ohne gespeicherte Firmendaten. Eine öffentliche Produktivbereitstellung ist noch nicht eingerichtet.
 
 Der GitHub-Workflow ist lokal vorbereitet. Auslöser, Prüfumfang und die noch offene Ausführung auf GitHub sind in [ci.md](ci.md) dokumentiert.
 
@@ -92,3 +92,11 @@ Native iOS-Builds benötigen eine geeignete macOS-/Xcode-Umgebung oder einen sp�
 ## Geheimnisse und Daten
 
 Keine Zugangsdaten, Tokens oder echten Personaldaten einchecken. Die Datei apps/api/.env.example enthält ausschließlich lokale Vorgaben, keine Geheimnisse. Entwicklung verwendet synthetische Daten.
+
+## SaaS-Plattform mit Datenbank
+
+Die freigegebene Superadmin-Plattform benötigt PostgreSQL. Einrichtung, nativer Windows-Start als Docker-Alternative, einmaliger erster Zugang und Sicherheitsregeln stehen in [Superadmin-Plattform](superadmin.md). pnpm test:platform:local verwendet eine getrennte lokale Testdatenbank und isolierte Testschemas. Echte Konten werden dabei nicht gesperrt oder verändert.
+
+## Prüfungen auf Rechnern mit wenig freiem Arbeitsspeicher
+
+Die vollständigen Web-Typprüfungen verwenden den im Workspace festgelegten TypeScript-Compiler mit 512 MB maximalem JavaScript-Heap. Die Typprüfung von Bibliotheken bleibt aktiviert; es wird kein skipLibCheck gesetzt. Die rekursive Workspace-Typprüfung läuft nacheinander. Diese Begrenzung betrifft nur den Prüfprozess, nicht die Webanwendung oder den API-Server.

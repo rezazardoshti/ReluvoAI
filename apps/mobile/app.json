@@ -1,10 +1,31 @@
 {
   "expo": {
-    "name": "ReluvoAI",
+    "name": "ReluvoAI Team",
     "slug": "reluvoai-mobile",
+    "scheme": "reluvoai",
     "version": "0.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
-    "platforms": ["ios", "android"]
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android"],
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ReluvoAI kann beim Arbeitsbeginn und Arbeitsende einen Standortpunkt für Ihre Zeitbuchung erfassen.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ReluvoAI verwendet die von dir ausgewählten Fotos als Anhang im Postfach.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications"
+    ]
   }
 }

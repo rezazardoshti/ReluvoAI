@@ -8,3 +8,9 @@ coverage/
 .expo/
 *.log
 .DS_Store
+
+# Lokale PostgreSQL-Laufzeit und Daten; niemals einchecken
+.local/
+
+# Lokale Web-Builds
+/apps/*/dist-*/

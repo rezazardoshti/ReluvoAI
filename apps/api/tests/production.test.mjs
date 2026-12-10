@@ -3,6 +3,8 @@ import test from 'node:test';
 
 test('Produktionsmodus gibt keine interaktive API-Dokumentation frei', async () => {
   process.env.NODE_ENV = 'production';
+  process.env.PLATFORM_URL = 'https://platform.example.test';
+  process.env.COMPANY_URL = 'https://company.example.test';
   process.env.API_HOST = '127.0.0.1';
   process.env.API_PORT = '3000';
   process.env.API_DOCS_ENABLED = 'true';

@@ -1,15 +1,9 @@
-# Firmen-Web
+# ReluvoAI Firmen-Web
 
-Eigenständige React-/Vite-Anwendung für Firmeninhaber und berechtigte Admins.
+Öffentliche Startseite, Firmenregistrierung, lokale Bestätigung, eigene Anmeldung und geschütztes Dashboard sind getrennte Bereiche. Pflichtfelder tragen einen Stern und werden auch im Backend geprüft.
 
-Vom Repository-Hauptordner:
+Lokal: pnpm dev:company auf http://127.0.0.1:5174. Der Proxy /v1/company verbindet die Anwendung mit dem NestJS-Backend. COMPANY_API_TARGET kann den lokalen Zielserver ändern.
 
-```powershell
-pnpm dev:company
-```
+Fach-Apps liegen in getrennten Verzeichnissen unter src/features und werden einzeln nachgeladen. Ihre Geschäftsfunktionen sind in Vorbereitung; keine Kachel erteilt eine Modulbuchung oder Backend-Berechtigung.
 
-Lokale Adresse: http://127.0.0.1:5174
-
-Navigation und Grundansichten sind vorhanden. Keine Anmeldung, Backend-Verbindung, Speicherung oder Fachaktionen. Die Vorschau prüft keine Rechte und darf nicht als geschützte Verwaltungsanwendung veröffentlicht werden.
-
-`pnpm --filter @reluvoai/company-web build` prüft Typen und erzeugt einen lokalen Build. `preview` zeigt diesen auf Port 6174. Das Original-Logo wird direkt aus assets/branding importiert und vom Build gebündelt.
+[Einrichtung und Firmenabläufe](../../docs/company-onboarding.md), [freigegebenes Datenmodell](../../docs/company-registration-review.md), [Modularchitektur](../../docs/modular-apps.md). E-Mail-Versand und öffentliche Vertragsbestätigung sind noch nicht eingerichtet.

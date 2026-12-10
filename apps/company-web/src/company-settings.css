@@ -1,0 +1,229 @@
+.settings-page,
+.company-settings {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.settings-section {
+  border: 1px solid #e7deef;
+  border-radius: 16px;
+  background: #fff;
+  overflow: clip;
+}
+.settings-section > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 21px 23px;
+  min-height: 88px;
+  cursor: pointer;
+  color: #3b284b;
+  transition: background 0.15s;
+}
+.settings-section > summary::-webkit-details-marker {
+  display: none;
+}
+.settings-section > summary:hover {
+  background: #fcfaff;
+}
+.settings-section > summary:focus-visible {
+  outline: 3px solid #b696d6;
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+.settings-section-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid #e7daef;
+  border-radius: 13px;
+  background: #f6f0fb;
+  color: #79549a;
+}
+.settings-section-icon .icon {
+  width: 22px;
+  height: 22px;
+}
+.settings-section-heading {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.settings-section-heading > strong {
+  font-size: 0.97rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.settings-section-heading > span {
+  color: #83708f;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.settings-section-chevron {
+  display: grid;
+  place-items: center;
+  color: #927ba3;
+  transition: transform 0.2s;
+}
+.settings-section[open] > .settings-section-body {
+  border-top: 1px solid #eee7f3;
+}
+.settings-section[open] > summary .settings-section-chevron {
+  transform: rotate(90deg);
+}
+.settings-section-body {
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+}
+.settings-section-body > .panel {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.settings-section-body .notification-preferences > div:first-child {
+  display: none;
+}
+.settings-profile-fieldset {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 24px;
+}
+.settings-form-group {
+  display: grid;
+  gap: 14px;
+}
+.settings-form-group + .settings-form-group {
+  padding-top: 22px;
+  border-top: 1px solid #eee7f3;
+}
+.settings-form-group h3 {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #735888;
+}
+.settings-form-group .company-settings-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px 20px;
+  min-width: 0;
+}
+.settings-form-group label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #4d3a5d;
+}
+.settings-form-group .industry-field > label,
+.settings-form-group .industry-other > label {
+  display: block;
+}
+.settings-form-group :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid #ded2e9;
+  border-radius: 9px;
+  background: #fff;
+  color: #30203e;
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 400;
+}
+.settings-form-group :is(input, select):focus-visible {
+  outline: 3px solid #c6addc;
+  outline-offset: 2px;
+}
+.settings-profile-fieldset:disabled {
+  opacity: 0.75;
+}
+.settings-success {
+  padding: 12px 15px;
+  margin: 0 0 16px;
+  border: 1px solid #cce6d7;
+  border-radius: 10px;
+  background: #edf8f2;
+  color: #23654c;
+  font-size: 0.85rem;
+}
+.settings-permission {
+  padding: 12px 15px;
+  margin: 0 0 18px;
+  color: #7d641e;
+  background: #fff9e9;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.settings-logo-layout {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.settings-logo-preview {
+  min-height: 160px;
+  padding: 16px;
+  border: 1px solid #eee5f4;
+  border-radius: 14px;
+  background: #faf8fc;
+  display: grid;
+  place-items: center;
+  color: #8b7898;
+  font-size: 0.82rem;
+}
+.settings-logo-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+}
+.settings-section-body .company-image-picker {
+  display: grid;
+  gap: 10px;
+}
+.settings-section-body .company-image-selection img {
+  max-width: 140px;
+  max-height: 140px;
+  object-fit: contain;
+}
+@media (max-width: 650px) {
+  .settings-section > summary {
+    padding: 17px;
+    gap: 12px;
+  }
+  .settings-section-body {
+    padding: 18px;
+  }
+  .settings-form-group .company-settings-fields {
+    grid-template-columns: 1fr;
+  }
+  .settings-logo-layout {
+    grid-template-columns: 1fr;
+  }
+  .settings-logo-preview {
+    max-width: 240px;
+    width: 100%;
+  }
+  .settings-section-heading > span {
+    font-size: 0.77rem;
+  }
+}

@@ -1,54 +1,51 @@
 # ReluvoAI Mobile
 
-React-Native-Grundgerüst mit Expo für Android und iOS. Lokale Ansichten: Heute, Meine Zeiten und Profil. Die untere Navigation wechselt zwischen diesen Ansichten; Android-Zurück führt zunächst zu Heute zurück.
+Mitarbeiter-App für iPhone und Android mit Expo / React Native. Das Original-Logo und die violett-weiße Gestaltung bleiben erhalten.
 
-Keine Anmeldung, API-Verbindung, Datenspeicherung oder echte Zeitbuchung. Die Oberfläche bildet zunächst den Mitarbeiterbereich ab. Verwaltungsfunktionen für Inhaber und Admins folgen nach Anmeldung und Berechtigungen.
+## Bereiche
 
-## Starten
+- Heute: Zeiterfassung und Schnellzugriff auf die Arbeitsbereiche.
+- Zeiterfassung: Start/Ende, Projekte, Pausen nach Firmeneinstellung, Monatsübersicht, Nachträge und begründete Korrekturen.
+- Arbeitsplan: Eigene Einsätze und, wenn durch die Firma freigegeben, der veröffentlichte Teamplan.
+- Postfach: Nachrichten, optionale Betreffzeile, Dateien und Galerie, Anhänge und persönlicher Papierkorb.
+- Abwesenheiten: Urlaub, Krankmeldung und sonstige Abwesenheiten; Jahreswerte und Resturlaub.
+- Mein Konto: Profil, Mitarbeiterfoto, Passwort und eigene Sitzungen.
 
-Vom Repository-Hauptordner:
+Das Menü liegt links, das Logo rechts. Abmelden ist im Seitenmenü. Eine Abmeldung widerruft die aktuelle Sitzung über die bestehende API und entfernt den lokalen Zugang; auch der bisherige Offline-Fall bleibt erhalten. Das Menü lässt sich über Schließen, den Hintergrund und Android-Zurück schließen. Lange Listen sind scrollbar.
 
-```powershell
-pnpm dev:mobile
-```
+## Lokal starten
 
-Expo startet auf Port 8081, zunächst nur lokal. Dies ist ein Metro-Entwicklungsserver, keine mobile Webanwendung und keine installierbare APK/IPA.
+Vom Repository-Hauptordner auf E::
 
-Für Expo Go auf einem echten Gerät im gleichen vertrauenswürdigen WLAN:
+    pnpm dev:mobile:device
 
-```powershell
-pnpm dev:mobile:device
-```
+Der Entwicklungsserver verwendet Port 8081. Expo Go und Entwicklungsrechner müssen über dasselbe lokale Netzwerk erreichbar sein. Die API-Adresse steht lokal in apps/mobile/.env; diese Datei enthält keine Produktionsfreigabe.
 
-Den angezeigten QR-Code mit der zum SDK passenden Expo-Go-App öffnen. Windows-Firewall und lokales Netzwerk müssen die Verbindung erlauben. Kein Tunnel oder externer Build-Dienst ist eingerichtet.
+Die Browseroberflächen laufen getrennt:
+
+    pnpm dev:platform
+    pnpm dev:company
 
 ## Prüfen
 
-```powershell
-pnpm typecheck:mobile
-pnpm check:mobile
-pnpm bundle:mobile
-```
+    pnpm typecheck:mobile
+    pnpm check:mobile
+    pnpm bundle:mobile
 
-Die Paketprüfung vergleicht direkte Abhängigkeiten mit den Expo-SDK-Vorgaben. Der Bundle-Befehl erzeugt Android- und iOS-JavaScript-/Asset-Exporte unter apps/mobile/dist. Diese Prüfexporte deaktivieren Bytecode und sind keine Release-Artefakte. Das sind keine signierten nativen Builds und kein Nachweis eines Tests auf einem Gerät.
+Der letzte Befehl exportiert die JavaScript- und Asset-Pakete für Android und iOS. Solche Exporte sind keine signierten APK-/AAB-/IPA-Dateien und ersetzen keinen echten Gerätetest.
 
-## Nachgewiesener Prüfstand
+## Verbindung und Berechtigungen
 
-Am 03.11.2026 erfolgreich: TypeScript-Typprüfung, Expo-Paketkompatibilität sowie Android- und iOS-JavaScript-/Asset-Export einschließlich Original-Logo. Die React-Auflösung für Mobile, React Native und Expo wurde auf dieselbe Version geprüft.
+Die App verwendet ihre bestehende Mitarbeiter-API und SecureStore. Produktive API-Verbindungen müssen HTTPS verwenden; HTTP bleibt auf Entwicklung beschränkt. Standortpunkte werden nur bei den vorgesehenen Buchungen und gemäß Firmeneinstellung erfasst, ohne Hintergrundortung. Dateien und Galerie verwenden weiterhin die vorhandenen Systemauswahlen.
 
-Ein echter Geräte-/Simulator-Test sowie signierte APK-/IPA-Builds sind noch offen.
+## Store-Vorbereitung
 
-## Umgebung und Grenzen
+Beide Zielplattformen sind in app.json konfiguriert. Für die Veröffentlichung fehlen noch verbindliche App-Kennungen, Entwicklerkonten und Signierung, Produktions-API, Store-Grafiken, Datenschutz-/Supportangaben sowie native Gerätetests. Es wurde keine Veröffentlichung ausgelöst.
 
-- Expo SDK 58, React Native 0.88.1 und die von Expo vorgesehene React-Version 19.3.0.
-- TypeScript 6.0.3 ist nur im Mobile-Paket fixiert; andere Pakete behalten ihre geprüften Versionen.
-- React DOM ist ausschließlich als passende Expo-Abhängigkeit fixiert; die App konfiguriert keinen Web-Zielkanal.
-- Die Webanwendungen haben eigene React-Paketkontexte. Es wird kein React-Komponentencode zwischen Web und Native geteilt.
-- Metro verwendet die automatische Expo-Konfiguration für pnpm-Workspaces.
-- Farben werden über @reluvoai/design-tokens/native eingebunden; das Original-Logo wird unverändert aus assets/branding geladen.
-- Für native Android-Builds fehlen bislang nachgewiesene Android-Studio-/SDK-Werkzeuge.
-- Native iOS-Builds benötigen macOS/Xcode oder einen gesondert freigegebenen Build-Dienst.
-- App-Kennungen, Store-Icon, Signierung und Store-Veröffentlichung sind noch offen.
-- Eine gezeigte persönliche Ansicht ist keine serverseitige Rechteprüfung.
+Der konkrete Prüfstand und die offenen Schritte stehen in docs/mobile-release-review.md im Repository-Hauptordner.
 
-Vor Datenbank- oder Tabellenänderungen gilt weiterhin docs/database-review.md.
+## Mitteilungen
+
+Es gibt ausdrücklich keine mobile Glocke. Neue Hinweise erscheinen in der geöffneten App; persönliche Kategorien lassen sich unter Mein Konto / Mitteilungseinstellungen ändern. Die Mitteilungs-API prüft bei jedem Öffnen erneut Firma, Sitzung und Zielberechtigung.
+
+Echte Push-Mitteilungen außerhalb der App benötigen einen eigenen nativen Build und eingerichtete Expo-/FCM-/APNs-Zugänge. In Expo Go ist der Push-Schalter entsprechend gesperrt. Die installierten Bibliotheken und die Konfiguration bereiten diese Funktion vor; der Server sendet ohne bewusste Konfiguration keine externen Push-Mitteilungen. Die konkreten Voraussetzungen stehen in docs/notifications-review.md.

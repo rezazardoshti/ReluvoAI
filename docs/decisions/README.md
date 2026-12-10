@@ -45,3 +45,7 @@ Stand: 03.11.2026. Struktur und erster Dokumentationsschritt wurden im Chat frei
 | T-03 | Staginganbieter, Region und Verantwortung  | Vor Deployment                          |
 
 Neue Entscheidungen erhalten eine eigene Datei mit Kontext, Alternativen, Entscheidung, Folgen und Freigabestatus.
+
+- [0006: SaaS-Plattform und Superadmin-Zugang](0006-platform-superadmins.md)
+
+- [0007: Firmenzugang und getrennte Fach-Apps](0007-company-onboarding.md)

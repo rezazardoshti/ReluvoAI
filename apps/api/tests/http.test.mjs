@@ -18,7 +18,8 @@ test('HTTP-Healthcheck und OpenAPI-Vertrag stimmen überein', async () => {
     const contractResponse = await fetch(base + '/openapi.json');
     assert.equal(contractResponse.status, 200);
     const contract = await contractResponse.json();
-    assert.deepEqual(Object.keys(contract.paths), ['/v1/health']);
+    assert.ok(contract.paths['/v1/health']);
+    assert.ok(contract.paths['/v1/platform/auth/login']);
     assert.equal(
       contract.paths['/v1/health'].get.responses['200'].content['application/json'].schema.$ref,
       '#/components/schemas/HealthResponseDto',

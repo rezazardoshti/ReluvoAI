@@ -2,18 +2,18 @@
 
 ## Status und Aktivierung
 
-Der Workflow .github/workflows/ci.yml ist lokal vorbereitet. Ein tatsächlicher GitHub-Lauf ist erst nach Commit und Push nachgewiesen. GitHub Actions muss für das Repository verfügbar und aktiviert sein.
+Der erste Grundgerüst-Lauf auf GitHub war vollständig erfolgreich. Die Erweiterung um PostgreSQL-Integrationstests ist lokal vorbereitet und muss nach dem nächsten Push auch auf GitHub nachgewiesen werden.
 
 Auslöser: Push nach main, Pull Request mit Ziel main und manueller Start über Actions. Ein Push auf einen anderen Branch ohne Pull Request startet diesen Workflow nicht.
 
 ## Prüfbereiche
 
-| GitHub-Prüfung   | Inhalt                                                                        |
-| ---------------- | ----------------------------------------------------------------------------- |
-| Format und Typen | Formatierung, Typprüfung aller vorhandenen Pakete und Expo-SDK-Kompatibilität |
-| Web und API      | Builds beider React-Webanwendungen sowie API-Build und vier API-Tests         |
-| Mobile (android) | Android-JavaScript-/Asset-Export                                              |
-| Mobile (ios)     | iOS-JavaScript-/Asset-Export                                                  |
+| GitHub-Prüfung   | Inhalt                                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Format und Typen | Formatierung, Typprüfung aller vorhandenen Pakete und Expo-SDK-Kompatibilität                                              |
+| Web und API      | Builds beider React-Webanwendungen sowie API-Build, Konfigurations-/HTTP-Tests und PostgreSQL-Superadmin-Integrationstests |
+| Mobile (android) | Android-JavaScript-/Asset-Export                                                                                           |
+| Mobile (ios)     | iOS-JavaScript-/Asset-Export                                                                                               |
 
 Web/API und beide Mobile-Läufe beginnen erst nach erfolgreichen allgemeinen Prüfungen. Fehler brechen den jeweiligen Job ab; überholte Läufe desselben Branches oder Pull Requests werden abgebrochen.
 
@@ -26,13 +26,13 @@ Web/API und beide Mobile-Läufe beginnen erst nach erfolgreichen allgemeinen Pr�
 - Paketcache über die Lockdatei; node_modules wird je Job frisch aufgebaut.
 - Actions auf verifizierte vollständige Commit-SHAs fixiert; Kommentare nennen die Release-Versionen.
 
-Die lokale Node.js-Version bleibt unverändert. Der erste GitHub-Lauf prüft zusätzlich Linux und Node 24.22.2. Lokale Ergebnisse unter Node 22.14.0 ersetzen diesen Nachweis nicht.
+Die lokale Node.js-Version bleibt unverändert. Der erste GitHub-Lauf prüft zusätzlich Linux und Node 24.22.2. Lokale Ergebnisse unter Node 22.14.0 ersetzen diesen Nachweis für spätere Änderungen nicht.
 
 Die Expo-Paketprüfung gleicht die direkten Abhängigkeiten mit den offiziellen Empfehlungen für das installierte SDK ab und benötigt Netzwerkzugriff. Diese Empfehlungen können sich ändern; es findet keine automatische Aktualisierung statt. Die anschließenden Mobile-Exporte laufen offline mit den installierten Paketen. Die Build-Versionen bleiben durch die Lockdatei fixiert. Dies ist keine Prüfung auf Sicherheitslücken.
 
 ## Grenzen
 
-Keine PostgreSQL-Services, Datenbank, Tabellen, Migrationen, Cloud-Zugangsdaten, Deployments oder Store-Veröffentlichungen. Es werden keine Build-Artefakte veröffentlicht. Die Mobile-Läufe sind JavaScript-/Asset-Prüfexporte ohne Bytecode, keine nativen APK-/IPA-Builds oder Gerätetests.
+Der Web/API-Job startet einen kurzlebigen PostgreSQL-18.6-Service mit ausschließlich für diesen Testlauf vorgesehenen Zugangsdaten. Die Tests erzeugen und entfernen isolierte Schemas mit den fünf freigegebenen Plattformtabellen. Es gibt keinen Zugriff auf Entwicklungs- oder Produktivdaten, keine Cloud-Zugangsdaten, Deployments oder Store-Veröffentlichungen. Es werden keine Build-Artefakte veröffentlicht. Die Mobile-Läufe sind JavaScript-/Asset-Prüfexporte ohne Bytecode, keine nativen APK-/IPA-Builds oder Gerätetests.
 
 Der Workflow nutzt nur Lesezugriff auf Repository-Inhalte und benötigt keine selbst angelegten Secrets. Eine Branch-Schutzregel wurde nicht eingerichtet. Pflichtprüfungen vor dem Merge können nach dem ersten erfolgreichen GitHub-Lauf separat konfiguriert werden.
 
