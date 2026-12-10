@@ -1,4 +1,5 @@
 export const invoiceUnitGroups: ReadonlyArray<{
+  system: 'general' | 'metric' | 'imperial';
   label: string;
   units: Readonly<Record<string, string>>;
 }>;
