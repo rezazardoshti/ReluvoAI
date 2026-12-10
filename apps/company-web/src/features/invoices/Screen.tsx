@@ -17,11 +17,13 @@ import {
   type FinanceDirection,
   type FinancePage,
   type FinanceSupport,
+  type ProjectBalance,
 } from '../../../../../packages/api-client/finance';
 import { useCompanyId, useCompanyManagement } from '../../CompanyContext';
 import { Icon } from '../../Icon';
 import { FinanceDialog } from './FinanceDialog';
 import { FinanceEditor } from './FinanceEditor';
+import { TenderList } from './TenderList';
 import { TenderWorkspace } from './TenderWorkspace';
 import { TenderMeasurement } from './TenderMeasurement';
 import { financeBase, financeRequest } from './finance-api';
@@ -32,16 +34,14 @@ const areas = [
     id: 'purchase',
     label: 'Einkäufe',
     icon: 'documents',
-    description: 'Rechnungen und Belege erfassen',
   },
-  { id: 'sale', label: 'Verkäufe', icon: 'invoices', description: 'Kundenrechnungen vorbereiten' },
+  { id: 'sale', label: 'Verkäufe', icon: 'invoices' },
   {
     id: 'payroll',
     label: 'Personalabrechnung',
     icon: 'people',
-    description: 'Lohnvorbereitung und Unterlagen',
   },
-  { id: 'cash', label: 'Tagesumsatz', icon: 'time', description: 'Verkäufe und Kassenübersicht' },
+  { id: 'cash', label: 'Tagesumsatz', icon: 'time' },
 ] as const;
 const displayDate = (v: string | null) => (v ? v.split('-').reverse().join('.') : '—');
 const historyLabels: Record<string, string> = {
@@ -207,7 +207,7 @@ function Workspace({ company }: { company: string }) {
   const { localize, language: interfaceLocale } = useInterfaceText();
 
   const [area, setArea] = useState<Area>('purchase');
-  const [filters, setFilters] = useState({ q: '', state: 'all', month: '' }),
+  const [filters, setFilters] = useState({ q: '', state: 'all', month: '', project: '' }),
     [applied, setApplied] = useState(filters);
   const [cursors, setCursors] = useState<(string | null)[]>([null]),
     [page, setPage] = useState(0),
@@ -220,8 +220,29 @@ function Workspace({ company }: { company: string }) {
       direction: FinanceDirection;
       detail: FinanceDetail | null;
     } | null>(null);
-  const [createMenu, setCreateMenu] = useState(false);
-  const [tenderMode, setTenderMode] = useState<'offer' | 'measurement' | null>(null);
+  const [saleTab, setSaleTab] = useState<'invoice' | 'offer' | 'measurement'>('invoice');
+  const [projects, setProjects] = useState<ProjectBalance[]>([]);
+  const [projectError, setProjectError] = useState(false);
+  const [projectRetry, setProjectRetry] = useState(0);
+  const [tenderMode, setTenderMode] = useState<
+    { kind: 'offer'; id?: string } | { kind: 'measurement'; id: string } | null
+  >(null);
+  const [tenderRefresh, setTenderRefresh] = useState(0);
+  useEffect(() => {
+    if (area !== 'sale') return;
+    let active = true;
+    setProjectError(false);
+    financeRequest<{ items: ProjectBalance[] }>(company, '/project-balances')
+      .then(({ items }) => {
+        if (active) setProjects(items);
+      })
+      .catch(() => {
+        if (active) setProjectError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [area, company, projectRetry]);
   const [detail, setDetail] = useState<FinanceDetail | null>(null),
     [opening, setOpening] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -261,7 +282,7 @@ function Workspace({ company }: { company: string }) {
     setRefresh((v) => v + 1);
     if (id) void open(id);
   }
-  const isDocuments = area === 'purchase' || area === 'sale';
+  const isDocuments = area === 'purchase' || (area === 'sale' && saleTab === 'invoice');
   const cursor = cursors[page] ?? null;
   useEffect(() => {
     if (!notice) return;
@@ -281,6 +302,7 @@ function Workspace({ company }: { company: string }) {
       query.set('from', applied.month + '-01');
       query.set('to', applied.month + '-' + String(end));
     }
+    if (area === 'sale' && applied.project) query.set('project', applied.project);
     if (cursor) query.set('after', cursor);
     financeRequest<FinancePage>(company, '/documents?' + query.toString())
       .then((v) => {
@@ -311,7 +333,7 @@ function Workspace({ company }: { company: string }) {
     setRefresh((v) => v + 1);
   }
   function reset() {
-    const empty = { q: '', state: 'all', month: '' };
+    const empty = { q: '', state: 'all', month: '', project: '' };
     setFilters(empty);
     setApplied(empty);
     setPage(0);
@@ -357,16 +379,6 @@ function Workspace({ company }: { company: string }) {
   }
   return (
     <div className="finance-workspace">
-      <div className="finance-intro">
-        <span className="finance-symbol" aria-hidden="true">
-          <Icon name="invoices" />
-        </span>
-        <div>
-          <h2>Belege und Abrechnungen</h2>
-          <p>Belege, Personalabrechnung und Tagesumsätze.</p>
-        </div>
-        <span className="finance-stage">Finanzverwaltung</span>
-      </div>
       <nav className="finance-areas" aria-label="Finanzbereiche">
         {areas.map((a) => (
           <button
@@ -381,18 +393,51 @@ function Workspace({ company }: { company: string }) {
             </span>
             <span>
               <strong>{a.label}</strong>
-              <small>{a.description}</small>
             </span>
           </button>
         ))}
       </nav>
+      {area === 'sale' && (
+        <nav className="finance-sales-nav" aria-label={localize('Verkaufsbereiche')}>
+          {(
+            [
+              ['invoice', 'Rechnungen'],
+              ['offer', 'Angebote'],
+              ['measurement', 'Aufmaße'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={saleTab === id}
+              onClick={() => setSaleTab(id)}
+            >
+              {localize(label)}
+            </button>
+          ))}
+        </nav>
+      )}
+      {area === 'sale' && projectError && (
+        <div className="finance-error" role="alert">
+          {localize('Projektfilter konnte nicht geladen werden.')}
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => setProjectRetry((n) => n + 1)}
+          >
+            {localize('Erneut versuchen')}
+          </button>
+        </div>
+      )}
       {notice && (
         <p className="finance-success" role="status">
           {notice}
         </p>
       )}
       {isDocuments ? (
-        <section className="finance-panel">
+        <section
+          className={area === 'sale' ? 'finance-panel finance-invoice-list' : 'finance-panel'}
+        >
           <div className="finance-section-heading">
             <div>
               <h2>{area === 'purchase' ? 'Einkaufsbelege' : 'Verkaufsrechnungen'}</h2>
@@ -405,13 +450,9 @@ function Workspace({ company }: { company: string }) {
             <button
               type="button"
               className="button primary"
-              onClick={() =>
-                area === 'purchase'
-                  ? setEditor({ direction: area, detail: null })
-                  : setCreateMenu(true)
-              }
+              onClick={() => setEditor({ direction: area, detail: null })}
             >
-              + {area === 'purchase' ? 'Einkauf erfassen' : 'Erstellen'}
+              + {localize(area === 'purchase' ? 'Beleg erfassen' : 'Neue Rechnung')}
             </button>
           </div>
           <form className="finance-filters" onSubmit={apply}>
@@ -425,7 +466,11 @@ function Workspace({ company }: { company: string }) {
                   type="search"
                   value={filters.q}
                   maxLength={200}
-                  placeholder={localize('Name oder Rechnungsnummer')}
+                  placeholder={localize(
+                    area === 'sale'
+                      ? 'Kunde, Projekt oder Rechnungsnummer'
+                      : 'Name oder Rechnungsnummer',
+                  )}
                   onChange={(e) => setFilters((v) => ({ ...v, q: e.target.value }))}
                 />
               </div>
@@ -456,6 +501,23 @@ function Workspace({ company }: { company: string }) {
                 <option value="finalized">Bestätigt / ausgestellt</option>
               </select>
             </label>
+            {area === 'sale' && (
+              <label className="finance-field">
+                <span>{localize('Projekt')}</span>
+                <select
+                  value={filters.project}
+                  onChange={(e) => setFilters((v) => ({ ...v, project: e.target.value }))}
+                >
+                  <option value="">{localize('Alle Projekte')}</option>
+                  {projects.map(({ id, name, project_number, status }) => (
+                    <option key={id} value={id}>
+                      {name} · PRJ-{project_number}
+                      {status === 'archived' ? ' · ' + localize('Archiviert') : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="finance-actions">
               <button type="submit" className="button primary">
                 <InterfaceLabel label={localize('Filtern')} />
@@ -634,70 +696,50 @@ function Workspace({ company }: { company: string }) {
             </div>
           </footer>
         </section>
+      ) : area === 'sale' ? (
+        <TenderList
+          key={saleTab}
+          company={company}
+          projects={projects}
+          refresh={tenderRefresh}
+          measurements={saleTab === 'measurement'}
+          onCreate={() => setTenderMode({ kind: 'offer' })}
+          onOpen={(id, measurement) =>
+            setTenderMode(measurement ? { kind: 'measurement', id } : { kind: 'offer', id })
+          }
+        />
       ) : area === 'payroll' ? (
         <PayrollWorkspace company={company} />
       ) : (
         <CashWorkspace company={company} />
       )}
-      {isDocuments && (
-        <p className="finance-footnote">
-          Belege werden erst nach Ihrer Prüfung übernommen. Bestätigte Rechnungen und Zahlungen
-          bleiben nachvollziehbar erhalten.
-        </p>
+      {tenderMode?.kind === 'offer' && (
+        <TenderWorkspace
+          company={company}
+          initialId={tenderMode.id}
+          onClose={() => {
+            setTenderMode(null);
+            setTenderRefresh((n) => n + 1);
+          }}
+          onMeasurement={(id) => {
+            setTenderRefresh((n) => n + 1);
+            setSaleTab('measurement');
+            setTenderMode({ kind: 'measurement', id });
+          }}
+        />
       )}
-      {createMenu && (
-        <FinanceDialog
-          title="Erstellen"
-          description="Was möchten Sie vorbereiten?"
-          onClose={() => setCreateMenu(false)}
-        >
-          <div className="finance-dialog-body finance-create-options">
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => {
-                setCreateMenu(false);
-                setEditor({ direction: 'sale', detail: null });
-              }}
-            >
-              <strong>Rechnung</strong>
-              <small>Rechnung manuell oder mit Originalbeleg vorbereiten.</small>
-            </button>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => {
-                setCreateMenu(false);
-                setTenderMode('offer');
-              }}
-            >
-              <strong>Angebot aus Ausschreibung</strong>
-              <small>Leistungsverzeichnis einlesen und Preise ergänzen.</small>
-            </button>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => {
-                setCreateMenu(false);
-                setTenderMode('measurement');
-              }}
-            >
-              <strong>Rechnung aus Aufmaß</strong>
-              <small>Ausgeführte Mengen in eine Rechnung übernehmen.</small>
-            </button>
-          </div>
-        </FinanceDialog>
-      )}
-      {tenderMode === 'offer' && (
-        <TenderWorkspace company={company} onClose={() => setTenderMode(null)} />
-      )}
-      {tenderMode === 'measurement' && (
+      {tenderMode?.kind === 'measurement' && (
         <TenderMeasurement
           company={company}
+          initialId={tenderMode.id}
           onClose={() => setTenderMode(null)}
           onInvoice={(id) => {
             setTenderMode(null);
+            setSaleTab('invoice');
+            setPage(0);
+            setCursors([null]);
             setRefresh((value) => value + 1);
+            setTenderRefresh((n) => n + 1);
             void open(id);
           }}
         />

@@ -3,7 +3,7 @@ import { financeEstimate, financeMoney } from '../../../../../packages/api-clien
 import { FinanceDialog } from './FinanceDialog';
 import { financeRequest } from './finance-api';
 import { FinancePrintButton } from './FinancePrint';
-import type { SavedTender, TenderSummary } from './TenderWorkspace';
+import type { SavedTender } from './TenderWorkspace';
 
 const pageSize = 20;
 function measuredValue(value: string) {
@@ -16,50 +16,38 @@ function quantityString(value: bigint) {
 
 export function TenderMeasurement({
   company,
+  initialId,
   onClose,
   onInvoice,
 }: {
   company: string;
+  initialId: string;
   onClose: () => void;
   onInvoice: (id: string) => void;
 }) {
-  const [offers, setOffers] = useState<TenderSummary[]>([]);
   const [offer, setOffer] = useState<SavedTender | null>(null);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [page, setPage] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    financeRequest<{ items: TenderSummary[] }>(company, '/tenders')
-      .then(({ items }) => {
-        if (active) setOffers(items);
+    financeRequest<SavedTender>(company, '/tenders/' + initialId)
+      .then((value) => {
+        if (active) setOffer(value);
       })
       .catch(() => {
-        if (active) setError('Angebote konnten nicht geladen werden.');
+        if (active) setError('Angebot konnte nicht geladen werden.');
+      })
+      .finally(() => {
+        if (active) setBusy(false);
       });
     return () => {
       active = false;
     };
-  }, [company]);
+  }, [company, initialId]);
 
   const hasChanges = Object.keys(quantities).length > 0;
-  async function load(id: string) {
-    if (!id || (hasChanges && !window.confirm('Ungespeicherte Eingaben verwerfen?'))) return;
-    setBusy(true);
-    setError('');
-    try {
-      setOffer(await financeRequest<SavedTender>(company, '/tenders/' + id));
-      setQuantities({});
-      setPage(0);
-    } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : 'Das Angebot konnte nicht geladen werden.',
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
   async function bill() {
     if (!offer) return;
     if (offer.draft) {
@@ -107,7 +95,8 @@ export function TenderMeasurement({
 
   return (
     <FinanceDialog
-      title="Rechnung aus Aufmaß"
+      wide
+      title={offer ? 'Aufmaß · ' + offer.title : 'Rechnung aus Aufmaß'}
       description="Gesamte ausgeführte Menge erfassen. Bereits abgerechnete Mengen werden abgezogen."
       busy={busy}
       onClose={() => {
@@ -120,23 +109,6 @@ export function TenderMeasurement({
             {error}
           </p>
         )}
-        <label className="finance-field">
-          <span>Angebot</span>
-          <select
-            value={offer?.id ?? ''}
-            disabled={busy}
-            onChange={(e) => void load(e.target.value)}
-          >
-            <option value="" disabled>
-              Gespeichertes Angebot auswählen
-            </option>
-            {offers.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title} · {item.customer}
-              </option>
-            ))}
-          </select>
-        </label>
         {offer && (
           <>
             {offer.draft && (

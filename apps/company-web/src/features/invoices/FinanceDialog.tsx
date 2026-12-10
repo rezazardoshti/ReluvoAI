@@ -1,33 +1,35 @@
 import { useInterfaceText } from '../../InterfaceLanguage';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon } from '../../Icon';
 export function FinanceDialog({
   title,
   description,
   busy = false,
+  wide = false,
   onClose,
   children,
 }: {
   title: string;
   description: string;
   busy?: boolean;
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
   const { localize } = useInterfaceText();
 
+  const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    ref.current?.showModal();
-    return () => {
-      ref.current?.close();
-    };
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
   }, []);
   return (
     <dialog
       ref={ref}
-      className="finance-dialog"
-      aria-labelledby="finance-dialog-title"
+      className={wide ? 'finance-dialog finance-dialog-wide' : 'finance-dialog'}
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) onClose();
@@ -35,7 +37,7 @@ export function FinanceDialog({
     >
       <header className="finance-dialog-head">
         <div>
-          <h2 id="finance-dialog-title">{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           <p>{description}</p>
         </div>
         <button

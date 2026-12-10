@@ -37,9 +37,18 @@ function invoiceLine({
   return { description, quantity, unit, unit_net_price, tax_rate };
 }
 
-export function TenderWorkspace({ company, onClose }: { company: string; onClose: () => void }) {
+export function TenderWorkspace({
+  company,
+  initialId,
+  onClose,
+  onMeasurement,
+}: {
+  company: string;
+  initialId: string | undefined;
+  onClose: () => void;
+  onMeasurement: (id: string) => void;
+}) {
   const [projects, setProjects] = useState<ProjectBalance[]>([]);
-  const [existing, setExisting] = useState<TenderSummary[]>([]);
   const [project, setProject] = useState('');
   const [saved, setSaved] = useState<SavedTender | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -53,53 +62,34 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
   const [original, setOriginal] = useState<Extract<TenderSource, { xml: string }> | null>(null);
   const [page, setPage] = useState(0);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(Boolean(initialId));
   useEffect(() => {
     let active = true;
     Promise.all([
-      financeRequest<{ items: TenderSummary[] }>(company, '/tenders'),
       financeRequest<{ items: ProjectBalance[] }>(company, '/project-balances'),
+      initialId ? financeRequest<SavedTender>(company, '/tenders/' + initialId) : null,
     ])
-      .then(([tenders, result]) => {
+      .then(([result, tender]) => {
         if (!active) return;
-        setExisting(tenders.items);
-        setProjects(
-          result.items.filter((item) => item.currency === 'EUR' && item.status !== 'archived'),
-        );
+        setProjects(result.items);
+        if (!tender) return;
+        setSaved(tender);
+        setProject(tender.project_id);
+        setTitle(tender.title);
+        setCustomer(tender.customer);
+        setRows(tender.positions);
       })
       .catch(() => {
-        if (active) setError('Projekte und Angebote konnten nicht geladen werden.');
+        if (active) setError('Projekte oder Angebot konnten nicht geladen werden.');
+      })
+      .finally(() => {
+        if (active) setBusy(false);
       });
     return () => {
       active = false;
     };
-  }, [company]);
+  }, [company, initialId]);
 
-  async function load(id: string) {
-    if (!id || (dirty && !window.confirm('Ungespeicherte Eingaben verwerfen?'))) return;
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const tender = await financeRequest<SavedTender>(company, '/tenders/' + id);
-      setSaved(tender);
-      setProject(tender.project_id);
-      setTitle(tender.title);
-      setCustomer(tender.customer);
-      setRows(tender.positions);
-      setSources([]);
-      setImportedName('');
-      setOriginal(null);
-      setPage(0);
-      setDirty(false);
-    } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : 'Das Angebot konnte nicht geöffnet werden.',
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
   async function exportOffer() {
     if (!original) return;
     setError('');
@@ -140,7 +130,6 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
       });
       const entry = { ...result, project_id: project, title, customer };
       setSaved({ ...entry, positions: rows, billed: {}, draft: null, revisionLocked: false });
-      setExisting([entry, ...existing.filter(({ id }) => id !== result.id)]);
       setDirty(false);
       setNotice('Angebot gespeichert.');
     } catch (reason) {
@@ -260,7 +249,8 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
   ];
   return (
     <FinanceDialog
-      title="Angebot aus Ausschreibung"
+      wide
+      title={initialId ? 'Angebot bearbeiten' : 'Angebot aus Ausschreibung'}
       description="Leistungsverzeichnis einlesen und Einzelpreise ergänzen."
       busy={busy}
       onClose={close}
@@ -278,23 +268,6 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
         )}
         <div className="finance-form-grid">
           <label className="finance-field">
-            <span>Gespeichertes Angebot</span>
-            <select
-              value={saved?.id ?? ''}
-              disabled={busy}
-              onChange={(e) => void load(e.target.value)}
-            >
-              <option value="" disabled>
-                Vorhandenes Angebot öffnen
-              </option>
-              {existing.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.title} · {entry.customer}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="finance-field">
             <span>Projekt *</span>
             <select
               value={project}
@@ -307,11 +280,16 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
               <option value="" disabled>
                 Projekt auswählen
               </option>
-              {projects.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
+              {projects
+                .filter(
+                  ({ id, status, currency }) =>
+                    id === project || (status !== 'archived' && currency === 'EUR'),
+                )
+                .map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
               {saved && !projects.some(({ id }) => id === project) && (
                 <option value={project}>Archiviertes Projekt</option>
               )}
@@ -544,60 +522,75 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
             ? 'Dieses Angebot ist bereits mit einer Rechnung verknüpft.'
             : actionHint}
         </span>
+        {saved && !dirty && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={() => onMeasurement(saved.id)}
+          >
+            Aufmaß erfassen
+          </button>
+        )}
         <div className="finance-actions">
-          <FinancePrintButton
-            company={company}
-            label="Angebot drucken"
-            disabled={!ready || busy}
-            build={() => ({
-              title: 'Angebot',
-              subtitle: title,
-              fields: [['Kunde', customer]],
-              tables: [
-                {
-                  headers: [
-                    'Pos.',
-                    'Leistung',
-                    'Menge',
-                    'Einheit',
-                    'Einzelpreis netto',
-                    'USt.',
-                    'Summe netto',
+          <details className="finance-action-menu">
+            <summary>Drucken und exportieren</summary>
+            <div className="finance-action-panel">
+              <FinancePrintButton
+                company={company}
+                label="Angebot drucken"
+                disabled={!ready || busy}
+                build={() => ({
+                  title: 'Angebot',
+                  subtitle: title,
+                  fields: [['Kunde', customer]],
+                  tables: [
+                    {
+                      headers: [
+                        'Pos.',
+                        'Leistung',
+                        'Menge',
+                        'Einheit',
+                        'Einzelpreis netto',
+                        'USt.',
+                        'Summe netto',
+                      ],
+                      rows: rows.map((row) => [
+                        row.position,
+                        row.description,
+                        row.quantity,
+                        row.unit,
+                        financeMoney(row.unit_net_price.replace(',', '.')),
+                        row.tax_rate + ' %',
+                        financeMoney(financeEstimate([invoiceLine(row)])?.net),
+                      ]),
+                      numeric: [2, 4, 5, 6],
+                    },
                   ],
-                  rows: rows.map((row) => [
-                    row.position,
-                    row.description,
-                    row.quantity,
-                    row.unit,
-                    financeMoney(row.unit_net_price.replace(',', '.')),
-                    row.tax_rate + ' %',
-                    financeMoney(financeEstimate([invoiceLine(row)])?.net),
-                  ]),
-                  numeric: [2, 4, 5, 6],
-                },
-              ],
-              totals: [
-                ['Netto', financeMoney(estimate?.net)],
-                ['Umsatzsteuer', financeMoney(estimate?.tax)],
-                ['Brutto', financeMoney(estimate?.gross)],
-              ],
-            })}
-          />
-          {original && /\.x83$/i.test(original.name) && (
-            <button
-              type="button"
-              className="button secondary"
-              disabled={!ready || busy}
-              onClick={() => void exportOffer()}
-            >
-              GAEB X84 herunterladen
-            </button>
-          )}
+                  totals: [
+                    ['Netto', financeMoney(estimate?.net)],
+                    ['Umsatzsteuer', financeMoney(estimate?.tax)],
+                    ['Brutto', financeMoney(estimate?.gross)],
+                  ],
+                })}
+              />
+              {original && /\.x83$/i.test(original.name) && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={!ready || busy}
+                  onClick={() => void exportOffer()}
+                >
+                  GAEB X84 herunterladen
+                </button>
+              )}
+            </div>
+          </details>
           {!saved?.revisionLocked && (
             <button
               type="button"
               className="button primary"
-              disabled={!ready || !project || busy || !dirty}
+              disabled={!ready || !project || busy || !dirty || Boolean(initialId && !saved)}
               onClick={() => void save()}
             >
               Angebot speichern
