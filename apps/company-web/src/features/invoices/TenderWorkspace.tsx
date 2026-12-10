@@ -157,6 +157,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
     rows.length &&
     rows.every(
       (row) =>
+        row.position.trim() &&
         row.description.trim() &&
         invoiceUnitCode(row.unit) &&
         /^\d/.test(row.quantity.trim()) &&
@@ -171,7 +172,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
       missingPrices +
       (missingPrices === 1 ? ' Position ergänzen.' : ' Positionen ergänzen.')
     : rows.length && !estimate
-      ? 'Bitte Leistungen, Mengen, Einheiten und Einzelpreise prüfen.'
+      ? 'Bitte Positionsnummern, Leistungen, Mengen, Einheiten und Einzelpreise prüfen.'
       : estimate && (!title.trim() || !customer.trim())
         ? 'Bitte Bezeichnung und Kunde ergänzen.'
         : ready && !project
@@ -245,7 +246,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
       setBusy(false);
     }
   }
-  function change(key: string, field: keyof FinanceLine, value: string) {
+  function change(key: string, field: keyof FinanceLine | 'position', value: string) {
     setDirty(true);
     setRows((current) =>
       current.map((row) => (row.key === key ? { ...row, [field]: value } : row)),
@@ -430,7 +431,16 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
                   const label = ' · Zeile ' + (page * pageSize + i + 1);
                   return (
                     <tr key={row.key}>
-                      <td>{row.position}</td>
+                      <td className="finance-tender-position">
+                        <input
+                          aria-label={'Positionsnummer' + label}
+                          value={row.position}
+                          maxLength={80}
+                          readOnly={saved?.revisionLocked}
+                          aria-invalid={!row.position.trim()}
+                          onChange={(e) => change(row.key, 'position', e.target.value)}
+                        />
+                      </td>
                       {fields.map((f) => (
                         <td key={f.id}>
                           <input

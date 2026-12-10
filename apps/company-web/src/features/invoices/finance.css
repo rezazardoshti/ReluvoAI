@@ -1351,3 +1351,11 @@
 .finance-tender-table [aria-invalid='true'] {
   border-color: #b94158;
 }
+
+.finance-tender-position {
+  width: 7rem;
+}
+.finance-tender-position input {
+  min-width: 6rem;
+  font-variant-numeric: tabular-nums;
+}
