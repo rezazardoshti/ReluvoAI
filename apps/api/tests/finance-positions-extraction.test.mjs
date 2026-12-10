@@ -6,7 +6,8 @@ import { suggestFinanceText } from '../dist/finance/finance-extractor.js';
 test('Erkannte Minussummen bleiben negativ und werden nicht als positiver Betrag übernommen', () => {
   const result = suggestFinanceText('Netto − 100,00\nMwSt. (19,00)\nEndbetrag 119,00- EUR');
   assert.deepEqual(result.amounts, { net: '-100.00', tax: '-19.00', gross: '-119.00' });
-  assert.equal(result.aggregateLine, null);
+  assert.equal(result.aggregateLine.quantity, '-1');
+  assert.equal(financeLines([result.aggregateLine]).gross_amount, '-119.00');
 });
 
 test('Erkennung nutzt alternative Lieferantenbezeichnungen und eindeutige Briefköpfe', () => {
@@ -37,7 +38,7 @@ test('Abzüge werden centgenau wie in PostgreSQL gerundet', () => {
   assert.equal(result.lines[1].net_amount, '-0.03');
   assert.equal(result.lines[1].tax_amount, '-0.01');
   assert.equal(result.gross_amount, '118.96');
-  assert.throws(() => financeLines([{ ...pos, quantity: '-1' }]));
+  assert.equal(financeLines([{ ...pos, quantity: '-1' }]).gross_amount, '-119.00');
   assert.throws(() => financeLines([{ ...pos, unit_net_price: '-5' }]));
 });
 

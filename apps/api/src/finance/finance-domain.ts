@@ -89,9 +89,8 @@ export function financeLines(value: unknown) {
       gross_amount: amountString(lineNet + lineTax),
     };
   });
-  if (net < 0n || tax < 0n)
-    throw new BadRequestException('Die Netto- und Steuersummen müssen mindestens null sein.');
-  if (net + tax >= 10n ** 18n) throw new BadRequestException('Die Rechnungssumme ist zu groß.');
+  if ([net, tax, net + tax].some((n) => n >= 10n ** 18n || n <= -(10n ** 18n)))
+    throw new BadRequestException('Die Rechnungssumme ist zu groß.');
   return {
     lines,
     net_amount: lines.length ? amountString(net) : null,

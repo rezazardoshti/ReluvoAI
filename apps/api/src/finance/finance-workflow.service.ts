@@ -471,7 +471,7 @@ export class FinanceWorkflowService {
           [company, id],
         )
       ).rows[0].paid;
-      if (amount > decimal(doc.gross_amount, 2) - decimal(paid, 2))
+      if (amount > decimal(doc.gross_amount.replace(/^-/, ''), 2) - decimal(paid, 2))
         throw new BadRequestException('Der Betrag ist größer als der noch offene Rechnungsbetrag.');
       const payment = randomUUID();
       await c.query(
@@ -479,7 +479,7 @@ export class FinanceWorkflowService {
         [
           payment,
           company,
-          doc.direction === 'sale' ? 'incoming' : 'outgoing',
+          (doc.direction === 'sale') !== doc.gross_amount.startsWith('-') ? 'incoming' : 'outgoing',
           amountString(amount),
           date,
           data.method,

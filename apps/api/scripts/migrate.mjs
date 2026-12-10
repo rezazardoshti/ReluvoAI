@@ -1038,8 +1038,18 @@ try {
     await client.query(
       await readFile(new URL('../db/0052-finance-negative-positions.sql', import.meta.url), 'utf8'),
     );
+  if (
+    !(
+      await client.query(
+        "SELECT 1 FROM pg_constraint WHERE conrelid='public.finance_documents'::regclass AND conname='finance_documents_signed_totals'",
+      )
+    ).rowCount
+  )
+    await client.query(
+      await readFile(new URL('../db/0053-finance-credit-balances.sql', import.meta.url), 'utf8'),
+    );
   await client.query('COMMIT');
-  console.log('Migrationen 0001 bis 0052 bereit.');
+  console.log('Migrationen 0001 bis 0053 bereit.');
 } catch (error) {
   await client.query('ROLLBACK').catch(() => {});
   console.error(error.message);
