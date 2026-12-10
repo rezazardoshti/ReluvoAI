@@ -5,6 +5,8 @@ DECLARE
   proc regprocedure;
   body text;
   anchor text;
+  identity_var text;
+  delete_identity text;
   predicate text := $filter$
     AND NOT (
       confdeltype = 'r' AND (
@@ -46,6 +48,7 @@ BEGIN
     IF strpos(body, predicate)>0 THEN CONTINUE; END IF;
     IF proc='public.platform_company_purge(text,uuid,text,text,text)'::regprocedure THEN
       anchor := ' AND confrelid IN (';
+      identity_var := 'identity_id';
       IF strpos(body,'  fingerprint := md5(')=0 THEN RAISE EXCEPTION 'Missing company preview'; END IF;
       body := replace(body,'  fingerprint := md5(', $guard$
         IF execute_purge THEN
@@ -61,6 +64,7 @@ BEGIN
   fingerprint := md5($guard$);
     ELSE
       anchor := ' AND confrelid=ANY(guarded_tables)';
+      identity_var := 'mobile_user';
       IF strpos(body,'fingerprint := md5(company_key::text||record_key::text')=0 THEN RAISE EXCEPTION 'Missing record preview'; END IF;
       body := replace(body,'fingerprint := md5(company_key::text||record_key::text', $guard$
         blocked := blocked
@@ -69,6 +73,19 @@ BEGIN
         fingerprint := md5(company_key::text||record_key::text$guard$);
     END IF;
     IF strpos(body,anchor)=0 THEN RAISE EXCEPTION 'Missing dependency guard for %',proc; END IF;
+    -- A link request can keep its requester after the requester's employee
+    -- profile is archived. Preserve that identity whenever it is referenced.
+    delete_identity := 'DELETE FROM users WHERE id='||identity_var;
+    IF strpos(body,delete_identity)=0 OR strpos(body,' AND confrelid=''users''::regclass')=0 THEN
+      RAISE EXCEPTION 'Missing identity guard for %',proc;
+    END IF;
+    body := replace(body,' AND confrelid=''users''::regclass', $identity$
+      AND NOT (conrelid='public.person_link_requests'::regclass
+        AND conname='person_link_requests_requested_by_user_id_fkey' AND confdeltype='n')
+      AND confrelid='users'::regclass$identity$);
+    body := replace(body,delete_identity,
+      'PERFORM id FROM public.users WHERE id='||identity_var||' FOR UPDATE; '||delete_identity||
+      ' AND NOT EXISTS (SELECT FROM public.person_link_requests WHERE requested_by_user_id='||identity_var||')');
     EXECUTE replace(body,anchor,predicate||anchor);
   END LOOP;
 END $migration$;
