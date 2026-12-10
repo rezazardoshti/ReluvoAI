@@ -1312,6 +1312,10 @@
   display: grid;
   gap: 16px;
 }
+.finance-tender {
+  grid-auto-rows: max-content;
+  grid-template-columns: minmax(0, 1fr);
+}
 .finance-create-options > button {
   display: grid;
   gap: 6px;

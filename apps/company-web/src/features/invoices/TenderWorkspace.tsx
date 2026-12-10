@@ -49,6 +49,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
   const [rows, setRows] = useState<TenderRow[]>([]);
   const [sources, setSources] = useState<TenderSource[]>([]);
   const [selected, setSelected] = useState('');
+  const [importedName, setImportedName] = useState('');
   const [original, setOriginal] = useState<Extract<TenderSource, { xml: string }> | null>(null);
   const [page, setPage] = useState(0);
   const [error, setError] = useState('');
@@ -87,6 +88,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
       setCustomer(tender.customer);
       setRows(tender.positions);
       setSources([]);
+      setImportedName('');
       setOriginal(null);
       setPage(0);
       setDirty(false);
@@ -163,6 +165,18 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
       ? financeEstimate(lines)
       : null;
   const ready = Boolean(estimate && title.trim() && customer.trim());
+  const missingPrices = rows.filter((row) => !row.unit_net_price.trim()).length;
+  const actionHint = missingPrices
+    ? 'Bitte Einzelpreise für ' +
+      missingPrices +
+      (missingPrices === 1 ? ' Position ergänzen.' : ' Positionen ergänzen.')
+    : rows.length && !estimate
+      ? 'Bitte Leistungen, Mengen, Einheiten und Einzelpreise prüfen.'
+      : estimate && (!title.trim() || !customer.trim())
+        ? 'Bitte Bezeichnung und Kunde ergänzen.'
+        : ready && !project
+          ? 'Zum Speichern ein Projekt auswählen.'
+          : '';
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
 
   function close() {
@@ -192,6 +206,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
       );
     }
     setDirty(true);
+    setImportedName(source.name.split('/').at(-1) ?? source.name);
     setTitle(
       (current) =>
         current || (source.name.split('/').at(-1) ?? '').replace(/\.[^.]+$/, '').slice(0, 160),
@@ -340,7 +355,11 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
                 void importFile(file);
               }}
             />
-            <small>GAEB-XML, ZIP, TAR oder PDF · bis 15 MB</small>
+            <small>
+              {importedName
+                ? 'Importiert: ' + importedName
+                : 'GAEB-XML, ZIP, TAR oder PDF · bis 15 MB'}
+            </small>
           </label>
           {sources.length > 1 && (
             <label className="finance-field">
@@ -511,7 +530,9 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
       </div>
       <footer className="finance-dialog-footer">
         <span>
-          {saved?.revisionLocked ? 'Dieses Angebot ist bereits mit einer Rechnung verknüpft.' : ''}
+          {saved?.revisionLocked
+            ? 'Dieses Angebot ist bereits mit einer Rechnung verknüpft.'
+            : actionHint}
         </span>
         <div className="finance-actions">
           <FinancePrintButton
