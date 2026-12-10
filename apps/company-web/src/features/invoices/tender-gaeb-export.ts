@@ -118,7 +118,8 @@ export function exportGaebOffer(
                 .filter((item) => item.localName === 'Item')
                 .map((item) => {
                   const row = rows[index++];
-                  const total = row && financeEstimate([row]);
+                  if (!row) throw Error('Eine ausgeschriebene Position fehlt.');
+                  const total = financeEstimate([row]);
                   if (!total?.net || row.unit_net_price.trim().length > 14)
                     throw Error('Ein Einzelpreis ist ungültig.');
                   return (
