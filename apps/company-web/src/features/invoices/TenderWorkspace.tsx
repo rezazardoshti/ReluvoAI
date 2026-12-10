@@ -1,3 +1,5 @@
+import { exportGaebOffer } from './tender-gaeb-export';
+import type { PrintCompany } from './finance-print';
 import { financeRequest } from './finance-api';
 import { useEffect, useState } from 'react';
 import {
@@ -47,6 +49,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
   const [rows, setRows] = useState<TenderRow[]>([]);
   const [sources, setSources] = useState<TenderSource[]>([]);
   const [selected, setSelected] = useState('');
+  const [original, setOriginal] = useState<TenderSource | null>(null);
   const [page, setPage] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -84,12 +87,39 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
       setCustomer(tender.customer);
       setRows(tender.positions);
       setSources([]);
+      setOriginal(null);
       setPage(0);
       setDirty(false);
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : 'Das Angebot konnte nicht geöffnet werden.',
       );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function exportOffer() {
+    if (!original) return;
+    setError('');
+    setBusy(true);
+    try {
+      const { company: bidder } = await financeRequest<{ company: PrintCompany }>(
+        company,
+        '/profile',
+      );
+      const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(
+        new Date(),
+      );
+      const xml = exportGaebOffer(original.xml, rows, bidder, now);
+      const url = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        (original.name.split('/').at(-1) ?? 'Angebot').replace(/\.[^.]+$/, '') + '.x84';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'X84 konnte nicht erstellt werden.');
     } finally {
       setBusy(false);
     }
@@ -140,6 +170,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
   }
   function apply(source: TenderSource) {
     const imported = readTenderXml(source.xml);
+    setOriginal(source);
     setRows(imported);
     setDirty(true);
     setTitle(
@@ -174,6 +205,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
         setTitle((current) => current || file.name.replace(/\.pdf$/i, '').slice(0, 160));
         setPage(0);
         setSources([]);
+        setOriginal(null);
         setDirty(true);
         setNotice(
           'PDF-Vorschläge übernommen. Bitte Positionen, Mengen und Einheiten am Original prüfen.',
@@ -525,6 +557,16 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
               ],
             })}
           />
+          {original && /\.x83$/i.test(original.name) && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={!ready || busy}
+              onClick={() => void exportOffer()}
+            >
+              GAEB X84 herunterladen
+            </button>
+          )}
           {!saved?.revisionLocked && (
             <button
               type="button"
