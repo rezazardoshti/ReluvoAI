@@ -1,5 +1,6 @@
 export const invoiceUnitGroups = [
   {
+    system: 'general',
     label: 'Allgemein',
     units: {
       Stück: 'C62',
@@ -10,10 +11,11 @@ export const invoiceUnitGroups = [
       kWh: 'KWH',
     },
   },
-  { label: 'Metrisch (SI) · Länge', units: { km: 'KMT', m: 'MTR', cm: 'CMT', mm: 'MMT' } },
-  { label: 'Metrisch (SI) · Fläche', units: { 'm²': 'MTK', 'cm²': 'CMK', 'mm²': 'MMK' } },
+  { system: 'metric', label: 'Länge', units: { km: 'KMT', m: 'MTR', cm: 'CMT', mm: 'MMT' } },
+  { system: 'metric', label: 'Fläche', units: { 'm²': 'MTK', 'cm²': 'CMK', 'mm²': 'MMK' } },
   {
-    label: 'Metrisch (SI) · Volumen und Masse',
+    system: 'metric',
+    label: 'Volumen und Masse',
     units: {
       'm³': 'MTQ',
       'cm³': 'CMQ',
@@ -26,11 +28,13 @@ export const invoiceUnitGroups = [
     },
   },
   {
-    label: 'Angloamerikanisch · Länge und Fläche',
+    system: 'imperial',
+    label: 'Länge und Fläche',
     units: { in: 'INH', ft: 'FOT', yd: 'YRD', mi: 'SMI', 'in²': 'INK', 'ft²': 'FTK', 'yd²': 'YDK' },
   },
   {
-    label: 'Angloamerikanisch · Volumen und Masse',
+    system: 'imperial',
+    label: 'Volumen und Masse',
     units: {
       'in³': 'INQ',
       'ft³': 'FTQ',

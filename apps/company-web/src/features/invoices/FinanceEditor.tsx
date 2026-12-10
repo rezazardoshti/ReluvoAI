@@ -16,7 +16,22 @@ import {
 import { Icon } from '../../Icon';
 import { FinanceDialog } from './FinanceDialog';
 import { financeRequest } from './finance-api';
+type UnitSystem = (typeof invoiceUnitGroups)[number]['system'];
+const unitSystems: { id: UnitSystem; label: string }[] = [
+  { id: 'general', label: 'Allgemein' },
+  { id: 'metric', label: 'Metrisch (SI)' },
+  { id: 'imperial', label: 'Britisch / US' },
+];
+function unitSystem(value: string): UnitSystem {
+  const code = invoiceUnitCode(value);
+  return (
+    invoiceUnitGroups.find(({ units }) => code && Object.values(units).includes(code))?.system ??
+    'general'
+  );
+}
+
 interface Row extends FinanceLine {
+  unitSystem: UnitSystem;
   key: string;
 }
 const newLine = (): Row => ({
@@ -24,6 +39,7 @@ const newLine = (): Row => ({
   description: '',
   quantity: '1',
   unit: 'Stück',
+  unitSystem: 'general',
   unit_net_price: '',
   tax_rate: '19',
 });
@@ -57,6 +73,7 @@ export function FinanceEditor({
     detail
       ? detail.lines.map((l) => ({
           ...l,
+          unitSystem: unitSystem(l.unit),
           tax_rate: String(Number(l.tax_rate)),
           key: crypto.randomUUID(),
         }))
@@ -87,6 +104,16 @@ export function FinanceEditor({
   }
   function changeLine(key: string, field: keyof FinanceLine, value: string) {
     setLines((rows) => rows.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
+    setDirty(true);
+  }
+  function changeUnitSystem(key: string, system: UnitSystem) {
+    setLines((rows) =>
+      rows.map((row) =>
+        row.key === key && row.unitSystem !== system
+          ? { ...row, unitSystem: system, unit: '' }
+          : row,
+      ),
+    );
     setDirty(true);
   }
   function close() {
@@ -349,30 +376,71 @@ export function FinanceEditor({
                       onChange={(e) => changeLine(r.key, 'quantity', e.target.value)}
                     />
                   </label>
-                  <label className="finance-field">
-                    <span>Einheit *</span>
-                    <select
-                      value={r.unit}
-                      disabled={busy}
-                      onChange={(e) => changeLine(r.key, 'unit', e.target.value)}
-                    >
-                      {invoiceUnitGroups.map(({ label, units }) => (
-                        <optgroup key={label} label={localize(label)}>
-                          {Object.keys(units).map((value) => (
-                            <option key={value} value={value}>
-                              {localize(value)}
+                  <div
+                    className={direction === 'sale' ? 'finance-unit-picker' : 'finance-unit-field'}
+                  >
+                    {direction === 'sale' && (
+                      <label className="finance-field">
+                        <span>{localize('Einheitensystem')}</span>
+                        <select
+                          value={r.unitSystem}
+                          disabled={busy}
+                          onChange={(e) => {
+                            const system = unitSystems.find(({ id }) => id === e.target.value);
+                            if (system) changeUnitSystem(r.key, system.id);
+                          }}
+                        >
+                          {unitSystems.map(({ id, label }) => (
+                            <option key={id} value={id}>
+                              {localize(label)}
                             </option>
                           ))}
-                        </optgroup>
-                      ))}
-                      {!invoiceUnitGroups.some(({ units }) => Object.hasOwn(units, r.unit)) && (
-                        <option value={r.unit}>
-                          {r.unit}
-                          {invoiceUnitCode(r.unit) ? '' : ' (bisherige Einheit)'}
+                        </select>
+                      </label>
+                    )}
+                    <label className="finance-field">
+                      <span>{localize('Einheit')} *</span>
+                      <select
+                        value={r.unit}
+                        required
+                        disabled={busy}
+                        onChange={(e) => changeLine(r.key, 'unit', e.target.value)}
+                      >
+                        <option value="" disabled>
+                          {localize('Einheit auswählen')}
                         </option>
-                      )}
-                    </select>
-                  </label>
+                        {invoiceUnitGroups
+                          .filter(
+                            ({ system }) => direction === 'purchase' || system === r.unitSystem,
+                          )
+                          .map(({ label, units, system }) => (
+                            <optgroup
+                              key={label}
+                              label={localize(
+                                direction === 'purchase' && system !== 'general'
+                                  ? unitSystems.find(({ id }) => id === system)!.label +
+                                      ' · ' +
+                                      label
+                                  : label,
+                              )}
+                            >
+                              {Object.keys(units).map((value) => (
+                                <option key={value} value={value}>
+                                  {localize(value)}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        {r.unit &&
+                          !invoiceUnitGroups.some(({ units }) => Object.hasOwn(units, r.unit)) && (
+                            <option value={r.unit}>
+                              {r.unit}
+                              {invoiceUnitCode(r.unit) ? '' : ' (bisherige Einheit)'}
+                            </option>
+                          )}
+                      </select>
+                    </label>
+                  </div>
                   <label className="finance-field">
                     <span>Einzelpreis netto (€) *</span>
                     <input
