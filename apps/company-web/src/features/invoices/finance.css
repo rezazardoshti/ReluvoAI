@@ -1307,3 +1307,43 @@
   background: #89192a;
   border-color: #89192a;
 }
+.finance-create-options,
+.finance-tender {
+  display: grid;
+  gap: 16px;
+}
+.finance-create-options > button {
+  display: grid;
+  gap: 6px;
+  min-height: 66px;
+  justify-content: start;
+  text-align: start;
+  padding: 14px 18px;
+}
+.finance-create-options small {
+  font-weight: normal;
+}
+.finance-tender-table {
+  overflow-x: auto;
+}
+.finance-tender-table table {
+  width: 100%;
+  min-width: 760px;
+}
+.finance-tender-table input,
+.finance-tender-table select {
+  width: 100%;
+  min-width: 4.5rem;
+  padding: 7px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+}
+.finance-tender-table td:nth-child(2) {
+  width: 30%;
+}
+.finance-tender-table [aria-invalid='true'] {
+  border-color: #b94158;
+}

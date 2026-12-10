@@ -53,6 +53,8 @@ export interface FinanceDocument {
   created_at: string;
   updated_at: string;
   attachment_count?: number;
+  project_id?: string | null;
+  from_measurement?: boolean;
 }
 export interface FinanceAttachment {
   id: string;

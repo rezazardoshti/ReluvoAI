@@ -1048,8 +1048,15 @@ try {
     await client.query(
       await readFile(new URL('../db/0053-finance-credit-balances.sql', import.meta.url), 'utf8'),
     );
+  if (
+    !(await client.query("SELECT to_regclass('public.finance_tenders') AS relation")).rows[0]
+      .relation
+  )
+    await client.query(
+      await readFile(new URL('../db/0054-finance-tenders.sql', import.meta.url), 'utf8'),
+    );
   await client.query('COMMIT');
-  console.log('Migrationen 0001 bis 0053 bereit.');
+  console.log('Migrationen 0001 bis 0054 bereit.');
 } catch (error) {
   await client.query('ROLLBACK').catch(() => {});
   console.error(error.message);

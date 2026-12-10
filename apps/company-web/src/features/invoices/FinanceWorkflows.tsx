@@ -62,7 +62,7 @@ export function FinanceFinalize({ company, detail, onClose, onSaved }: Props) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [projects, setProjects] = useState<ProjectBalance[]>([]);
-  const [projectId, setProjectId] = useState('');
+  const [projectId, setProjectId] = useState(doc.project_id ?? '');
   const [projectsError, setProjectsError] = useState(false);
   useEffect(() => {
     let active = true;
@@ -215,7 +215,7 @@ export function FinanceFinalize({ company, detail, onClose, onSaved }: Props) {
             <span>Projekt (optional)</span>
             <select
               value={projectId}
-              disabled={busy}
+              disabled={busy || doc.from_measurement}
               onChange={(event) => {
                 setProjectId(event.target.value);
                 setConfirmed(false);
