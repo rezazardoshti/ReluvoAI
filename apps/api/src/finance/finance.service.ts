@@ -111,6 +111,7 @@ export class FinanceService {
       to = financeDate(q.to);
     if (from && to && to < from)
       throw new BadRequestException('Bitte einen gültigen Zeitraum wählen.');
+    const project = q.project === undefined ? null : uuidValue(financeText(q.project, 36, true)!);
     let afterDate: string | null = null,
       afterId: string | null = null;
     if (q.after !== undefined) {
@@ -127,13 +128,20 @@ export class FinanceService {
     }
     return this.db.transaction(async (c) => {
       await this.access(c, cookie, company);
+      if (direction === 'sale' && search)
+        await c.query("SELECT set_config('app.projects_company',$1,true)", [company]);
       const rows = (
         await c.query(
           `SELECT ${headerColumns},(SELECT count(*)::int FROM finance_attachments a WHERE a.company_id=d.company_id AND a.document_id=d.id) attachment_count
    FROM finance_documents d WHERE company_id=$1 AND direction=$2 AND ($3='all' OR state=$3)
-   AND ($4='' OR coalesce(invoice_number,'') ILIKE $5 ESCAPE '!' OR coalesce(issuer_snapshot->>'display_name','') ILIKE $5 ESCAPE '!' OR coalesce(recipient_snapshot->>'display_name','') ILIKE $5 ESCAPE '!')
+   AND ($4='' OR coalesce(invoice_number,'') ILIKE $5 ESCAPE '!' OR coalesce(issuer_snapshot->>'display_name','') ILIKE $5 ESCAPE '!' OR coalesce(recipient_snapshot->>'display_name','') ILIKE $5 ESCAPE '!'
+     OR ($2='sale' AND EXISTS (
+       SELECT 1 FROM projects p WHERE (p.company_id,p.id)=(d.company_id,d.project_id)
+         AND (p.name ILIKE $5 ESCAPE '!' OR ('PRJ-' || p.project_number::text) ILIKE $5 ESCAPE '!')
+     )))
    AND ($6::date IS NULL OR issued_on >= $6::date) AND ($7::date IS NULL OR issued_on <= $7::date)
    AND ($8::timestamptz IS NULL OR (created_at,id)<($8::timestamptz,$9::uuid))
+   AND ($11::uuid IS NULL OR project_id=$11)
    ORDER BY created_at DESC,id DESC LIMIT $10`,
           [
             company,
@@ -146,6 +154,7 @@ export class FinanceService {
             afterDate,
             afterId,
             limit + 1,
+            project,
           ],
         )
       ).rows;
@@ -228,18 +237,53 @@ export class FinanceService {
         ],
       );
   }
-  listTenders(cookie: string | undefined, company: string) {
+  listTenders(cookie: string | undefined, company: string, q: Record<string, unknown> = {}) {
+    const search = '%' + (financeText(q.q, 200) ?? '').replace(/[!%_]/g, '!$&') + '%';
+    const project = q.project === undefined ? null : uuidValue(financeText(q.project, 36, true)!);
+    const from = financeDate(q.from);
+    const to = financeDate(q.to);
+    const status = q.status ?? 'all';
+    const page = q.page === undefined ? 0 : Number(q.page);
+    const limit = q.page === undefined ? 200 : 25;
+    if (
+      !Number.isInteger(page) ||
+      page < 0 ||
+      page > 10000 ||
+      !['all', 'open', 'draft', 'billed'].includes(String(status)) ||
+      (from && to && to < from)
+    )
+      throw new BadRequestException('Ungültiger Filter.');
     return this.db.transaction(async (c) => {
       await this.access(c, cookie, company);
+      await c.query("SELECT set_config('app.projects_company',$1,true)", [company]);
       const { rows } = await c.query(
         `
-        SELECT t.id,t.project_id,t.version,r.title,r.customer
+        SELECT t.id,t.project_id,t.version,r.title,r.customer,p.name AS project_name,
+               p.project_number,p.status AS project_status,r.created_at AS updated_at,
+               billing.has_draft,billing.has_billed
         FROM finance_tenders t JOIN finance_tender_revisions r
           ON (r.company_id,r.tender_id,r.version)=(t.company_id,t.id,t.version)
-        WHERE t.company_id=$1 ORDER BY r.created_at DESC,t.id LIMIT 200`,
-        [company],
+        LEFT JOIN projects p ON (p.company_id,p.id)=(t.company_id,t.project_id)
+        CROSS JOIN LATERAL (
+          SELECT coalesce(bool_or(d.state IN ('draft','review')),false) AS has_draft,
+                 coalesce(bool_or(d.state='finalized'),false) AS has_billed
+          FROM finance_tender_invoices i JOIN finance_documents d
+            ON (d.company_id,d.id)=(i.company_id,i.document_id)
+          WHERE (i.company_id,i.tender_id)=(t.company_id,t.id)
+        ) billing
+        WHERE t.company_id=$1
+          AND ($2::uuid IS NULL OR t.project_id=$2)
+          AND (r.title ILIKE $3 ESCAPE '!' OR r.customer ILIKE $3 ESCAPE '!'
+            OR p.name ILIKE $3 ESCAPE '!' OR ('PRJ-' || p.project_number::text) ILIKE $3 ESCAPE '!')
+          AND ($4::date IS NULL OR (r.created_at AT TIME ZONE 'Europe/Berlin')::date >= $4)
+          AND ($5::date IS NULL OR (r.created_at AT TIME ZONE 'Europe/Berlin')::date <= $5)
+          AND ($6='all' OR ($6='draft' AND billing.has_draft)
+            OR ($6='billed' AND billing.has_billed)
+            OR ($6='open' AND NOT billing.has_draft AND NOT billing.has_billed))
+        ORDER BY r.created_at DESC,t.id LIMIT $7 OFFSET $8`,
+        [company, project, search, from, to, status, limit + 1, page * limit],
       );
-      return { items: rows };
+      return { items: rows.slice(0, limit), hasMore: rows.length > limit };
     });
   }
   private async tender(c: PoolClient, company: string, id: string, lock = false) {

@@ -1359,3 +1359,94 @@
   min-width: 6rem;
   font-variant-numeric: tabular-nums;
 }
+
+.finance-workspace .finance-area {
+  min-height: 60px;
+  padding-block: 12px;
+}
+.finance-sales-nav {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid #cbb5df;
+}
+.finance-sales-nav button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.finance-sales-nav button[aria-pressed='true'] {
+  border-bottom-color: #9c75be;
+  color: inherit;
+}
+.finance-sales-nav button:hover {
+  background: #9c75be22;
+}
+.finance-sales-nav button:focus-visible,
+.finance-row-link:focus-visible {
+  outline: 2px solid #9c75be;
+  outline-offset: -2px;
+}
+.finance-sales-table {
+  min-width: 720px;
+}
+.finance-sales-table small {
+  display: block;
+  margin-top: 4px;
+}
+.finance-row-link {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 4px 0;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.finance-list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.finance-dialog.finance-dialog-wide {
+  width: min(1440px, calc(100vw - 32px));
+}
+@media (max-width: 560px) {
+  .finance-sales-nav button {
+    flex: 1;
+    padding-inline: 8px;
+  }
+}
+
+.finance-tender-list .finance-filters,
+.finance-invoice-list .finance-filters {
+  grid-template-columns: minmax(160px, 1.5fr) repeat(3, minmax(125px, 1fr));
+}
+.finance-tender-list .finance-filters .finance-actions,
+.finance-invoice-list .finance-filters .finance-actions {
+  grid-column: 1 / -1;
+}
+@media (max-width: 860px) {
+  :is(.finance-tender-list, .finance-invoice-list) .finance-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 500px) {
+  :is(.finance-tender-list, .finance-invoice-list) .finance-filters {
+    grid-template-columns: 1fr;
+  }
+}
+.finance-dialog-footer .finance-action-panel {
+  top: auto;
+  bottom: calc(100% + 6px);
+}

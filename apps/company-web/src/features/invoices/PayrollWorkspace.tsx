@@ -140,7 +140,6 @@ export default function PayrollWorkspace({ company }: { company: string }) {
       <div className="finance-section-heading">
         <div>
           <h2>Personalabrechnung</h2>
-          <p>Monat vorbereiten, Mitarbeiter prüfen und offizielle Abrechnungen bereitstellen.</p>
         </div>
         <span className="finance-status">
           {data ? payrollStateLabel(data.period.state) : 'Lohnvorbereitung'}
@@ -204,21 +203,21 @@ export default function PayrollWorkspace({ company }: { company: string }) {
                   {busy ? 'Wird vorbereitet …' : 'Bestätigte Zeiten übernehmen'}
                 </button>
               )}
-              <FinancePrintButton
-                company={company}
-                label="Monatsübersicht drucken"
-                disabled={busy}
-                build={async () => {
-                  const result = await financeRequest<{
-                    period: PayrollPeriod;
-                    items: PayrollEntry[];
-                  }>(company, '/payroll/periods/' + data.period.id + '/print');
-                  return payrollReport(result.period, result.items);
-                }}
-              />
               <details className="finance-action-menu">
                 <summary>Weitere Aktionen</summary>
                 <div className="finance-action-panel">
+                  <FinancePrintButton
+                    company={company}
+                    label="Monatsübersicht drucken"
+                    disabled={busy}
+                    build={async () => {
+                      const result = await financeRequest<{
+                        period: PayrollPeriod;
+                        items: PayrollEntry[];
+                      }>(company, '/payroll/periods/' + data.period.id + '/print');
+                      return payrollReport(result.period, result.items);
+                    }}
+                  />
                   {data.period.state === 'reviewed' && (
                     <button
                       type="button"

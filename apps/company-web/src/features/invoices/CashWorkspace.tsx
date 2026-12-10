@@ -105,7 +105,6 @@ export default function CashWorkspace({ company }: { company: string }) {
       <div className="finance-section-heading">
         <div>
           <h2>Tagesumsatz</h2>
-          <p>Abschlüsse Ihrer vorhandenen Kassen übernehmen und vergleichen.</p>
         </div>
         <div className="finance-cash-actions">
           <div className="finance-actions">
@@ -118,33 +117,11 @@ export default function CashWorkspace({ company }: { company: string }) {
                 setMode('report');
               }}
             >
-              + Tagesbericht
+              + Tagesbericht erfassen
             </button>
-            <FinancePrintButton
-              company={company}
-              label="Monatsübersicht drucken"
-              disabled={!data}
-              build={async () => {
-                const result = await financeRequest<{
-                  items: CashReport[];
-                  month: string;
-                  state: string;
-                }>(
-                  company,
-                  '/cash/print?' +
-                    new URLSearchParams({ month, state, ...(register ? { register } : {}) }),
-                );
-                const report = cashMonthReport(result.month, result.items, result.state);
-                if (register)
-                  report.fields = [
-                    [
-                      'Kasse',
-                      registers.find((r) => r.id === register)?.name ?? 'Ausgewählte Kasse',
-                    ],
-                  ];
-                return report;
-              }}
-            />
+            <button type="button" className="button secondary" onClick={() => setMode('manage')}>
+              Kassen verwalten
+            </button>
           </div>
           <div className="finance-actions finance-tools-group">
             <button
@@ -156,9 +133,36 @@ export default function CashWorkspace({ company }: { company: string }) {
             >
               Kasse anlegen
             </button>
-            <button className="button secondary" onClick={() => setMode('manage')}>
-              Kassen verwalten
-            </button>
+            <details className="finance-action-menu">
+              <summary>Weitere Aktionen</summary>
+              <div className="finance-action-panel">
+                <FinancePrintButton
+                  company={company}
+                  label="Monatsübersicht drucken"
+                  disabled={!data}
+                  build={async () => {
+                    const result = await financeRequest<{
+                      items: CashReport[];
+                      month: string;
+                      state: string;
+                    }>(
+                      company,
+                      '/cash/print?' +
+                        new URLSearchParams({ month, state, ...(register ? { register } : {}) }),
+                    );
+                    const report = cashMonthReport(result.month, result.items, result.state);
+                    if (register)
+                      report.fields = [
+                        [
+                          'Kasse',
+                          registers.find((r) => r.id === register)?.name ?? 'Ausgewählte Kasse',
+                        ],
+                      ];
+                    return report;
+                  }}
+                />
+              </div>
+            </details>
           </div>
         </div>
       </div>

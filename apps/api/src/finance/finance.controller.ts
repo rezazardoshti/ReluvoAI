@@ -60,8 +60,12 @@ export class FinanceController {
     return this.extraction.inspectTender(file);
   }
   @Get('tenders')
-  listTenders(@Req() r: Request, @Param('companyId') company: string) {
-    return this.finance.listTenders(r.headers.cookie, company);
+  listTenders(
+    @Req() r: Request,
+    @Param('companyId') company: string,
+    @Query() q: Record<string, unknown>,
+  ) {
+    return this.finance.listTenders(r.headers.cookie, company, q);
   }
   @Get('tenders/:id')
   getTender(@Req() r: Request, @Param('companyId') company: string, @Param('id') id: string) {
