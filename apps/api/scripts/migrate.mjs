@@ -1029,8 +1029,17 @@ try {
   await client.query(
     await readFile(new URL('../db/0051-purge-dependencies.sql', import.meta.url), 'utf8'),
   );
+  const signedLines = (
+    await client.query(
+      "SELECT 1 FROM pg_constraint WHERE conrelid='public.finance_document_lines'::regclass AND conname='finance_document_lines_nonzero_quantity'",
+    )
+  ).rowCount;
+  if (!signedLines)
+    await client.query(
+      await readFile(new URL('../db/0052-finance-negative-positions.sql', import.meta.url), 'utf8'),
+    );
   await client.query('COMMIT');
-  console.log('Migrationen 0001 bis 0051 bereit.');
+  console.log('Migrationen 0001 bis 0052 bereit.');
 } catch (error) {
   await client.query('ROLLBACK').catch(() => {});
   console.error(error.message);
