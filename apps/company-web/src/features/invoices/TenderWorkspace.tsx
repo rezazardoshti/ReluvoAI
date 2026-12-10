@@ -49,7 +49,7 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
   const [rows, setRows] = useState<TenderRow[]>([]);
   const [sources, setSources] = useState<TenderSource[]>([]);
   const [selected, setSelected] = useState('');
-  const [original, setOriginal] = useState<TenderSource | null>(null);
+  const [original, setOriginal] = useState<Extract<TenderSource, { xml: string }> | null>(null);
   const [page, setPage] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -168,10 +168,29 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
   function close() {
     if (!dirty || window.confirm('Ungespeicherte Eingaben verwerfen?')) onClose();
   }
-  function apply(source: TenderSource) {
-    const imported = readTenderXml(source.xml);
-    setOriginal(source);
-    setRows(imported);
+  async function apply(source: TenderSource) {
+    if ('xml' in source) {
+      setRows(readTenderXml(source.xml));
+      setOriginal(source);
+      setNotice('');
+    } else {
+      const upload = new FormData();
+      upload.set('file', source.file);
+      const { positions } = await financeRequest<{ positions: TenderRow[] }>(
+        company,
+        '/tenders/inspect-pdf',
+        upload,
+      );
+      if (!positions.length)
+        throw Error(
+          'Keine eindeutigen Positionen erkannt. Sie können Positionen manuell ergänzen.',
+        );
+      setRows(positions);
+      setOriginal(null);
+      setNotice(
+        'PDF-Vorschläge übernommen. Bitte Positionen, Mengen und Einheiten am Original prüfen.',
+      );
+    }
     setDirty(true);
     setTitle(
       (current) =>
@@ -188,34 +207,23 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
     setBusy(true);
     setError('');
     try {
-      if (/\.pdf$/i.test(file.name)) {
-        if (file.size > 15 * 1024 * 1024) throw Error('Bitte eine Datei bis 15 MB auswählen.');
-        const upload = new FormData();
-        upload.set('file', file);
-        const { positions } = await financeRequest<{ positions: TenderRow[] }>(
-          company,
-          '/tenders/inspect-pdf',
-          upload,
-        );
-        if (!positions.length)
-          throw Error(
-            'Keine eindeutigen Positionen erkannt. Sie können Positionen manuell ergänzen.',
-          );
-        setRows(positions);
-        setTitle((current) => current || file.name.replace(/\.pdf$/i, '').slice(0, 160));
-        setPage(0);
-        setSources([]);
-        setOriginal(null);
-        setDirty(true);
-        setNotice(
-          'PDF-Vorschläge übernommen. Bitte Positionen, Mengen und Einheiten am Original prüfen.',
-        );
-        return;
-      }
       const next = await readTenderFile(file);
-      if (next.length === 1) apply(next[0]!);
+      if (next.length === 1) await apply(next[0]!);
       setSources(next);
       setSelected(next.length === 1 ? '0' : '');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Import fehlgeschlagen.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function chooseSource(value: string) {
+    if (rows.length && !window.confirm('Aktuelle Positionen durch diese Datei ersetzen?')) return;
+    setBusy(true);
+    setError('');
+    try {
+      await apply(sources[Number(value)]!);
+      setSelected(value);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Import fehlgeschlagen.');
     } finally {
@@ -339,21 +347,8 @@ export function TenderWorkspace({ company, onClose }: { company: string; onClose
               <span>Datei im Archiv</span>
               <select
                 value={selected}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (
-                    rows.length &&
-                    !window.confirm('Aktuelle Positionen durch diese Datei ersetzen?')
-                  )
-                    return;
-                  try {
-                    apply(sources[Number(value)]!);
-                    setSelected(value);
-                    setError('');
-                  } catch (reason) {
-                    setError(reason instanceof Error ? reason.message : 'Import fehlgeschlagen.');
-                  }
-                }}
+                disabled={busy}
+                onChange={(e) => void chooseSource(e.target.value)}
               >
                 <option value="" disabled>
                   Bitte auswählen
