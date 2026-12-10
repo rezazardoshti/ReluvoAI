@@ -22,6 +22,8 @@ import { useCompanyId, useCompanyManagement } from '../../CompanyContext';
 import { Icon } from '../../Icon';
 import { FinanceDialog } from './FinanceDialog';
 import { FinanceEditor } from './FinanceEditor';
+import { TenderWorkspace } from './TenderWorkspace';
+import { TenderMeasurement } from './TenderMeasurement';
 import { financeBase, financeRequest } from './finance-api';
 import './finance.css';
 type Area = 'purchase' | 'sale' | 'payroll' | 'cash';
@@ -218,6 +220,8 @@ function Workspace({ company }: { company: string }) {
       direction: FinanceDirection;
       detail: FinanceDetail | null;
     } | null>(null);
+  const [createMenu, setCreateMenu] = useState(false);
+  const [tenderMode, setTenderMode] = useState<'offer' | 'measurement' | null>(null);
   const [detail, setDetail] = useState<FinanceDetail | null>(null),
     [opening, setOpening] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -401,9 +405,13 @@ function Workspace({ company }: { company: string }) {
             <button
               type="button"
               className="button primary"
-              onClick={() => setEditor({ direction: area, detail: null })}
+              onClick={() =>
+                area === 'purchase'
+                  ? setEditor({ direction: area, detail: null })
+                  : setCreateMenu(true)
+              }
             >
-              + {area === 'purchase' ? 'Einkauf erfassen' : 'Rechnung vorbereiten'}
+              + {area === 'purchase' ? 'Einkauf erfassen' : 'Erstellen'}
             </button>
           </div>
           <form className="finance-filters" onSubmit={apply}>
@@ -637,6 +645,63 @@ function Workspace({ company }: { company: string }) {
           bleiben nachvollziehbar erhalten.
         </p>
       )}
+      {createMenu && (
+        <FinanceDialog
+          title="Erstellen"
+          description="Was möchten Sie vorbereiten?"
+          onClose={() => setCreateMenu(false)}
+        >
+          <div className="finance-dialog-body finance-create-options">
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                setCreateMenu(false);
+                setEditor({ direction: 'sale', detail: null });
+              }}
+            >
+              <strong>Rechnung</strong>
+              <small>Rechnung manuell oder mit Originalbeleg vorbereiten.</small>
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                setCreateMenu(false);
+                setTenderMode('offer');
+              }}
+            >
+              <strong>Angebot aus Ausschreibung</strong>
+              <small>Leistungsverzeichnis einlesen und Preise ergänzen.</small>
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                setCreateMenu(false);
+                setTenderMode('measurement');
+              }}
+            >
+              <strong>Rechnung aus Aufmaß</strong>
+              <small>Ausgeführte Mengen in eine Rechnung übernehmen.</small>
+            </button>
+          </div>
+        </FinanceDialog>
+      )}
+      {tenderMode === 'offer' && (
+        <TenderWorkspace company={company} onClose={() => setTenderMode(null)} />
+      )}
+      {tenderMode === 'measurement' && (
+        <TenderMeasurement
+          company={company}
+          onClose={() => setTenderMode(null)}
+          onInvoice={(id) => {
+            setTenderMode(null);
+            setRefresh((value) => value + 1);
+            void open(id);
+          }}
+        />
+      )}
       {editor && (
         <FinanceEditor
           company={company}
@@ -752,13 +817,15 @@ function Workspace({ company }: { company: string }) {
               <div className="finance-actions">
                 {detail.document.state !== 'finalized' ? (
                   <>
-                    <button
-                      type="button"
-                      className="button secondary"
-                      onClick={() => setEditor({ direction: detail.document.direction, detail })}
-                    >
-                      <InterfaceLabel label={localize('Bearbeiten')} />
-                    </button>
+                    {!detail.document.from_measurement && (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => setEditor({ direction: detail.document.direction, detail })}
+                      >
+                        <InterfaceLabel label={localize('Bearbeiten')} />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="button primary"

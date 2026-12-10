@@ -307,6 +307,16 @@ export class FinanceWorkflowService {
         throw new ConflictException('Der Beleg wurde inzwischen geändert. Bitte neu öffnen.');
       let contactId: string;
       const projectId = data.project_id ? uuidValue(String(data.project_id)) : doc.project_id;
+      if (
+        projectId !== doc.project_id &&
+        (
+          await c.query(
+            'SELECT 1 FROM finance_tender_invoices WHERE company_id=$1 AND document_id=$2',
+            [company, id],
+          )
+        ).rowCount
+      )
+        throw new BadRequestException('Ein Aufmaßbeleg bleibt seinem Projekt zugeordnet.');
       if (projectId) {
         await c.query("SELECT set_config('app.projects_company',$1,true)", [company]);
         const project = await c.query(

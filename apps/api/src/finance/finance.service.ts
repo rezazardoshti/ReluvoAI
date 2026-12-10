@@ -1,3 +1,4 @@
+import { newMeasurement, tenderRows, type TenderPosition } from './finance-tender.js';
 import { invoiceOutputReady } from './finance-output.js';
 import { randomUUID, createHash } from 'node:crypto';
 import {
@@ -14,7 +15,8 @@ import { financeDate, financeLines, financeText } from './finance-domain.js';
 import { financeFile, type FinanceUpload } from './finance-files.js';
 const headerColumns = `id,direction,document_kind,state,tax_treatment,invoice_number,issued_on::text,due_on::text,
  service_from::text,service_to::text,currency,net_amount::text,tax_amount::text,gross_amount::text,
- issuer_snapshot,recipient_snapshot,note,version,created_at::text,updated_at::text,
+ issuer_snapshot,recipient_snapshot,note,project_id,version,
+ EXISTS (SELECT FROM finance_tender_invoices i WHERE i.company_id=d.company_id AND i.document_id=d.id) AS from_measurement,created_at::text,updated_at::text,
  (SELECT coalesce(sum(pa.amount),0) FROM finance_payment_allocations pa JOIN finance_payments pp ON pp.company_id=pa.company_id AND pp.id=pa.payment_id WHERE pa.company_id=d.company_id AND pa.document_id=d.id AND pa.reversed_at IS NULL AND pp.reversed_at IS NULL)::text paid_amount`;
 const attachmentColumns = 'id,original_name,media_type,byte_size,purpose,created_at::text';
 type Input = ReturnType<typeof input>;
@@ -203,7 +205,7 @@ export class FinanceService {
       return { document, lines, attachments, events, payments };
     });
   }
-  private async writeLines(c: PoolClient, company: string, id: string, data: Input) {
+  private async writeLines(c: PoolClient, company: string, id: string, data: Pick<Input, 'lines'>) {
     await c.query('DELETE FROM finance_document_lines WHERE company_id=$1 AND document_id=$2', [
       company,
       id,
@@ -225,6 +227,148 @@ export class FinanceService {
           r.gross_amount,
         ],
       );
+  }
+  listTenders(cookie: string | undefined, company: string) {
+    return this.db.transaction(async (c) => {
+      await this.access(c, cookie, company);
+      const { rows } = await c.query(
+        `
+        SELECT t.id,t.project_id,t.version,r.title,r.customer
+        FROM finance_tenders t JOIN finance_tender_revisions r
+          ON (r.company_id,r.tender_id,r.version)=(t.company_id,t.id,t.version)
+        WHERE t.company_id=$1 ORDER BY r.created_at DESC,t.id LIMIT 200`,
+        [company],
+      );
+      return { items: rows };
+    });
+  }
+  private async tender(c: PoolClient, company: string, id: string, lock = false) {
+    const entry = (
+      await c.query(
+        `
+      SELECT t.id,t.project_id,t.version,r.title,r.customer,r.positions
+      FROM finance_tenders t JOIN finance_tender_revisions r
+        ON (r.company_id,r.tender_id,r.version)=(t.company_id,t.id,t.version)
+      WHERE t.company_id=$1 AND t.id=$2 ` + (lock ? 'FOR UPDATE OF t' : ''),
+        [company, uuidValue(id)],
+      )
+    ).rows[0];
+    if (!entry) throw new NotFoundException('Leistungsverzeichnis nicht gefunden.');
+    return entry;
+  }
+  private async tenderBilled(c: PoolClient, company: string, id: string) {
+    const { rows } = await c.query(
+      `
+      SELECT d.state,i.document_id,i.quantities FROM finance_tender_invoices i
+      JOIN finance_documents d ON (d.company_id,d.id)=(i.company_id,i.document_id)
+      WHERE i.company_id=$1 AND i.tender_id=$2 AND d.state IN ('draft','review','finalized')
+      ORDER BY d.created_at,d.id`,
+      [company, id],
+    );
+    const billed: Record<string, string> = {};
+    let draft: string | null = null;
+    const revisionLocked = rows.length > 0;
+    for (const row of rows) {
+      if (row.state === 'finalized') Object.assign(billed, row.quantities);
+      else draft = row.document_id;
+    }
+    return { billed, draft, revisionLocked };
+  }
+  getTender(cookie: string | undefined, company: string, id: string) {
+    return this.db.transaction(async (c) => {
+      await this.access(c, cookie, company);
+      const tender = await this.tender(c, company, id);
+      return { ...tender, ...(await this.tenderBilled(c, company, id)) };
+    });
+  }
+  saveTender(cookie: string | undefined, company: string, body: unknown) {
+    const data = objectBody(body);
+    const title = financeText(data.title, 160, true)!;
+    const customer = financeText(data.customer, 200, true)!;
+    const project = uuidValue(String(data.project_id));
+    const positions = tenderRows(data.positions);
+    return this.db.transaction(async (c) => {
+      const actor = await this.access(c, cookie, company);
+      await c.query("SELECT set_config('app.projects_company',$1,true)", [company]);
+      const allowed = await c.query(
+        "SELECT id FROM projects WHERE company_id=$1 AND id=$2 AND currency='EUR' AND status<>'archived' FOR SHARE",
+        [company, project],
+      );
+      if (!allowed.rowCount)
+        throw new BadRequestException('Bitte ein verfügbares EUR-Projekt auswählen.');
+      const current = data.id ? await this.tender(c, company, String(data.id), true) : null;
+      const id = current?.id ?? randomUUID();
+      const version = current ? current.version + 1 : 1;
+      if (current) {
+        if (current.version !== data.version || current.project_id !== project)
+          throw new ConflictException(
+            'Die Projektzuordnung oder Version hat sich geändert. Bitte neu öffnen.',
+          );
+        if ((await this.tenderBilled(c, company, id)).revisionLocked)
+          throw new ConflictException('Dieses Angebot ist bereits mit einer Rechnung verknüpft.');
+        await c.query('UPDATE finance_tenders SET version=$3 WHERE company_id=$1 AND id=$2', [
+          company,
+          id,
+          version,
+        ]);
+      } else {
+        await c.query('INSERT INTO finance_tenders(company_id,id,project_id) VALUES($1,$2,$3)', [
+          company,
+          id,
+          project,
+        ]);
+      }
+      await c.query(
+        `
+        INSERT INTO finance_tender_revisions(company_id,tender_id,version,title,customer,positions,created_by)
+        VALUES($1,$2,$3,$4,$5,$6,$7)`,
+        [company, id, version, title, customer, JSON.stringify(positions), actor],
+      );
+      return { id, version };
+    });
+  }
+  billTender(cookie: string | undefined, company: string, id: string, body: unknown) {
+    const data = objectBody(body);
+    return this.db.transaction(async (c) => {
+      const actor = await this.access(c, cookie, company);
+      const tender = await this.tender(c, company, id, true);
+      if (tender.version !== data.version)
+        throw new ConflictException('Das Angebot wurde geändert. Bitte neu öffnen.');
+      const { billed, draft } = await this.tenderBilled(c, company, id);
+      if (draft) return { id: draft };
+      const dataLines = newMeasurement(
+        tender.positions as TenderPosition[],
+        billed,
+        data.quantities,
+      );
+      const document = randomUUID();
+      await c.query(
+        `
+        INSERT INTO finance_documents(id,company_id,direction,state,project_id,note,recipient_snapshot,
+          net_amount,tax_amount,gross_amount,created_by_user_id,updated_by_user_id)
+        VALUES($1,$2,'sale','draft',$3,$4,$5,$6,$7,$8,$9,$9)`,
+        [
+          document,
+          company,
+          tender.project_id,
+          tender.title,
+          { display_name: tender.customer },
+          dataLines.net_amount,
+          dataLines.tax_amount,
+          dataLines.gross_amount,
+          actor,
+        ],
+      );
+      await this.writeLines(c, company, document, { ...dataLines });
+      await c.query(
+        `
+        INSERT INTO finance_tender_invoices(company_id,document_id,tender_id,version,quantities)
+        VALUES($1,$2,$3,$4,$5)`,
+        [company, document, id, tender.version, dataLines.quantities],
+      );
+      await this.event(c, company, actor, document, 'document_created', 1);
+      return { id: document };
+    });
   }
   async create(
     cookie: string | undefined,
@@ -292,6 +436,17 @@ export class FinanceService {
       throw new BadRequestException('Bitte den Beleg neu öffnen.');
     return this.db.transaction(async (c) => {
       const actor = await this.access(c, cookie, company);
+      if (
+        (
+          await c.query(
+            'SELECT 1 FROM finance_tender_invoices WHERE company_id=$1 AND document_id=$2',
+            [company, id],
+          )
+        ).rowCount
+      )
+        throw new ConflictException(
+          'Aufmaßpositionen sind an den Entwurf gebunden. Bei Änderungen den Entwurf löschen und das Aufmaß erneut übernehmen.',
+        );
       const current = (
         await c.query(
           'SELECT version,state,direction FROM finance_documents WHERE company_id=$1 AND id=$2 FOR UPDATE',

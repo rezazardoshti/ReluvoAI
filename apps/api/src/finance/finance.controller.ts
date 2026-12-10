@@ -49,6 +49,39 @@ export class FinanceController {
     private readonly workflows: FinanceWorkflowService,
     private readonly extraction: FinanceExtractionService,
   ) {}
+  @Post('tenders/inspect-pdf')
+  @UseGuards(FinanceWriteGuard)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: financeFileLimit, files: 1, fields: 0, parts: 2 },
+    }),
+  )
+  inspectTenderPdf(@UploadedFile() file?: FinanceUpload) {
+    return this.extraction.inspectTender(file);
+  }
+  @Get('tenders')
+  listTenders(@Req() r: Request, @Param('companyId') company: string) {
+    return this.finance.listTenders(r.headers.cookie, company);
+  }
+  @Get('tenders/:id')
+  getTender(@Req() r: Request, @Param('companyId') company: string, @Param('id') id: string) {
+    return this.finance.getTender(r.headers.cookie, company, id);
+  }
+  @Post('tenders')
+  @UseGuards(FinanceWriteGuard)
+  saveTender(@Req() r: Request, @Param('companyId') company: string, @Body() body: unknown) {
+    return this.finance.saveTender(r.headers.cookie, company, body);
+  }
+  @Post('tenders/:id/invoice')
+  @UseGuards(FinanceWriteGuard)
+  billTender(
+    @Req() r: Request,
+    @Param('companyId') company: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.finance.billTender(r.headers.cookie, company, id, body);
+  }
   @Get('project-balances') projectBalances(@Req() r: Request, @Param('companyId') company: string) {
     return this.workflows.projectBalances(r.headers.cookie, company);
   }

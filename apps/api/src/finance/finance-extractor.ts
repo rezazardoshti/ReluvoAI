@@ -369,7 +369,7 @@ function docxText(buffer: Buffer) {
   }
   throw new BadRequestException('Der Text des DOCX-Dokuments wurde nicht gefunden.');
 }
-export async function extractFinanceFile(type: string, buffer: Buffer) {
+export async function readFinanceFileText(type: string, buffer: Buffer) {
   let text = '',
     engine = 'document-text-v1';
   let notice = '';
@@ -425,6 +425,11 @@ export async function extractFinanceFile(type: string, buffer: Buffer) {
     throw new BadRequestException(
       'Es wurde kein lesbarer Text erkannt. Bitte ein schärferes Bild verwenden oder die Angaben manuell eingeben.',
     );
+  return { text, engine, notice };
+}
+
+export async function extractFinanceFile(type: string, buffer: Buffer) {
+  const { text, engine, notice } = await readFinanceFileText(type, buffer);
   const result = suggestFinanceText(text);
   if (notice) result.notice += ' ' + notice;
   return { suggestion: result, engine };

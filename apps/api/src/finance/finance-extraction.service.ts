@@ -10,7 +10,13 @@ import { DatabaseService } from '../shared/database.service.js';
 import { objectBody, uuidValue } from '../shared/security.js';
 import { FinanceService } from './finance.service.js';
 import { financeDate, financeText, financeLines } from './finance-domain.js';
-import { extractFinanceFile, type ExtractionSuggestion } from './finance-extractor.js';
+import { financeFile, type FinanceUpload } from './finance-files.js';
+import { tenderPdfRows } from './finance-tender.js';
+import {
+  extractFinanceFile,
+  readFinanceFileText,
+  type ExtractionSuggestion,
+} from './finance-extractor.js';
 @Injectable()
 export class FinanceExtractionService {
   private active = false;
@@ -18,6 +24,22 @@ export class FinanceExtractionService {
     private readonly db: DatabaseService,
     private readonly finance: FinanceService,
   ) {}
+  async inspectTender(upload?: FinanceUpload) {
+    const file = await financeFile(upload);
+    if (file.type !== 'application/pdf')
+      throw new BadRequestException('Bitte ein PDF-Leistungsverzeichnis auswählen.');
+    if (this.active)
+      throw new ServiceUnavailableException(
+        'Es wird gerade eine Datei erkannt. Bitte kurz warten.',
+      );
+    this.active = true;
+    try {
+      const { text } = await readFinanceFileText(file.type, file.buffer);
+      return { positions: tenderPdfRows(text) };
+    } finally {
+      this.active = false;
+    }
+  }
   get(cookie: string | undefined, company: string, id: string) {
     uuidValue(id);
     return this.db.transaction(async (c) => {
