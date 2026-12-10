@@ -3,6 +3,27 @@ import test from 'node:test';
 import { financeLines } from '../dist/finance/finance-domain.js';
 import { suggestFinanceText } from '../dist/finance/finance-extractor.js';
 
+test('Erkannte Minussummen bleiben negativ und werden nicht als positiver Betrag übernommen', () => {
+  const result = suggestFinanceText('Netto − 100,00\nMwSt. (19,00)\nEndbetrag 119,00- EUR');
+  assert.deepEqual(result.amounts, { net: '-100.00', tax: '-19.00', gross: '-119.00' });
+  assert.equal(result.aggregateLine, null);
+});
+
+test('Erkennung nutzt alternative Lieferantenbezeichnungen und eindeutige Briefköpfe', () => {
+  assert.equal(
+    suggestFinanceText('Leistungserbringer: Werkstatt Nord\nRechnung').fields.supplier_name,
+    'Werkstatt Nord',
+  );
+  assert.equal(
+    suggestFinanceText('Musterbau GmbH\nRechnung an: Werkstatt AG\nRechnung').fields.supplier_name,
+    'Musterbau GmbH',
+  );
+  assert.equal(
+    suggestFinanceText('Musterbau GmbH\nWerkstatt AG\nRechnung').fields.supplier_name,
+    undefined,
+  );
+});
+
 test('Abzüge werden centgenau wie in PostgreSQL gerundet', () => {
   const pos = {
     description: 'Leistung',

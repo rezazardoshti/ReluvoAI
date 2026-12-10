@@ -44,14 +44,27 @@ function dateValue(v: string) {
   }
 }
 function money(v: string) {
-  const n = v.replace(/[ \u00a0]/g, '');
+  const raw = v.replace(/[\s\u00a0]/g, '').replace(/[−–]/g, '-');
+  const negative = raw.startsWith('-') || raw.endsWith('-') || raw.startsWith('(');
+  const n = raw.replace(/^[-(]|[-)]$/g, '');
   const normalized = n.includes(',') ? n.replace(/[.]/g, '').replace(',', '.') : n;
   try {
-    return amountString(decimal(normalized, 2));
+    const value = decimal(normalized, 2);
+    return amountString(negative ? -value : value);
   } catch {
     return null;
   }
 }
+const partnerLabels = [
+  [
+    'supplier_name',
+    /^(?:Lieferant(?:enname)?|Rechnungssteller|Rechnungsaussteller|Rechnungsausstellerin|Leistungserbringer|Verkäufer|Absender|Ausgestellt von|Supplier|Seller|Vendor|Issued by|From)(?:\s*[:：]\s*|\s{2,}|$)/i,
+  ],
+  [
+    'customer_name',
+    /^(?:Kunde|Rechnungsempfänger|Rechnungsadresse|Rechnung an|Bill to|Buyer|Customer)(?:\s*[:：]\s*|\s{2,}|$)/i,
+  ],
+] as const;
 export function suggestFinanceText(text: string): ExtractionSuggestion {
   const fields: Record<string, string> = {},
     evidence: Record<string, string> = {},
@@ -101,10 +114,7 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
       }
     }
   }
-  for (const [key, pattern] of [
-    ['supplier_name', /^(?:Lieferant|Rechnungssteller|Verkäufer|Supplier|Seller|Vendor)\s*:/i],
-    ['customer_name', /^(?:Kunde|Rechnungsempfänger|Bill to|Buyer|Customer)\s*:/i],
-  ] as const) {
+  for (const [key, pattern] of partnerLabels) {
     for (const [index, line] of invoiceLines.entries()) {
       const label = pattern.exec(line);
       if (!label) continue;
@@ -113,12 +123,41 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
         !value ||
         value.length > 200 ||
         !/\p{L}/u.test(value) ||
-        /^(?:Rechnung|Datum|Adresse|Invoice)\s*[:#]/i.test(value)
+        /^(?:Rechnung|Datum|Adresse|Invoice)\s*[:#]/i.test(value) ||
+        partnerLabels.some(([, otherLabel]) => otherLabel.test(value))
       )
         continue;
       fields[key] = value;
-      evidence[key] = (line.endsWith(':') ? line + ' ' + value : line).slice(0, 300);
+      evidence[key] = (line.slice(label[0].length).trim() ? line : line + ' ' + value).slice(
+        0,
+        300,
+      );
       break;
+    }
+  }
+  if (!fields.supplier_name) {
+    // A single company name in the first-page letterhead is a reviewable suggestion.
+    // Stop at the recipient block or invoice title so the addressee is not used.
+    const header = invoiceLines.slice(0, 8);
+    const stop = header.findIndex(
+      (line) =>
+        partnerLabels[1][1].test(line) ||
+        /^(?:Rechnung|Invoice|Gutschrift|Credit note)\b/i.test(line),
+    );
+    const candidates = [
+      ...new Set(
+        (stop < 0 ? header : header.slice(0, stop)).filter(
+          (line) =>
+            line.length <= 120 &&
+            /^\p{L}[^@:\d]{1,}(?:GmbH(?: & Co\. KG)?|UG(?: \(haftungsbeschränkt\))?|e\.\s?K\.|AG|KG|GbR|OHG|Ltd\.?|LLC|SARL|SAS)\s*$/iu.test(
+              line,
+            ),
+        ),
+      ),
+    ];
+    if (candidates.length === 1 && candidates[0] !== fields.customer_name) {
+      fields.supplier_name = candidates[0]!;
+      evidence.supplier_name = 'Firmenname im Briefkopf: ' + candidates[0]!;
     }
   }
   for (const [key, pattern] of [
@@ -132,7 +171,9 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
     for (const line of invoiceLines) {
       if (!pattern.test(line)) continue;
       const matches = [
-        ...line.matchAll(/(?:^|[^\d])(\d{1,3}(?:[. ]\d{3})*[,]\d{2}|\d+[.,]\d{2})(?!\d)(?!\s*%)/g),
+        ...line.matchAll(
+          /(?<![\d.,-−–(])((?:[-−–]\s*|\(\s*)?(?:\d{1,3}(?:[. \u00a0]\d{3})+,\d{2}|\d+[.,]\d{2})(?:\s*[-−–)](?=$|\s|€))?)(?![\d.,])(?!\s*%)/g,
+        ),
       ];
       const last = matches.at(-1);
       if (!last) continue;
@@ -160,8 +201,9 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
       evidence.net = 'Rechnungsbetrag ohne ausgewiesene Umsatzsteuer laut Original.';
     }
   }
+  const negativeTotal = Object.values(amounts).some((amount) => amount.startsWith('-'));
   let aggregateLine: ExtractionSuggestion['aggregateLine'] = null;
-  if (amounts.net && amounts.tax && amounts.gross) {
+  if (!negativeTotal && amounts.net && amounts.tax && amounts.gross) {
     for (const rate of ['19', '7', '0']) {
       const line = {
         description: 'Rechnungsbetrag laut Originalbeleg',
@@ -187,8 +229,9 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
     amounts,
     aggregateLine,
     excerpt: lines.join('\n').slice(0, 6000),
-    notice:
-      'Automatisch erkannt. Bitte am Original prüfen. Einzelpositionen werden nicht zuverlässig aus jedem Beleg erkannt.',
+    notice: negativeTotal
+      ? 'Ein negativer Summenbetrag wurde erkannt. Bitte am Original prüfen. Negative Gesamtsummen lassen sich derzeit nicht als Rechnungsposition übernehmen.'
+      : 'Automatisch erkannt. Bitte am Original prüfen. Einzelpositionen werden nicht zuverlässig aus jedem Beleg erkannt.',
   };
 }
 async function ocrImage(buffer: Buffer, deadline: number) {

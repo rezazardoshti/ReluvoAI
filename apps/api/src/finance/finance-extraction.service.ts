@@ -98,7 +98,7 @@ export class FinanceExtractionService {
       await this.db.transaction(async (c) => {
         await this.finance.access(c, cookie, company);
         await c.query(
-          "UPDATE finance_extractions SET state='review',engine=$3,model_version='local-v1',parser_version='invoice-fields-v2',proposed_fields=$4,field_evidence=$5,finished_at=clock_timestamp(),version=version+1 WHERE company_id=$1 AND id=$2",
+          "UPDATE finance_extractions SET state='review',engine=$3,model_version='local-v1',parser_version='invoice-fields-v3',proposed_fields=$4,field_evidence=$5,finished_at=clock_timestamp(),version=version+1 WHERE company_id=$1 AND id=$2",
           [company, prepared.id, result.engine, result.suggestion, result.suggestion.evidence],
         );
       });
