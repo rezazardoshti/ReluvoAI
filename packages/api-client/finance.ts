@@ -117,25 +117,35 @@ export function financeEstimate(lines: FinanceLine[]) {
   try {
     let net = 0n,
       tax = 0n;
-    function read(value: string, scale: number) {
-      const normalized = value.trim().replace(',', '.');
+    function read(value: string, scale: number, signed = false) {
+      const input = value.trim().replace(',', '.');
+      const negative = signed && input.startsWith('-');
+      const normalized = negative ? input.slice(1) : input;
       if (!new RegExp('^[0-9]{1,16}(?:[.][0-9]{1,' + scale + '})?$').test(normalized))
         throw Error();
       const [whole, part = ''] = normalized.split('.');
       const n = BigInt(whole!) * 10n ** BigInt(scale) + BigInt(part.padEnd(scale, '0'));
       if (n >= 10n ** 18n) throw Error();
-      return n;
+      return negative ? -n : n;
     }
+    const round = (n: bigint, d: bigint): bigint => (n < 0n ? -round(-n, d) : (n + d / 2n) / d);
     for (const line of lines) {
-      const q = read(line.quantity, 4),
+      const q = read(line.quantity, 4, true),
         p = read(line.unit_net_price, 2);
-      if (q === 0n || q >= 10n ** 14n || !['0', '7', '19'].includes(line.tax_rate)) throw Error();
-      const n = (q * p + 5000n) / 10000n,
-        t = (n * BigInt(line.tax_rate) + 50n) / 100n;
+      if (
+        q === 0n ||
+        q >= 10n ** 14n ||
+        q <= -(10n ** 14n) ||
+        !['0', '7', '19'].includes(line.tax_rate)
+      )
+        throw Error();
+      const n = round(q * p, 10000n),
+        t = round(n * BigInt(line.tax_rate), 100n);
+      if (n + t >= 10n ** 18n || n + t <= -(10n ** 18n)) throw Error();
       net += n;
       tax += t;
     }
-    if (net + tax >= 10n ** 18n) throw Error();
+    if (net < 0n || tax < 0n || net + tax >= 10n ** 18n) throw Error();
     const f = (n: bigint) => (n / 100n).toString() + '.' + (n % 100n).toString().padStart(2, '0');
     return { net: f(net), tax: f(tax), gross: f(net + tax) };
   } catch {

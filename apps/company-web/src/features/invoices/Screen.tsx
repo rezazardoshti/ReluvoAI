@@ -1015,7 +1015,7 @@ function Workspace({ company }: { company: string }) {
                       setWorkflow({ kind: 'delete' });
                     }}
                   >
-                    Beleg löschen
+                    Endgültig löschen
                   </button>
                 )}
               <button type="button" className="button secondary" onClick={() => setDetail(null)}>

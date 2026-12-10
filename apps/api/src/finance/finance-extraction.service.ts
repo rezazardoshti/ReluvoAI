@@ -126,7 +126,11 @@ export class FinanceExtractionService {
     uuidValue(id);
     const data = objectBody(body),
       fields = objectBody(data.fields);
-    if (Object.keys(fields).some((k) => !['invoice_number', 'issued_on', 'due_on'].includes(k)))
+    if (
+      Object.keys(fields).some(
+        (k) => !['invoice_number', 'issued_on', 'due_on', 'partner_name'].includes(k),
+      )
+    )
       throw new BadRequestException('Diese Felder können nicht automatisch übernommen werden.');
     if (data.confirmed !== true || (!Object.keys(fields).length && data.aggregate !== true))
       throw new BadRequestException('Bitte die zu übernehmenden Angaben prüfen und auswählen.');
@@ -145,7 +149,7 @@ export class FinanceExtractionService {
         throw new ConflictException('Die Vorschläge wurden bereits bearbeitet. Bitte neu öffnen.');
       const doc = (
         await c.query(
-          'SELECT version,state,invoice_number,issued_on::text,due_on::text FROM finance_documents WHERE company_id=$1 AND id=$2 FOR UPDATE',
+          'SELECT version,state,direction,invoice_number,issued_on::text,due_on::text FROM finance_documents WHERE company_id=$1 AND id=$2 FOR UPDATE',
           [company, row.document_id],
         )
       ).rows[0];
@@ -160,6 +164,9 @@ export class FinanceExtractionService {
       const due = Object.hasOwn(fields, 'due_on') ? financeDate(fields.due_on) : doc.due_on;
       if (issued && due && due < issued)
         throw new BadRequestException('Die Fälligkeit darf nicht vor dem Rechnungsdatum liegen.');
+      const partner = Object.hasOwn(fields, 'partner_name')
+        ? financeText(fields.partner_name, 200, true)
+        : null;
       let totals: ReturnType<typeof financeLines> | null = null;
       if (data.aggregate === true) {
         const suggestion = row.proposed_fields as ExtractionSuggestion;
@@ -195,7 +202,7 @@ export class FinanceExtractionService {
         );
       }
       await c.query(
-        'UPDATE finance_documents SET invoice_number=$3,issued_on=$4,due_on=$5,net_amount=CASE WHEN $6::boolean THEN $7::numeric ELSE net_amount END,tax_amount=CASE WHEN $6::boolean THEN $8::numeric ELSE tax_amount END,gross_amount=CASE WHEN $6::boolean THEN $9::numeric ELSE gross_amount END,version=version+1,updated_at=clock_timestamp(),updated_by_user_id=$10 WHERE company_id=$1 AND id=$2',
+        `UPDATE finance_documents SET invoice_number=$3,issued_on=$4,due_on=$5,issuer_snapshot=CASE WHEN $11::text IS NOT NULL AND direction='purchase' THEN coalesce(issuer_snapshot,'{}'::jsonb)||jsonb_build_object('display_name',$11::text) ELSE issuer_snapshot END,recipient_snapshot=CASE WHEN $11::text IS NOT NULL AND direction='sale' THEN coalesce(recipient_snapshot,'{}'::jsonb)||jsonb_build_object('display_name',$11::text) ELSE recipient_snapshot END,net_amount=CASE WHEN $6::boolean THEN $7::numeric ELSE net_amount END,tax_amount=CASE WHEN $6::boolean THEN $8::numeric ELSE tax_amount END,gross_amount=CASE WHEN $6::boolean THEN $9::numeric ELSE gross_amount END,version=version+1,updated_at=clock_timestamp(),updated_by_user_id=$10 WHERE company_id=$1 AND id=$2`,
         [
           company,
           row.document_id,
@@ -207,6 +214,7 @@ export class FinanceExtractionService {
           totals?.tax_amount ?? null,
           totals?.gross_amount ?? null,
           actor,
+          partner,
         ],
       );
       await c.query(

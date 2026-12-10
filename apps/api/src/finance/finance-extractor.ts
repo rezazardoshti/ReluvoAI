@@ -79,18 +79,46 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
     }
   }
   for (const [key, pattern] of [
-    ['issued_on', /(?:Rechnungs[\s-]*datum|Invoice date|Belegdatum)/i],
+    [
+      'issued_on',
+      /(?:Rechnungs[\s-]*datum|Invoice date|Belegdatum|Ausstellungsdatum|Date of issue|^Datum\s*:)/i,
+    ],
     ['due_on', /(?:Zahlbar bis|Fällig(?:keit| am)?|Due date)/i],
   ] as const) {
-    for (const line of invoiceLines) {
-      if (!pattern.test(line)) continue;
-      const matches = [...line.matchAll(/\b(\d{4}-\d{2}-\d{2}|\d{1,2}[.\/]\d{1,2}[.\/]\d{4})\b/g)];
+    for (const [index, line] of invoiceLines.entries()) {
+      const label = pattern.exec(line);
+      if (!label) continue;
+      const tail = line.slice(label.index + label[0].length).trim();
+      const candidate = /^[:\s]*$/.test(tail) ? (invoiceLines[index + 1] ?? '') : tail;
+      const matches = [
+        ...candidate.matchAll(/\b(\d{4}-\d{2}-\d{2}|\d{1,2}[.\/]\d{1,2}[.\/]\d{4})\b/g),
+      ];
       const valid = matches.map((m) => dateValue(m[1]!)).filter((v): v is string => !!v);
       if (valid.length === 1) {
         fields[key] = valid[0]!;
-        evidence[key] = line.slice(0, 300);
+        evidence[key] = (line + (candidate === tail ? '' : ' ' + candidate)).slice(0, 300);
         break;
       }
+    }
+  }
+  for (const [key, pattern] of [
+    ['supplier_name', /^(?:Lieferant|Rechnungssteller|Verkäufer|Supplier|Seller|Vendor)\s*:/i],
+    ['customer_name', /^(?:Kunde|Rechnungsempfänger|Bill to|Buyer|Customer)\s*:/i],
+  ] as const) {
+    for (const [index, line] of invoiceLines.entries()) {
+      const label = pattern.exec(line);
+      if (!label) continue;
+      const value = line.slice(label[0].length).trim() || invoiceLines[index + 1];
+      if (
+        !value ||
+        value.length > 200 ||
+        !/\p{L}/u.test(value) ||
+        /^(?:Rechnung|Datum|Adresse|Invoice)\s*[:#]/i.test(value)
+      )
+        continue;
+      fields[key] = value;
+      evidence[key] = (line.endsWith(':') ? line + ' ' + value : line).slice(0, 300);
+      break;
     }
   }
   for (const [key, pattern] of [

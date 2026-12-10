@@ -24,21 +24,29 @@ export function financeDate(value: unknown) {
     throw new BadRequestException('Bitte ein gültiges Datum auswählen.');
   return v;
 }
-export function decimal(value: unknown, scale: number, positive = false) {
+export function decimal(value: unknown, scale: number, positive = false, signed = false) {
   if (typeof value !== 'string' || value.length > 25)
     throw new BadRequestException('Bitte gültige Beträge und Mengen eingeben.');
-  const v = value.trim().replace(',', '.');
+  const input = value.trim().replace(',', '.');
+  const negative = signed && input.startsWith('-');
+  const v = negative ? input.slice(1) : input;
   if (!new RegExp('^[0-9]{1,16}(?:[.][0-9]{1,' + scale + '})?$').test(v))
     throw new BadRequestException('Bitte gültige Beträge und Mengen eingeben.');
   const [whole, part = ''] = v.split('.');
   const n = BigInt(whole!) * 10n ** BigInt(scale) + BigInt(part.padEnd(scale, '0'));
   if (n >= 10n ** 18n || (positive && n === 0n))
     throw new BadRequestException('Betrag oder Menge liegt außerhalb des zulässigen Bereichs.');
-  return n;
+  return negative ? -n : n;
 }
-export const amountString = (value: bigint) =>
-  (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0');
-export const rounded = (n: bigint, d: bigint) => (n + d / 2n) / d;
+function scaledString(value: bigint, scale: number) {
+  const sign = value < 0n ? '-' : '';
+  const magnitude = value < 0n ? -value : value;
+  const digits = magnitude.toString().padStart(scale + 1, '0');
+  return sign + digits.slice(0, -scale) + '.' + digits.slice(-scale);
+}
+export const amountString = (value: bigint) => scaledString(value, 2);
+export const rounded = (n: bigint, d: bigint): bigint =>
+  n < 0n ? -rounded(-n, d) : (n + d / 2n) / d;
 export function financeLines(value: unknown) {
   if (!Array.isArray(value) || value.length > 100)
     throw new BadRequestException('Höchstens 100 Positionen sind möglich.');
@@ -56,9 +64,10 @@ export function financeLines(value: unknown) {
       throw new BadRequestException('Ungültige Rechnungsposition.');
     const description = financeText(row.description, 500, true)!;
     const unit = financeText(row.unit, 30, true)!;
-    const quantity = decimal(row.quantity, 4, true),
+    const quantity = decimal(row.quantity, 4, true, true),
       price = decimal(row.unit_net_price, 2);
-    if (quantity >= 10n ** 14n) throw new BadRequestException('Die Menge ist zu groß.');
+    if (quantity >= 10n ** 14n || quantity <= -(10n ** 14n))
+      throw new BadRequestException('Die Menge ist zu groß.');
     const rate = financeText(row.tax_rate, 5, true)!;
     if (!['0', '7', '19'].includes(rate))
       throw new BadRequestException('Bitte einen angebotenen Steuersatz auswählen.');
@@ -66,13 +75,13 @@ export function financeLines(value: unknown) {
       lineTax = rounded(lineNet * BigInt(rate), 100n);
     net += lineNet;
     tax += lineTax;
-    if (net + tax >= 10n ** 18n) throw new BadRequestException('Die Rechnungssumme ist zu groß.');
+    if (lineNet + lineTax >= 10n ** 18n || lineNet + lineTax <= -(10n ** 18n))
+      throw new BadRequestException('Der Positionsbetrag ist zu groß.');
     return {
       position: index + 1,
       description,
       unit,
-      quantity:
-        (quantity / 10000n).toString() + '.' + (quantity % 10000n).toString().padStart(4, '0'),
+      quantity: scaledString(quantity, 4),
       unit_net_price: amountString(price),
       tax_rate: rate,
       net_amount: amountString(lineNet),
@@ -80,6 +89,9 @@ export function financeLines(value: unknown) {
       gross_amount: amountString(lineNet + lineTax),
     };
   });
+  if (net < 0n || tax < 0n)
+    throw new BadRequestException('Die Netto- und Steuersummen müssen mindestens null sein.');
+  if (net + tax >= 10n ** 18n) throw new BadRequestException('Die Rechnungssumme ist zu groß.');
   return {
     lines,
     net_amount: lines.length ? amountString(net) : null,

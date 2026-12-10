@@ -344,7 +344,7 @@ export function FinanceEditor({
                       inputMode="decimal"
                       value={r.quantity}
                       required
-                      pattern="[0-9]+([.,][0-9]{1,4})?"
+                      pattern="-?[0-9]+([.,][0-9]{1,4})?"
                       disabled={busy}
                       onChange={(e) => changeLine(r.key, 'quantity', e.target.value)}
                     />

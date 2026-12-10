@@ -1,7 +1,11 @@
 import { germanVatId } from '../../../../../packages/finance/invoice-fields.mjs';
 import { useInterfaceText } from '../../InterfaceLanguage';
 import { InterfaceLabel } from '../../InterfaceLanguage';
-import { extractionReview, extractionFieldLabels } from './finance-extraction-review';
+import {
+  extractionReview,
+  extractionFieldLabels,
+  storedExtractionValue,
+} from './finance-extraction-review';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   financeMoney,
@@ -635,7 +639,11 @@ export function FinanceExtraction({
       setSaving(false);
     }
   }
-  const labels = extractionFieldLabels;
+  const partnerKey = detail.document.direction === 'purchase' ? 'supplier_name' : 'customer_name';
+  const labels = {
+    ...extractionFieldLabels,
+    partner_name: partnerKey === 'supplier_name' ? 'Lieferant' : 'Kunde',
+  } as Record<string, string>;
   const hasRecognizedAmounts =
     !!result && Object.values(result.proposed_fields?.amounts ?? {}).some(Boolean);
   return (
@@ -693,14 +701,18 @@ export function FinanceExtraction({
                             setConfirmed(false);
                           }}
                         />
-                        <small>{result.proposed_fields.evidence[key]}</small>
-                        {detail.document[key as 'invoice_number' | 'issued_on' | 'due_on'] &&
-                          detail.document[key as 'invoice_number' | 'issued_on' | 'due_on'] !==
-                            value && (
+                        <small>
+                          {
+                            result.proposed_fields.evidence[
+                              key === 'partner_name' ? partnerKey : key
+                            ]
+                          }
+                        </small>
+                        {storedExtractionValue(detail, key) &&
+                          storedExtractionValue(detail, key) !== value && (
                             <small>
-                              Bereits gespeichert:{' '}
-                              {detail.document[key as 'invoice_number' | 'issued_on' | 'due_on']}.
-                              Zum Ersetzen das Feld ausdrücklich auswählen.
+                              Bereits gespeichert: {storedExtractionValue(detail, key)}. Zum
+                              Ersetzen das Feld ausdrücklich auswählen.
                             </small>
                           )}
                       </label>
