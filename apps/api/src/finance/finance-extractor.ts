@@ -201,15 +201,28 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
       evidence.net = 'Rechnungsbetrag ohne ausgewiesene Umsatzsteuer laut Original.';
     }
   }
+  if (!fields.supplier_name) {
+    const registerLines = invoiceLines.filter((line) => /\b(?:HRB|HRA)\s*\d/i.test(line));
+    const names = new Set<string>();
+    for (const line of registerLines) {
+      const first = line.split(/\s{2,}/)[0]?.trim();
+      if (first && first.length < 140 && /\b(?:GmbH|AG|KG|OHG|Ltd\.?)$/i.test(first))
+        names.add(first);
+    }
+    if (names.size === 1) {
+      fields.supplier_name = [...names][0]!;
+      evidence.supplier_name = 'Anbieter im Registerblock: ' + fields.supplier_name;
+    }
+  }
   const negativeTotal = Object.values(amounts).some((amount) => amount.startsWith('-'));
   let aggregateLine: ExtractionSuggestion['aggregateLine'] = null;
-  if (!negativeTotal && amounts.net && amounts.tax && amounts.gross) {
+  if (amounts.net && amounts.tax && amounts.gross) {
     for (const rate of ['19', '7', '0']) {
       const line = {
         description: 'Rechnungsbetrag laut Originalbeleg',
-        quantity: '1',
+        quantity: amounts.net.startsWith('-') ? '-1' : '1',
         unit: 'Leistung',
-        unit_net_price: amounts.net,
+        unit_net_price: amounts.net.replace(/^-/, ''),
         tax_rate: rate,
       };
       try {
@@ -230,7 +243,7 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
     aggregateLine,
     excerpt: lines.join('\n').slice(0, 6000),
     notice: negativeTotal
-      ? 'Ein negativer Summenbetrag wurde erkannt. Bitte am Original prüfen. Negative Gesamtsummen lassen sich derzeit nicht als Rechnungsposition übernehmen.'
+      ? 'Ein negativer Summenbetrag wurde erkannt. Bitte am Original prüfen. Der Betrag wird bei der Übernahme mit Vorzeichen gespeichert.'
       : 'Automatisch erkannt. Bitte am Original prüfen. Einzelpositionen werden nicht zuverlässig aus jedem Beleg erkannt.',
   };
 }

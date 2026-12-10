@@ -145,8 +145,9 @@ export function financeEstimate(lines: FinanceLine[]) {
       net += n;
       tax += t;
     }
-    if (net < 0n || tax < 0n || net + tax >= 10n ** 18n) throw Error();
-    const f = (n: bigint) => (n / 100n).toString() + '.' + (n % 100n).toString().padStart(2, '0');
+    if ([net, tax, net + tax].some((n) => n >= 10n ** 18n || n <= -(10n ** 18n))) throw Error();
+    const f = (n: bigint): string =>
+      n < 0n ? '-' + f(-n) : (n / 100n).toString() + '.' + (n % 100n).toString().padStart(2, '0');
     return { net: f(net), tax: f(tax), gross: f(net + tax) };
   } catch {
     return null;
@@ -167,7 +168,7 @@ export function financeOutstanding(d: FinanceDocument) {
     const [a, b = ''] = v.split('.');
     return BigInt(a!) * 100n + BigInt(b.padEnd(2, '0'));
   };
-  const n = cents(d.gross_amount) - cents(d.paid_amount ?? '0');
+  const n = cents(d.gross_amount.replace(/^-/, '')) - cents(d.paid_amount ?? '0');
   return (n / 100n).toString() + '.' + (n % 100n).toString().padStart(2, '0');
 }
 export function financePaymentLabel(d: FinanceDocument) {

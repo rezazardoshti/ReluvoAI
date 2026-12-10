@@ -700,7 +700,7 @@ function Workspace({ company }: { company: string }) {
       {detail && workflow?.kind === 'delete' && (
         <FinanceDialog
           title="Beleg endgültig löschen"
-          description="Die erfassten Angaben und Positionen werden dauerhaft gelöscht."
+          description="Der ungebuchte Beleg wird mit allen Positionen, hochgeladenen Dateien und Erkennungsvorschlägen dauerhaft gelöscht."
           busy={deleting}
           onClose={() => setWorkflow(null)}
         >
@@ -1004,8 +1004,6 @@ function Workspace({ company }: { company: string }) {
             </span>
             <div className="finance-actions">
               {(detail.document.state === 'draft' || detail.document.state === 'review') &&
-                !detail.document.invoice_number &&
-                !detail.attachments.length &&
                 !detail.payments.length && (
                   <button
                     type="button"

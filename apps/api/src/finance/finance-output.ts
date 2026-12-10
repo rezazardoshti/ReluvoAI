@@ -137,8 +137,8 @@ export function invoiceXml(d: InvoiceOutput) {
           : 'Für eine Rechnung mit 0 % wählen Sie den zutreffenden Steuerfall. Unterstützt wird die Kleinunternehmerregelung nach § 19 UStG.',
       );
     const g = groups.get(rate) ?? { net: 0n, tax: 0n };
-    g.net += decimal(line.net_amount, 2);
-    g.tax += decimal(line.tax_amount, 2);
+    g.net += decimal(line.net_amount, 2, false, true);
+    g.tax += decimal(line.tax_amount, 2, false, true);
     groups.set(rate, g);
   }
   const tax = [...groups]
@@ -417,8 +417,8 @@ export async function invoicePdf(d: InvoiceOutput, logo?: Buffer) {
   for (const row of d.lines) {
     const rate = String(Number(row.tax_rate));
     const group = taxes.get(rate) ?? { net: 0n, tax: 0n };
-    group.net += decimal(row.net_amount, 2);
-    group.tax += decimal(row.tax_amount, 2);
+    group.net += decimal(row.net_amount, 2, false, true);
+    group.tax += decimal(row.tax_amount, 2, false, true);
     taxes.set(rate, group);
   }
   if (!d.smallBusiness)
