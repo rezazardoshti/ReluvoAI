@@ -620,6 +620,23 @@ test(
           assert.equal((await confirm()).status, 409);
           assert.equal((await getPreview()).counts.employee_mobile_sessions, 1);
           await db.query('DROP TRIGGER fail_purge ON companies');
+          await db.query(
+            'INSERT INTO dashboard_company_days(day,company_id,employees) VALUES (current_date,$1,1)',
+            [id],
+          );
+          preview = await getPreview();
+          assert.equal((await confirm()).status, 409);
+          assert.equal(
+            (await db.query('SELECT 1 FROM dashboard_company_days WHERE company_id=$1', [id]))
+              .rowCount,
+            1,
+          );
+          await db.query('DELETE FROM dashboard_company_days WHERE company_id=$1', [id]);
+          await db.query('CREATE TABLE future_records(company_id uuid REFERENCES companies(id))');
+          preview = await getPreview();
+          assert.equal((await confirm()).status, 409);
+          await db.query('DROP TABLE future_records');
+          preview = await getPreview();
           const removed = await confirm();
           assert.equal(removed.status, 200, JSON.stringify(removed.data));
           assert.equal((await platformCall(path)).status, 404);

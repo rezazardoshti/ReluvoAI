@@ -1026,8 +1026,11 @@ try {
     await client.query(
       await readFile(new URL('../db/0050-finance-draft-deletion.sql', import.meta.url), 'utf8'),
     );
+  await client.query(
+    await readFile(new URL('../db/0051-purge-dependencies.sql', import.meta.url), 'utf8'),
+  );
   await client.query('COMMIT');
-  console.log('Migrationen 0001 bis 0050 bereit.');
+  console.log('Migrationen 0001 bis 0051 bereit.');
 } catch (error) {
   await client.query('ROLLBACK').catch(() => {});
   console.error(error.message);
