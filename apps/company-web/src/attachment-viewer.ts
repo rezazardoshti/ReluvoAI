@@ -104,3 +104,10 @@ window.addEventListener('message', (event) => {
   void load(new Uint8Array(event.data.bytes));
 });
 view.ReactNativeWebView?.postMessage('reluvo:pdf-ready');
+
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && window.parent !== window) {
+    event.preventDefault();
+    window.parent.postMessage('reluvo:pdf-close', window.location.origin);
+  }
+});

@@ -13,10 +13,24 @@ export function AttachmentPreview({
   onClose: () => void;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const [file, setFile] = useState<Loaded>();
   const [error, setError] = useState('');
   useEffect(() => {
     if (!panel.current?.open) panel.current?.showModal();
+  }, []);
+  useEffect(() => {
+    function closeFromViewer(event: MessageEvent) {
+      if (
+        event.origin === window.location.origin &&
+        frame.current?.contentWindow === event.source &&
+        event.data === 'reluvo:pdf-close'
+      ) {
+        panel.current?.close();
+      }
+    }
+    window.addEventListener('message', closeFromViewer);
+    return () => window.removeEventListener('message', closeFromViewer);
   }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -81,6 +95,7 @@ export function AttachmentPreview({
           <img alt={name} src={file.src} />
         ) : (
           <iframe
+            ref={frame}
             title={name}
             src="/attachment-viewer.html"
             onLoad={(event) => {

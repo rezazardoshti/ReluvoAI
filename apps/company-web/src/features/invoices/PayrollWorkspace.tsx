@@ -1,7 +1,6 @@
 import { useInterfaceText } from '../../InterfaceLanguage';
 import { InterfaceLabel } from '../../InterfaceLanguage';
-import { FinancePdfButton, FinancePrintButton } from './FinancePrint';
-import { useCompanyManagement } from '../../CompanyContext';
+import { FinancePrintButton } from './FinancePrint';
 import { AttachmentPreviewButton } from '../../AttachmentPreview';
 import { payrollReport } from './finance-print';
 import type { PayrollEntry } from '../../../../../packages/api-client/finance-operations';
@@ -1007,7 +1006,7 @@ function PayrollEmployeeForm({
                             : 'Nur intern gespeichert'}
                         </small>
                       </div>
-                      <PayrollPdfButton
+                      <AttachmentPreviewButton
                         name={d.original_name}
                         label="PDF ansehen"
                         url={financeBase(company) + '/payroll/documents/' + d.id + '/content'}
@@ -1037,7 +1036,7 @@ function PayrollEmployeeForm({
                       .map((document) => (
                         <li key={document.id}>
                           <span>{document.original_name}</span>
-                          <PayrollPdfButton
+                          <AttachmentPreviewButton
                             name={document.original_name}
                             label="PDF ansehen"
                             url={
@@ -1124,14 +1123,5 @@ function PayrollEmployeeForm({
         </button>
       </footer>
     </FinanceDialog>
-  );
-}
-
-function PayrollPdfButton(props: { url: string; name: string; label: string }) {
-  const management = useCompanyManagement();
-  return management ? (
-    <FinancePdfButton url={props.url} label={props.label} />
-  ) : (
-    <AttachmentPreviewButton {...props} />
   );
 }
