@@ -147,7 +147,7 @@
 }
 .workspace-shell .shell-sidebar-footer strong {
   font-size: 12px;
-  color: #574462;
+  color: var(--surface-ink);
 }
 .workspace-shell .shell-sidebar-footer .account-email {
   overflow-wrap: anywhere;

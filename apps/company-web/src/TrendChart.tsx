@@ -36,6 +36,7 @@ export function TrendChart({
   const { language: interfaceLocale, localize } = useInterfaceText();
 
   const max = Math.max(1, ...series.flatMap((s) => s.values));
+  const columnWidth = compact && labels.length <= 12 ? (series.length === 1 ? 32 : 39) : 54;
   const dialog = useRef<HTMLDialogElement>(null);
   const content = (
     <>
@@ -45,10 +46,7 @@ export function TrendChart({
       ) : (
         <>
           <div className="trend-scroll" tabIndex={0}>
-            <div
-              className="trend-plot"
-              style={{ minWidth: labels.length * (compact && labels.length <= 12 ? 39 : 54) }}
-            >
+            <div className="trend-plot" style={{ minWidth: labels.length * columnWidth }}>
               {labels.map((label, i) => (
                 <div className="trend-column" key={i}>
                   <div className="trend-bars">
