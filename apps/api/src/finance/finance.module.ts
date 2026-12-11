@@ -1,3 +1,4 @@
+import { OperationsModule } from '../operations/operations.module.js';
 import { PersonnelModule } from '../personnel/personnel.module.js';
 import { TimeModule } from '../time/time.module.js';
 import { FinanceOps } from './finance-ops.service.js';
@@ -20,7 +21,7 @@ import {
 } from './finance.controller.js';
 import { FinanceService } from './finance.service.js';
 @Module({
-  imports: [CompanyModule, PersonnelModule, TimeModule],
+  imports: [CompanyModule, PersonnelModule, TimeModule, OperationsModule],
   providers: [
     FinanceOps,
     FinancePayrollService,

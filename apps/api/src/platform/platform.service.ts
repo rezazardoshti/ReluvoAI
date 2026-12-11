@@ -246,6 +246,9 @@ export class PlatformService {
       return { ok: true };
     });
   }
+  authorizeOperations(cookie: string | undefined) {
+    return this.session(cookie, false, async () => {});
+  }
   overview(cookie: string | undefined) {
     return this.session(cookie, false, async (c, u) => {
       const counts = (

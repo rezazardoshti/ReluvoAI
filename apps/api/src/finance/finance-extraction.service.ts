@@ -1,3 +1,4 @@
+import { OcrRouter } from '../operations/ocr-router.js';
 import { randomUUID, createHash } from 'node:crypto';
 import {
   Injectable,
@@ -23,6 +24,7 @@ export class FinanceExtractionService {
   constructor(
     private readonly db: DatabaseService,
     private readonly finance: FinanceService,
+    private readonly ocr: OcrRouter,
   ) {}
   async inspectTender(upload?: FinanceUpload) {
     const file = await financeFile(upload);
@@ -34,7 +36,7 @@ export class FinanceExtractionService {
       );
     this.active = true;
     try {
-      const { text } = await readFinanceFileText(file.type, file.buffer);
+      const { text } = await readFinanceFileText(file.type, file.buffer, this.ocr.recognize);
       return { positions: tenderPdfRows(text) };
     } finally {
       this.active = false;
@@ -116,7 +118,11 @@ export class FinanceExtractionService {
       });
     if (prepared.previous) return this.get(cookie, company, prepared.previous);
     try {
-      const result = await extractFinanceFile(prepared.type!, prepared.content!);
+      const result = await extractFinanceFile(
+        prepared.type!,
+        prepared.content!,
+        this.ocr.recognize,
+      );
       await this.db.transaction(async (c) => {
         await this.finance.access(c, cookie, company);
         await c.query(
@@ -137,7 +143,7 @@ export class FinanceExtractionService {
       if (error instanceof BadRequestException || error instanceof ServiceUnavailableException)
         throw error;
       throw new ServiceUnavailableException(
-        'Die lokale Erkennung konnte nicht abgeschlossen werden. Die Datei bleibt gespeichert und kann manuell geprüft werden.',
+        'Die Belegerkennung konnte nicht abgeschlossen werden. Die Datei bleibt gespeichert und kann manuell geprüft werden.',
       );
     } finally {
       this.active = false;

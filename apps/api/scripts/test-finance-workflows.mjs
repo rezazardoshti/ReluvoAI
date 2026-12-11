@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { OcrRouter } from '../dist/operations/ocr-router.js';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -60,7 +61,7 @@ try {
   });
   const finance = new FinanceService(db, companies),
     workflow = new FinanceWorkflowService(db, finance, companies),
-    extract = new FinanceExtractionService(db, finance),
+    extract = new FinanceExtractionService(db, finance, new OcrRouter()),
     cookie = 'reluvo_company=' + token;
   await c.query('SET LOCAL ROLE reluvo_app');
   const projectId = randomUUID();

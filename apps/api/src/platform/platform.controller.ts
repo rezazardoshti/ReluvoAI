@@ -1,8 +1,11 @@
+import { OcrRouter } from '../operations/ocr-router.js';
+import { ServerMonitor } from '../operations/server-monitor.js';
 import {
   Body,
   Controller,
   ForbiddenException,
   Get,
+  Header,
   Headers,
   Param,
   Patch,
@@ -22,6 +25,8 @@ export class PlatformController {
   constructor(
     private readonly service: PlatformService,
     config: ConfigService,
+    private readonly server: ServerMonitor,
+    private readonly ocr: OcrRouter,
   ) {
     this.origin = config.get<string>('PLATFORM_URL') ?? 'http://127.0.0.1:5173';
     const url = new URL(this.origin);
@@ -94,6 +99,12 @@ export class PlatformController {
     const result = await this.service.changePassword(req.headers.cookie, body);
     this.cookie(res, '', 0);
     return result;
+  }
+  @Get('operations')
+  @Header('Cache-Control', 'no-store')
+  async operations(@Headers('cookie') cookie?: string) {
+    await this.service.authorizeOperations(cookie);
+    return { server: this.server.snapshot(), ocr: this.ocr.snapshot() };
   }
   @Get('overview')
   overview(@Headers('cookie') cookie?: string) {
