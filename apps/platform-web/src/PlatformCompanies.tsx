@@ -291,7 +291,7 @@ const companyAreas = [
   },
   {
     id: 'zeiterfassung',
-    title: 'Zeiterfassung',
+    title: 'Arbeitszeit',
     icon: 'time',
     description: 'Arbeitszeiten und Korrekturen',
   },

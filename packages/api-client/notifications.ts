@@ -3,7 +3,7 @@ export const notificationCategories = {
   schedule: 'Arbeitsplan',
   leave: 'Urlaub',
   absence: 'Krankmeldung und Abwesenheit',
-  time: 'Zeiterfassung',
+  time: 'Arbeitszeit',
   account: 'Profil und Projektzugriff',
 } as const;
 export type NotificationCategory = keyof typeof notificationCategories;

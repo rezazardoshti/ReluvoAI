@@ -7,7 +7,7 @@ import { Icon } from './Icon';
 const sections = [
   { id: 'overview', label: 'Übersicht', icon: 'overview' },
   { id: 'people', label: 'Personal', icon: 'people' },
-  { id: 'time', label: 'Zeiterfassung', icon: 'time' },
+  { id: 'time', label: 'Arbeitszeit', icon: 'time' },
   { id: 'modules', label: 'Weitere Apps', icon: 'modules' },
   { id: 'settings', label: 'Einstellungen', icon: 'settings' },
 ] as const;
@@ -31,7 +31,7 @@ const emptyViews: Record<
   modules: {
     title: 'Raum für deinen Betrieb',
     description:
-      'Projekte, Planung, Urlaub und weitere Apps werden später optional ergänzt. Personal und Zeiterfassung bleiben die gemeinsame Basis.',
+      'Projekte, Planung, Urlaub und weitere Apps werden später optional ergänzt. Personal und Arbeitszeit bleiben die gemeinsame Basis.',
     action: 'Apps verwalten',
   },
   settings: {
@@ -123,7 +123,7 @@ export function App() {
                   <div>
                     <h2 id="welcome">Weniger Verwaltung. Mehr Überblick.</h2>
                     <p>
-                      Deine Basis steht: Personal und Zeiterfassung gehören zusammen. Weitere Apps
+                      Deine Basis steht: Personal und Arbeitszeit gehören zusammen. Weitere Apps
                       ergänzen deinen Betrieb, wenn du sie brauchst.
                     </p>
                   </div>
@@ -186,7 +186,7 @@ export function App() {
                         </div>
                         <div className="module-text">
                           <h3>
-                            <InterfaceLabel label={localize('Zeiterfassung')} />
+                            <InterfaceLabel label={localize('Arbeitszeit')} />
                           </h3>
                           <p>Arbeitszeiten und Freigaben</p>
                         </div>

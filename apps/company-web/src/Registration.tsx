@@ -256,7 +256,7 @@ export function Registration() {
             Ein guter Anfang.
           </h1>
           <p>
-            Ein gemeinsamer Arbeitsraum für Ihr Team. Mit Personal und Zeiterfassung als geplanter
+            Ein gemeinsamer Arbeitsraum für Ihr Team. Mit Personal und Arbeitszeit als geplanter
             Pflichtbasis.
           </p>
           <ol className="registration-progress" aria-label="Registrierungsschritte">

@@ -7,7 +7,7 @@ export const defaultCatalog = {
   baseCents: 1999,
   extraEmployeeCents: 200,
   addons: {
-    zeiten: { name: 'Zeiterfassung', unitCents: 49, basis: 'employee' },
+    zeiten: { name: 'Arbeitszeit', unitCents: 49, basis: 'employee' },
     arbeitsplan: { name: 'Arbeitsplan', unitCents: 29, basis: 'employee' },
     abwesenheiten: { name: 'Abwesenheiten', unitCents: 99, basis: 'employee' },
     dokumente: { name: 'Postfach', unitCents: 49, basis: 'employee' },

@@ -1298,7 +1298,7 @@ function Shell() {
                     [
                       ['today', 'Heute'],
 
-                      ['time', 'Zeiterfassung'],
+                      ['time', 'Arbeitszeit'],
 
                       ['schedule', 'Arbeitsplan'],
 
@@ -1701,7 +1701,7 @@ function Shell() {
                     {tab === 'today'
                       ? 'Hallo, ' + me.employee.first_name
                       : tab === 'time'
-                        ? 'Zeiterfassung'
+                        ? 'Arbeitszeit'
                         : tab === 'schedule'
                           ? 'Arbeitsplan'
                           : tab === 'payroll'
@@ -1764,7 +1764,7 @@ function Shell() {
                           }}
                         >
                           <AppearanceText style={styles.heroActionText}>
-                            Zeiterfassung öffnen
+                            Arbeitszeit öffnen
                           </AppearanceText>
                         </Pressable>
                       </View>
@@ -1881,7 +1881,7 @@ function Shell() {
                     onStamp={(project) => {
                       if (!license?.modules.includes('zeiten')) {
                         Alert.alert(
-                          'Zeiterfassung nicht verfügbar',
+                          'Arbeitszeit nicht verfügbar',
                           'Bitte wenden Sie sich an den Firmenadmin.',
                         );
                         return;

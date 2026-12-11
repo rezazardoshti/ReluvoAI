@@ -243,7 +243,7 @@ export default function WorkScheduleScreen({
                   ))}
                   {shift.note && <AppearanceText style={styles.text}>{shift.note}</AppearanceText>}
                   {shift.can_stamp && shift.project_id && (
-                    <Action label="Zur Zeiterfassung" onPress={() => onStamp(shift.project_id!)} />
+                    <Action label="Zur Arbeitszeit" onPress={() => onStamp(shift.project_id!)} />
                   )}
                 </View>
               ))}
