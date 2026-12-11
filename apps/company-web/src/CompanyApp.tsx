@@ -3,6 +3,7 @@ import { AppearanceSettings, useAppearance } from './AppearanceSettings';
 import { useInterfaceText } from './InterfaceLanguage';
 import { InterfaceLabel, InterfaceLanguage } from './InterfaceLanguage';
 import { TrendChart, type CompanyCharts } from './TrendChart';
+import { ChartDistribution } from './ChartDistribution';
 import { OverviewAnalysis } from './OverviewAnalysis';
 import { NotificationsBell, NotificationPreferences } from './Notifications';
 import { Suspense, useEffect, useState, type MouseEvent } from 'react';
@@ -94,6 +95,7 @@ export function CompanyApp() {
       window.removeEventListener('pageshow', recheck);
     };
   }, []);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [charts, setCharts] = useState<CompanyCharts>();
   const [metrics, setMetrics] = useState<Record<string, string | number>>({});
   const [verifiedCompany, setVerifiedCompany] = useState('');
@@ -289,7 +291,11 @@ export function CompanyApp() {
         data-theme={appearance.dark ? 'dark' : 'light'}
         data-accent={appearance.accent}
       >
-        <aside className="sidebar shell-sidebar" aria-label="Firmen-Navigation">
+        <aside
+          className="sidebar shell-sidebar"
+          aria-label="Firmen-Navigation"
+          data-navigation-open={mobileNavOpen}
+        >
           <a
             href={href('/app')}
             className={
@@ -309,7 +315,17 @@ export function CompanyApp() {
             <span className="company-brand-name">{company?.name ?? 'Firmenbereich'}</span>
           </a>
           <p className="workspace-label shell-workspace-label">Firmenverwaltung</p>
-          <nav aria-label="Firmen-Apps">
+          <button
+            type="button"
+            className="shell-nav-toggle"
+            aria-expanded={mobileNavOpen}
+            aria-controls="company-workspace-nav"
+            onClick={() => setMobileNavOpen((open) => !open)}
+          >
+            <span className="shell-menu-mark" aria-hidden="true" />
+            <InterfaceLabel label={localize('Menü')} />
+          </button>
+          <nav id="company-workspace-nav" aria-label="Firmen-Apps">
             <a
               className="nav-item"
               href={href('/app')}
@@ -566,42 +582,13 @@ export function CompanyApp() {
               </>
             ) : (
               <>
-                <p className="eyebrow">{company.name}</p>
-                <h1>
-                  <InterfaceLabel label={localize('Übersicht')} />
-                </h1>
-                <div className="analysis chart-pair">
-                  {charts?.staff && (
-                    <TrendChart
-                      compact
-                      title="Personal nach Status"
-                      description="Aktueller Bestand in Personen"
-                      labels={charts.staff.map(
-                        (s) =>
-                          ({
-                            active: 'Aktiv',
-                            draft: 'Entwurf',
-                            blocked: 'Gesperrt',
-                            archived: 'Archiviert',
-                            inactive: 'Inaktiv',
-                          })[s.status] ?? s.status,
-                      )}
-                      series={[{ label: 'Mitarbeiter', values: charts.staff.map((s) => s.value) }]}
-                    />
-                  )}
-                  {charts?.leave?.length ? (
-                    <TrendChart
-                      compact
-                      title={'Urlaub im Jahresverlauf · ' + charts.leave[0]?.month.slice(0, 4)}
-                      description="Genehmigte, verbuchte Urlaubstage je Monat, einschließlich bereits geplantem Urlaub."
-                      labels={charts.leave.map((m) =>
-                        new Date(m.month + '-15T12:00:00Z').toLocaleDateString(interfaceLocale, {
-                          month: 'short',
-                        }),
-                      )}
-                      series={[{ label: 'Urlaubstage', values: charts.leave.map((m) => m.value) }]}
-                    />
-                  ) : null}
+                <div className="page-heading workspace-overview-heading">
+                  <div>
+                    <h1>
+                      <InterfaceLabel label={localize('Übersicht')} />
+                    </h1>
+                    <p className="subtitle">{company.name}</p>
+                  </div>
                 </div>
                 <OverviewAnalysis
                   key={companyId}
@@ -611,7 +598,59 @@ export function CompanyApp() {
                   metrics={metrics}
                   canReport={hasApp('zeiten')}
                   canFinance={hasApp('rechnungen')}
-                />
+                >
+                  {charts?.staff || charts?.leave?.length ? (
+                    <div className="chart-pair">
+                      {charts?.staff && (
+                        <ChartDistribution
+                          title="Personal nach Status"
+                          description="Aktueller Personalbestand"
+                          items={charts.staff.map(({ status, value }) => ({
+                            label:
+                              (
+                                {
+                                  active: 'Aktiv',
+                                  draft: 'Entwurf',
+                                  blocked: 'Gesperrt',
+                                  archived: 'Archiviert',
+                                  inactive: 'Inaktiv',
+                                } as Record<string, string>
+                              )[status] ?? status,
+                            tone:
+                              status === 'active'
+                                ? 'teal'
+                                : status === 'blocked'
+                                  ? 'amber'
+                                  : status === 'draft'
+                                    ? 'blue'
+                                    : status === 'archived'
+                                      ? 'slate'
+                                      : 'violet',
+                            value,
+                          }))}
+                        />
+                      )}
+                      {charts?.leave?.length ? (
+                        <TrendChart
+                          compact
+                          title={'Urlaub im Jahresverlauf · ' + charts.leave[0]?.month.slice(0, 4)}
+                          description="Genehmigte, verbuchte Urlaubstage je Monat, einschließlich bereits geplantem Urlaub."
+                          labels={charts.leave.map((m) =>
+                            new Date(m.month + '-15T12:00:00Z').toLocaleDateString(
+                              interfaceLocale,
+                              {
+                                month: 'short',
+                              },
+                            ),
+                          )}
+                          series={[
+                            { label: 'Urlaubstage', values: charts.leave.map((m) => m.value) },
+                          ]}
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
+                </OverviewAnalysis>
               </>
             )}
             {lockedApp && (

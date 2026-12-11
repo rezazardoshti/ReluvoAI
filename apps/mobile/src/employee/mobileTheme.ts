@@ -5,7 +5,7 @@ export const mobileColors = colors;
 export const mobileCard = {
   backgroundColor: colors.surface,
   borderWidth: 1,
-  borderColor: '#e8e1ef',
-  padding: 18,
-  borderRadius: 20,
+  borderColor: colors.border,
+  padding: 17,
+  borderRadius: 17,
 } satisfies ViewStyle;

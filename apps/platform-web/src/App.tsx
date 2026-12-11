@@ -1,5 +1,6 @@
 import { watchBrowserSession } from '../../../packages/api-client/idle-session';
 import { cancellationReasons } from '../../company-web/src/billing/CancellationForm';
+import { ChartDistribution } from '../../company-web/src/ChartDistribution';
 import { TrendChart } from '../../company-web/src/TrendChart';
 import { useEffect, useState, type FormEvent } from 'react';
 import logo from '../../../assets/branding/ReluvoAI.jpeg';
@@ -110,6 +111,7 @@ export function App() {
     [admins, setAdmins] = useState<Admin[]>([]),
     [invitations, setInvitations] = useState<Invitation[]>([]),
     [events, setEvents] = useState<AuditEvent[]>([]);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [hasMoreEvents, setHasMoreEvents] = useState(false);
   const [loading, setLoading] = useState(false),
     [revision, setRevision] = useState(0),
@@ -457,15 +459,29 @@ export function App() {
       <a className="skip-link" href="#main">
         Zum Inhalt
       </a>
-      <div className="layout workspace-shell">
-        <aside className="sidebar shell-sidebar" aria-label="Plattformbereich">
+      <div className="layout workspace-shell" data-theme="light">
+        <aside
+          className="sidebar shell-sidebar"
+          aria-label="Plattformbereich"
+          data-navigation-open={mobileNavOpen}
+        >
           <div>
             <div className="brand shell-brand shell-platform-brand">
               <img src={logo} alt="ReluvoAI" />
             </div>
             <p className="workspace-label shell-workspace-label">Plattformverwaltung</p>
           </div>
-          <nav aria-label="Hauptnavigation">
+          <button
+            type="button"
+            className="shell-nav-toggle"
+            aria-expanded={mobileNavOpen}
+            aria-controls="platform-workspace-nav"
+            onClick={() => setMobileNavOpen((open) => !open)}
+          >
+            <span className="shell-menu-mark" aria-hidden="true" />
+            Menü
+          </button>
+          <nav id="platform-workspace-nav" aria-label="Hauptnavigation">
             {[
               { label: 'Arbeitsbereich', ids: ['overview', 'companies'] },
               { label: 'Verwaltung', ids: ['admins', 'audit', 'modules'] },
@@ -482,6 +498,7 @@ export function App() {
                       className="nav-item"
                       aria-current={section === item.id ? 'page' : undefined}
                       onClick={() => {
+                        setMobileNavOpen(false);
                         if (item.id === 'companies') {
                           window.location.assign('/firmen');
                           return;
@@ -560,21 +577,8 @@ export function App() {
             {!companyId && (
               <div className="page-heading">
                 <div>
-                  <p className="eyebrow">ReluvoAI Plattform</p>
-                  <h1>
-                    {section === 'overview' ? 'Deine Plattform im Überblick.' : current.label}
-                  </h1>
-                  <p className="subtitle">
-                    {section === 'overview'
-                      ? 'Verwalte Zugänge und behalte administrative Vorgänge im Blick.'
-                      : section === 'admins'
-                        ? 'Vergib Zugänge bewusst. Behalte die Kontrolle.'
-                        : section === 'audit'
-                          ? 'Die Historie deiner Plattformverwaltung.'
-                          : section === 'settings'
-                            ? user.email
-                            : 'Preise, Firmen-Abos und Zahlungsanbindung verwalten.'}
-                  </p>
+                  <h1>{current.label}</h1>
+                  {section === 'settings' && <p className="subtitle">{user.email}</p>}
                 </div>
                 {section !== 'settings' && section !== 'modules' && section !== 'companies' && (
                   <button
@@ -588,7 +592,7 @@ export function App() {
               </div>
             )}
             {feedback}
-            {section === 'overview' && <OperationsOverview />}
+            {section === 'overview' && !overview && <OperationsOverview />}
             {loading ? (
               <p role="status">Daten werden geladen …</p>
             ) : (
@@ -604,7 +608,7 @@ export function App() {
                             : 'Der erste Tagesstand wird mit dem Nachtlauf erstellt.'}
                         </p>
                         {overview.daily && (
-                          <div className="analysis-grid">
+                          <div className="analysis-grid overview-kpis">
                             <section className="analysis-card">
                               <span>Zahlende Firmen</span>
                               <strong>{overview.daily.paying}</strong>
@@ -623,29 +627,37 @@ export function App() {
                           Pakete & Preise öffnen →
                         </button>
                       </section>
-                      <section className="analysis-card">
-                        <h2>Sprachnutzung</h2>
-                        <p>Aktive Nutzertage der letzten 30 Tage</p>
-                        {['company', 'mobile'].map((surface) => {
-                          const rows =
-                            overview.languages?.filter((r) => r.surface === surface) ?? [];
-                          const total = rows.reduce((n, r) => n + r.uses, 0);
-                          return (
-                            <section key={surface}>
-                              <h3>{surface === 'company' ? 'Firmenadmin' : 'Mobile App'}</h3>
-                              {rows.map((r) => (
-                                <p key={r.language}>
-                                  {new Intl.DisplayNames(['de'], { type: 'language' }).of(
-                                    r.language,
-                                  )}{' '}
-                                  · {r.uses} · {Math.round((100 * r.uses) / total)} %
-                                </p>
-                              ))}
-                              {!total && <p>Noch keine Nutzung erfasst.</p>}
-                            </section>
-                          );
-                        })}
-                      </section>
+                      <div className="chart-pair">
+                        <ChartDistribution
+                          title="Firmen je Paket"
+                          description="Aktive Live-Abos"
+                          items={overview.packages ?? []}
+                        />
+                        <section className="analysis-card language-usage">
+                          <h2>Sprachnutzung</h2>
+                          <p>Aktive Nutzertage der letzten 30 Tage</p>
+                          {['company', 'mobile'].map((surface) => {
+                            const rows =
+                              overview.languages?.filter((r) => r.surface === surface) ?? [];
+                            const total = rows.reduce((n, r) => n + r.uses, 0);
+                            return (
+                              <section key={surface}>
+                                <h3>{surface === 'company' ? 'Firmenadmin' : 'Mobile App'}</h3>
+                                {rows.map((r) => (
+                                  <p key={r.language}>
+                                    {new Intl.DisplayNames(['de'], { type: 'language' }).of(
+                                      r.language,
+                                    )}{' '}
+                                    · {r.uses} · {Math.round((100 * r.uses) / total)} %
+                                  </p>
+                                ))}
+                                {!total && <p>Noch keine Nutzung erfasst.</p>}
+                              </section>
+                            );
+                          })}
+                        </section>
+                      </div>
+                      <OperationsOverview />
                       <TrendChart
                         title="Registrierungen und Vertragsbeendigungen"
                         description="Registrierte Firmen und eingegangene Kündigungs- oder Widerrufsformulare je Monat"
@@ -674,11 +686,6 @@ export function App() {
                       />
                       <div className="analysis-rankings">
                         {[
-                          {
-                            title: 'Firmen je Paket',
-                            rows: overview.packages,
-                            description: 'Aktive Live-Abos',
-                          },
                           {
                             title: 'Kündigungsgründe',
                             rows: overview.reasons?.map((r) => ({

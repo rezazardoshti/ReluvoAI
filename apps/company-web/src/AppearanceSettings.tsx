@@ -5,11 +5,11 @@ import './appearance.css';
 const modes = ['system', 'light', 'dark'] as const;
 const accents = ['violet', 'blue', 'green'] as const;
 
-function readChoice<T extends string>(key: string, choices: readonly T[]): T {
+function readChoice<T extends string>(key: string, choices: readonly T[], fallback: T): T {
   try {
-    return choices.find((value) => value === localStorage.getItem(key)) ?? choices[0]!;
+    return choices.find((value) => value === localStorage.getItem(key)) ?? fallback;
   } catch {
-    return choices[0]!;
+    return fallback;
   }
 }
 
@@ -22,8 +22,10 @@ function persist(key: string, value: string) {
 }
 
 export function useAppearance() {
-  const [mode, setMode] = useState(() => readChoice('reluvo.company.mode', modes));
-  const [accent, setAccent] = useState(() => readChoice('reluvo.company.accent', accents));
+  const [mode, setMode] = useState(() => readChoice('reluvo.company.mode', modes, 'light'));
+  const [accent, setAccent] = useState(() =>
+    readChoice('reluvo.company.accent', accents, 'violet'),
+  );
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches,
   );
