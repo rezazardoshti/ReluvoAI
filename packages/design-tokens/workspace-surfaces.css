@@ -1,22 +1,20 @@
 /* Screen styles shared by the signed-in company and platform workspaces. */
 @media screen {
   .workspace-shell {
-    --surface-line: #e4ddec;
-    --surface-soft: #f8f5fb;
-    --surface-ink: #382943;
+    --surface-line: var(--border);
+    --surface-soft: #f5f4f9;
+    --surface-ink: var(--text);
     --surface-focus: #7544a3;
   }
 
   .workspace-shell .panel {
     border-color: var(--surface-line);
     border-radius: 16px;
-    box-shadow:
-      0 2px 6px #33204206,
-      0 8px 24px #33204204;
+    box-shadow: 0 1px 2px #26203b0a;
   }
 
   .workspace-shell .panel-head {
-    background: linear-gradient(110deg, #fff, #faf8fc);
+    background: var(--surface);
     border-color: var(--surface-line);
   }
 
@@ -258,14 +256,14 @@
 
   .workspace-shell main table thead th {
     padding-block: 0.72rem;
-    background-color: #f5f2f8;
-    color: #503c60;
+    background-color: var(--surface-soft);
+    color: var(--surface-ink);
     font-size: 0.8125rem;
     line-height: 1.4;
   }
 
   .workspace-shell main table tbody td {
-    border-bottom-color: #e9e4ed;
+    border-bottom-color: var(--surface-line);
     font-variant-numeric: tabular-nums;
     vertical-align: middle;
   }
@@ -279,5 +277,67 @@
     .workspace-shell main table tbody tr:hover {
       box-shadow: inset 3px 0 #a184b8;
     }
+  }
+}
+
+@media screen {
+  .workspace-shell {
+    --workspace-inset: clamp(1rem, 3vw, 2.5rem);
+    --workspace-shadow: 0 1px 2px rgb(34 24 52 / 6%);
+  }
+
+  .workspace-shell .content {
+    min-inline-size: 0;
+  }
+
+  .workspace-shell .content > main {
+    width: min(100%, 96rem);
+    margin-inline: auto;
+    padding-inline: var(--workspace-inset);
+  }
+
+  .workspace-shell main > h1,
+  .workspace-shell main .page-heading h1 {
+    font-size: clamp(1.65rem, 2.5vw, 2.2rem);
+    font-weight: 720;
+  }
+
+  .workspace-shell main .page-heading {
+    gap: 1rem;
+    align-items: flex-start;
+    margin-block-end: 1.4rem;
+  }
+
+  .workspace-shell main > h1 + .subtitle,
+  .workspace-shell main .page-heading .subtitle {
+    color: var(--muted);
+    margin-block: 0.4rem 1rem;
+  }
+
+  .workspace-shell:not([data-theme='dark'])
+    main
+    :is(.panel, .finance-panel, .staff-table-wrap, .finance-table-scroll, .billing-table-wrap) {
+    border-color: var(--surface-line);
+    box-shadow: var(--workspace-shadow);
+  }
+
+  .workspace-shell:not([data-theme='dark'])
+    main
+    :is(
+      .staff-table,
+      .finance-table,
+      .time-table,
+      .project-table,
+      .billing-table,
+      .absence-overview-table
+    )
+    tbody
+    tr:hover
+    > td {
+    background-color: #f6f3fb;
+  }
+
+  .workspace-shell main :is(button, a, summary):focus-visible {
+    outline-color: var(--surface-focus);
   }
 }

@@ -379,7 +379,7 @@ function Workspace({ company }: { company: string }) {
   }
   return (
     <div className="finance-workspace">
-      <nav className="finance-areas" aria-label="Finanzbereiche">
+      <nav className="finance-areas" aria-label={localize('Finanzbereiche')}>
         {areas.map((a) => (
           <button
             type="button"
@@ -392,7 +392,7 @@ function Workspace({ company }: { company: string }) {
               <Icon name={a.icon} />
             </span>
             <span>
-              <strong>{a.label}</strong>
+              <strong>{localize(a.label)}</strong>
             </span>
           </button>
         ))}
@@ -441,11 +441,6 @@ function Workspace({ company }: { company: string }) {
           <div className="finance-section-heading">
             <div>
               <h2>{area === 'purchase' ? 'Einkaufsbelege' : 'Verkaufsrechnungen'}</h2>
-              <p>
-                {area === 'purchase'
-                  ? 'Beleg ablegen und Angaben ergänzen.'
-                  : 'Rechnungsentwürfe für Ihre Kunden vorbereiten.'}
-              </p>
             </div>
             <button
               type="button"

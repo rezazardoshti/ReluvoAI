@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Pressable, Text, View, useColorScheme } from 'react-native';
 import * as storage from 'expo-secure-store';
+import { mobileColors } from './mobileTheme';
 
 const modes = ['system', 'light', 'dark'] as const;
 const accents = ['violet', 'blue', 'green'] as const;
@@ -66,7 +67,7 @@ function themedColor(value: string, property: string, dark: boolean, accent: Acc
     return palette[accent][dark && ink ? 1 : 0];
   if (!dark) return value;
   if (ink && ['#fff', '#ffffff', 'white'].includes(base)) return '#ffffff';
-  if (base === '#f8f9fc') return '#17191f';
+  if (base === mobileColors.canvas || base === '#f8f9fc') return '#17191f';
   if (!ink && ['#fff', '#ffffff', 'white'].includes(base)) return '#24262f';
   if (!/^#[a-f0-9]{6}$/.test(base)) return value;
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(base.slice(i, i + 2), 16)) as [

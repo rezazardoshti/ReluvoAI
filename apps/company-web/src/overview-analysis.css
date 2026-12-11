@@ -259,3 +259,218 @@
 .analysis-card > .chart-preview {
   margin-top: 0.7rem;
 }
+@media screen {
+  .workspace-shell .analysis {
+    gap: 1.125rem;
+  }
+
+  .workspace-shell .analysis-card {
+    --chart-violet: #684096;
+    --chart-teal: #16776e;
+    --chart-blue: #326ac0;
+    --chart-amber: #ad6515;
+    --chart-slate: #596c89;
+    background: var(--surface);
+    color: var(--surface-ink);
+    border-color: var(--surface-line);
+    border-radius: 0.95rem;
+    padding: clamp(0.9rem, 2vw, 1.4rem);
+    box-shadow: 0 1px 2px rgb(31 22 49 / 5%);
+  }
+
+  .workspace-shell[data-theme='dark'] .analysis-card {
+    --chart-violet: #b996f0;
+    --chart-teal: #5bc4b2;
+    --chart-blue: #82a9ef;
+    --chart-amber: #e6a650;
+    --chart-slate: #a4afc4;
+  }
+
+  .workspace-shell .chart-pair {
+    display: grid;
+    gap: 1.125rem;
+    align-items: stretch;
+  }
+
+  .workspace-shell .overview-kpis {
+    gap: 0.8rem;
+  }
+
+  .workspace-shell .overview-kpis > .analysis-card {
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    min-block-size: 6rem;
+    border-top: 1px solid var(--surface-line);
+    border-inline-start: 3px solid var(--brand);
+  }
+
+  .workspace-shell .overview-kpis :is(span, strong) {
+    margin: 0;
+    color: var(--surface-ink);
+  }
+
+  .workspace-shell .overview-kpis span {
+    font-size: 0.83rem;
+    color: var(--muted);
+  }
+
+  .workspace-shell .overview-kpis strong {
+    font-size: clamp(1.4rem, 2.5vw, 2rem);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .workspace-shell .analysis-card h2 {
+    color: var(--surface-ink);
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+
+  .workspace-shell .analysis-muted,
+  .workspace-shell .analysis-empty {
+    color: var(--muted);
+    margin-block: 0.3rem 0.9rem;
+    font-size: 0.875rem;
+  }
+
+  .workspace-shell .chart-preview > h2 {
+    padding-inline-end: 0;
+  }
+
+  .workspace-shell .chart-preview > .trend-scroll {
+    overflow: auto;
+  }
+
+  .workspace-shell .chart-expand {
+    position: static;
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    min-height: 36px;
+    padding: 0.35rem 0.65rem;
+    margin-block-start: 0.65rem;
+    border: 1px solid var(--surface-line);
+    border-radius: 0.55rem;
+    color: var(--surface-ink);
+    background-color: var(--surface-soft);
+  }
+
+  .workspace-shell .trend-bars {
+    border-bottom-color: var(--surface-line);
+    background: repeating-linear-gradient(
+      to top,
+      transparent 0,
+      transparent calc(25% - 1px),
+      var(--surface-line) 25%
+    );
+  }
+
+  .workspace-shell .trend-stick.tone-0,
+  .workspace-shell .trend-legend .tone-0 {
+    background: var(--chart-violet);
+  }
+
+  .workspace-shell .trend-stick.tone-1,
+  .workspace-shell .trend-legend .tone-1 {
+    background: var(--chart-teal);
+  }
+
+  .workspace-shell .trend-column small {
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .workspace-shell .trend-legend {
+    flex-wrap: wrap;
+  }
+
+  .workspace-shell .distribution-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1rem, 2vw, 1.5rem);
+    min-height: 9.5rem;
+  }
+
+  .workspace-shell .distribution-ring {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: clamp(7rem, 12vw, 9.5rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--distribution-fill, var(--surface-soft));
+  }
+
+  .workspace-shell .distribution-total {
+    display: grid;
+    place-content: center;
+    width: 74%;
+    aspect-ratio: 1;
+    background: var(--surface);
+    border-radius: 50%;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .workspace-shell .distribution-total strong {
+    font-size: clamp(1rem, 2.3vw, 1.6rem);
+    line-height: 1.1;
+  }
+
+  .workspace-shell .distribution-total span,
+  .workspace-shell .distribution-legend small {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .workspace-shell .distribution-legend {
+    display: grid;
+    flex: 1 1 10rem;
+    gap: 0.1rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.84rem;
+  }
+
+  .workspace-shell .distribution-legend li {
+    display: grid;
+    grid-template-columns: 0.65rem 1fr auto minmax(2.6rem, auto);
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--surface-line);
+    overflow-wrap: anywhere;
+  }
+
+  .workspace-shell .distribution-legend :is(strong, small) {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .workspace-shell .distribution-color {
+    width: 0.58rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--chart-violet);
+  }
+
+  .workspace-shell .distribution-color[data-tone='teal'] {
+    background: var(--chart-teal);
+  }
+  .workspace-shell .distribution-color[data-tone='blue'] {
+    background: var(--chart-blue);
+  }
+  .workspace-shell .distribution-color[data-tone='amber'] {
+    background: var(--chart-amber);
+  }
+  .workspace-shell .distribution-color[data-tone='slate'] {
+    background: var(--chart-slate);
+  }
+}

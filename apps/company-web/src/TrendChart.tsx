@@ -45,7 +45,10 @@ export function TrendChart({
       ) : (
         <>
           <div className="trend-scroll" tabIndex={0}>
-            <div className="trend-plot" style={{ minWidth: labels.length * 54 }}>
+            <div
+              className="trend-plot"
+              style={{ minWidth: labels.length * (compact && labels.length <= 12 ? 39 : 54) }}
+            >
               {labels.map((label, i) => (
                 <div className="trend-column" key={i}>
                   <div className="trend-bars">

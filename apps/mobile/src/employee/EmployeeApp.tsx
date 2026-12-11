@@ -1252,7 +1252,7 @@ function Shell() {
                 accessibilityViewIsModal
               >
                 <View style={styles.drawerHeader}>
-                  <AppearanceText style={styles.drawerTitle}>Menü</AppearanceText>
+                  <AppearanceText style={styles.drawerTitle}>{t('Menü')}</AppearanceText>
 
                   <Pressable
                     accessibilityRole="button"
@@ -1267,7 +1267,20 @@ function Shell() {
                   </Pressable>
                 </View>
 
-                <View style={styles.drawerIdentity}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Mein Konto')}
+                  accessibilityState={{
+                    disabled: busy,
+                    selected: tab === 'profile' || tab === 'access',
+                  }}
+                  disabled={busy}
+                  onPress={() => {
+                    setTab('profile');
+                    setMenuOpen(false);
+                  }}
+                  style={({ pressed }) => [styles.drawerIdentity, pressed && styles.rowPressed]}
+                >
                   <View style={styles.drawerAvatar}>
                     <AppearanceText style={styles.drawerInitials}>
                       {me?.employee.first_name.slice(0, 1)}
@@ -1282,8 +1295,12 @@ function Shell() {
                     </AppearanceText>
 
                     <AppearanceText style={styles.drawerCompany}>{me?.company.name}</AppearanceText>
+                    <AppearanceText style={styles.drawerProfileLink}>
+                      {t('Mein Konto')}
+                    </AppearanceText>
                   </View>
-                </View>
+                  <AppIcon name="arrow" />
+                </Pressable>
 
                 <ScrollView
                   style={styles.flex}
@@ -1306,13 +1323,11 @@ function Shell() {
                       ['payroll', 'Abrechnungen'],
 
                       ['absences', 'Abwesenheiten'],
-
-                      ['profile', 'Mein Konto'],
                     ] as const
                   )
                     .filter(([id]) => tabAllowed(id))
                     .map(([id, label]) => {
-                      const active = tab === id || (id === 'profile' && tab === 'access');
+                      const active = tab === id;
 
                       return (
                         <Pressable
@@ -1363,7 +1378,10 @@ function Shell() {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityState={{ expanded: settingsOpen }}
-                      style={({ pressed }) => [styles.drawerItem, pressed && styles.rowPressed]}
+                      style={({ pressed }) => [
+                        styles.drawerSettingsToggle,
+                        pressed && styles.rowPressed,
+                      ]}
                       onPress={() => setSettingsOpen((value) => !value)}
                     >
                       <AppearanceText style={styles.drawerName}>
@@ -1808,7 +1826,7 @@ function Shell() {
                           ] as const
                         )
                           .filter(([id]) => tabAllowed(id))
-                          .map(([id, title, hint], index) => (
+                          .map(([id, title, hint]) => (
                             <Pressable
                               key={id}
 
@@ -1818,14 +1836,14 @@ function Shell() {
 
                               style={({ pressed }) => [
                                 styles.quickRow,
-
-                                index > 0 && styles.quickDivider,
-
                                 pressed && styles.rowPressed,
                               ]}
                             >
-                              <View style={styles.quickIcon}>
-                                <AppIcon name={id === 'payroll' ? 'documents' : id} />
+                              <View style={styles.quickTop}>
+                                <View style={styles.quickIcon}>
+                                  <AppIcon name={id === 'payroll' ? 'documents' : id} />
+                                </View>
+                                <AppIcon name="arrow" />
                               </View>
 
                               <View style={styles.quickCopy}>
@@ -1833,8 +1851,6 @@ function Shell() {
 
                                 <AppearanceText style={styles.quickHint}>{hint}</AppearanceText>
                               </View>
-
-                              <AppIcon name="arrow" color="#a28cb3" />
                             </Pressable>
                           ))}
                       </View>
@@ -2339,14 +2355,14 @@ const styles = StyleSheet.create({
     borderBottomColor: '#ebe4f2',
   },
 
-  logo: { width: 112, height: 44, borderRadius: 13 },
+  logo: { width: 112, height: 44, borderRadius: 12 },
   firstAccess: {
     gap: 8,
     padding: 14,
     borderRadius: 14,
     backgroundColor: '#f3edf9',
   },
-  drawerPreferences: { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#ded2e8' },
+  drawerPreferences: { marginTop: 12, gap: 8 },
   drawerSettingsBody: { padding: 12, gap: 10, borderRadius: 14, backgroundColor: '#f6f1fb' },
   languageChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   languageChoice: {
@@ -2360,13 +2376,19 @@ const styles = StyleSheet.create({
   },
   languageChoiceActive: { backgroundColor: '#eee6f6', borderColor: '#64358d' },
 
-  content: { padding: 18, gap: 18, paddingBottom: 32, flexGrow: 1 },
+  content: { padding: 16, gap: 16, paddingBottom: 32, flexGrow: 1 },
 
-  title: { fontSize: 28, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6, color: '#30203e' },
+  title: {
+    fontSize: 29,
+    lineHeight: 35,
+    fontWeight: '700',
+    letterSpacing: -0.7,
+    color: mobileColors.text,
+  },
 
-  eyebrow: { fontSize: 13, color: '#79589b', fontWeight: '600' },
+  eyebrow: { fontSize: 13, color: mobileColors.muted, fontWeight: '600' },
 
-  text: { fontSize: 16, lineHeight: 25, color: '#60546c' },
+  text: { fontSize: 15, lineHeight: 22, color: mobileColors.muted },
 
   small: { fontSize: 13, lineHeight: 21, color: '#756783', marginTop: 10 },
 
@@ -2416,11 +2438,11 @@ const styles = StyleSheet.create({
 
   heroActionText: { color: '#542d86', fontSize: 16, fontWeight: '700' },
 
-  hero: { backgroundColor: '#542d86', borderRadius: 22, padding: 22, gap: 16 },
+  hero: { backgroundColor: mobileColors.brand, borderRadius: 19, padding: 19, gap: 13 },
 
-  heroTitle: { color: '#fff', fontSize: 23, fontWeight: '700' },
+  heroTitle: { color: '#fff', fontSize: 23, lineHeight: 29, fontWeight: '700' },
 
-  heroText: { color: '#eee5f9', fontSize: 16, lineHeight: 24 },
+  heroText: { color: '#eee5f9', fontSize: 14, lineHeight: 20 },
 
   field: { gap: 8, marginBottom: 10 },
 
@@ -2500,14 +2522,14 @@ const styles = StyleSheet.create({
 
   headerSpacer: { width: 48 },
 
-  pageHeading: { gap: 5, paddingHorizontal: 2, paddingTop: 4 },
+  pageHeading: { gap: 4, paddingHorizontal: 2, paddingVertical: 5 },
 
-  drawerBackdrop: { flex: 1, backgroundColor: '#21152b80' },
+  drawerBackdrop: { flex: 1, backgroundColor: '#21152b83' },
 
   drawer: {
-    width: '88%',
+    width: '90%',
 
-    maxWidth: 360,
+    maxWidth: 380,
 
     flex: 1,
 
@@ -2574,7 +2596,19 @@ const styles = StyleSheet.create({
 
   drawerName: { fontSize: 15, fontWeight: '700', color: '#38234b', flexShrink: 1 },
 
-  drawerCompany: { fontSize: 12, lineHeight: 18, color: '#7b648c' },
+  drawerCompany: { fontSize: 12, lineHeight: 18, color: mobileColors.muted },
+  drawerProfileLink: { fontSize: 12, lineHeight: 18, color: mobileColors.brand, fontWeight: '700' },
+  drawerSettingsToggle: {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: mobileColors.border,
+    borderRadius: 12,
+    backgroundColor: '#f6f1fb',
+  },
 
   drawerItems: { paddingHorizontal: 14, paddingBottom: 16, gap: 5 },
 
@@ -2585,7 +2619,7 @@ const styles = StyleSheet.create({
 
     letterSpacing: 1.3,
 
-    color: '#8a769a',
+    color: mobileColors.muted,
 
     paddingHorizontal: 12,
 
@@ -2633,7 +2667,13 @@ const styles = StyleSheet.create({
 
   drawerIconActive: { backgroundColor: '#e4d6f2' },
 
-  drawerItemText: { flex: 1, fontSize: 15, fontWeight: '500', color: '#685675', flexShrink: 1 },
+  drawerItemText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
+    color: mobileColors.text,
+    flexShrink: 1,
+  },
 
   drawerItemTextActive: { color: '#542d86', fontWeight: '700' },
 
@@ -2673,41 +2713,28 @@ const styles = StyleSheet.create({
 
   sectionLabel: { fontSize: 16, fontWeight: '700', color: '#42304f', paddingHorizontal: 3 },
 
-  quickList: {
-    backgroundColor: '#fff',
-
-    borderWidth: 1,
-
-    borderColor: '#e8e1ef',
-
-    borderRadius: 20,
-
-    overflow: 'hidden',
+  quickList: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  quickRow: {
+    ...mobileCard,
+    flexBasis: '46%',
+    flexGrow: 1,
+    minWidth: 130,
+    minHeight: 116,
+    padding: 12,
+    gap: 10,
   },
-
-  quickRow: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
-
-  quickDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#eee7f3' },
-
+  quickTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   quickIcon: {
-    width: 44,
-
-    height: 44,
-
+    width: 38,
+    height: 38,
     alignItems: 'center',
-
     justifyContent: 'center',
-
-    borderRadius: 13,
-
-    backgroundColor: '#f3edf9',
+    borderRadius: 11,
+    backgroundColor: mobileColors.brandSoft,
   },
-
-  quickCopy: { flex: 1, minWidth: 0, gap: 5 },
-
-  quickTitle: { fontSize: 15, fontWeight: '700', color: '#38234b' },
-
-  quickHint: { fontSize: 12, lineHeight: 18, color: '#82708e' },
+  quickCopy: { minWidth: 0, gap: 4 },
+  quickTitle: { fontSize: 15, fontWeight: '700', color: mobileColors.text },
+  quickHint: { fontSize: 12, lineHeight: 17, color: mobileColors.muted },
 
   tabs: {
     paddingHorizontal: 16,

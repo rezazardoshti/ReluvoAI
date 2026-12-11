@@ -3,11 +3,11 @@
   --brand: #542d86;
   --brand-dark: #3e1c68;
   --brand-soft: #f0eaf7;
-  --canvas: #f8f9fc;
+  --canvas: #f5f6fa;
   --surface: #fff;
-  --text: #232133;
-  --muted: #686779;
-  --border: #e8e7ef;
+  --text: #211d31;
+  --muted: #5f5a70;
+  --border: #e2dfeb;
   --radius: 16px;
-  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }

@@ -234,6 +234,7 @@
   line-height: 1.6;
 }
 .finance-table-scroll {
+  position: relative;
   overflow-x: auto;
   border: 1px solid #ece5f1;
   border-radius: 12px;
@@ -1449,4 +1450,81 @@
 .finance-dialog-footer .finance-action-panel {
   top: auto;
   bottom: calc(100% + 6px);
+}
+@media screen {
+  .workspace-shell .finance-workspace {
+    gap: 1rem;
+    color: var(--surface-ink);
+  }
+
+  .workspace-shell .finance-areas {
+    gap: 0.6rem;
+  }
+
+  .workspace-shell .finance-areas .finance-area {
+    gap: 0.7rem;
+    min-height: 3.65rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: 0.7rem;
+    border-color: var(--surface-line);
+    background-color: var(--surface);
+    color: var(--surface-ink);
+  }
+
+  .workspace-shell .finance-areas .finance-area:hover,
+  .workspace-shell .finance-areas .finance-area.is-active {
+    background-color: var(--brand-soft);
+  }
+
+  .workspace-shell .finance-areas .finance-area.is-active {
+    border-color: color-mix(in srgb, var(--brand) 35%, var(--surface-line));
+    box-shadow: inset 0 -2px var(--brand);
+  }
+
+  .workspace-shell .finance-area-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    background-color: var(--surface-soft);
+    color: var(--surface-ink);
+  }
+
+  .workspace-shell .finance-area-icon .icon {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .workspace-shell .finance-panel {
+    border-radius: 0.95rem;
+    padding: clamp(0.9rem, 2.4vw, 1.45rem);
+    gap: 1rem;
+  }
+
+  .workspace-shell .finance-section-heading :is(h2, h3) {
+    letter-spacing: -0.025em;
+    color: var(--surface-ink);
+  }
+
+  .workspace-shell .finance-filters,
+  .workspace-shell .finance-totals > div {
+    border-color: var(--surface-line);
+    background-color: var(--surface-soft);
+  }
+
+  .workspace-shell .finance-table-scroll {
+    border-radius: 0.65rem;
+  }
+
+  .workspace-shell .finance-table td strong {
+    color: var(--surface-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 470px) {
+    .workspace-shell .finance-areas .finance-area {
+      padding-inline: 0.55rem;
+      gap: 0.45rem;
+      overflow-wrap: anywhere;
+    }
+  }
 }

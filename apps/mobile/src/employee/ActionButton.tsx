@@ -1,5 +1,6 @@
 import { AppearanceText } from './AppearanceText';
 import { useAppearanceStyles } from './MobileAppearance';
+import { mobileColors } from './mobileTheme';
 import { InterfaceLabel } from '../InterfaceLanguage';
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -49,13 +50,13 @@ export function ActionButton({
 }
 const styles = StyleSheet.create({
   button: {
-    minHeight: 52,
-    borderRadius: 14,
+    minHeight: 48,
+    borderRadius: 11,
     paddingVertical: 13,
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: '#542d86',
+    backgroundColor: mobileColors.brand,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     flexShrink: 1,
   },
-  quiet: { backgroundColor: '#f6f1fb', borderColor: '#e0d3ec' },
+  quiet: { backgroundColor: mobileColors.brandSoft, borderColor: mobileColors.border },
   quietText: { color: '#542d86' },
   selected: { backgroundColor: '#482572', borderColor: '#482572' },
   selectedText: { color: '#ffffff' },

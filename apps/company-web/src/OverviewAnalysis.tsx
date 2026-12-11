@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useInterfaceText } from './InterfaceLanguage';
 import { InterfaceLabel } from './InterfaceLanguage';
 import { useEffect, useState } from 'react';
@@ -61,8 +62,10 @@ export function OverviewAnalysis({
   canReport,
   canFinance,
   charts,
+  children,
 }: {
   charts: CompanyCharts | undefined;
+  children: ReactNode;
   companyId: string;
   companyName: string;
   metrics: Record<string, string | number>;
@@ -147,7 +150,7 @@ export function OverviewAnalysis({
   );
   return (
     <div className="analysis">
-      <div className="analysis-grid">
+      <div className="analysis-grid overview-kpis">
         {Object.entries(metrics).map(([label, value]) => (
           <section key={label} className="analysis-card">
             <span>{label}</span>
@@ -155,6 +158,7 @@ export function OverviewAnalysis({
           </section>
         ))}
       </div>
+      {children}
       {charts?.absences && (
         <section className="analysis-card">
           <h2>Abwesenheiten · {year}</h2>
