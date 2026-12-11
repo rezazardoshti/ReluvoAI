@@ -1203,15 +1203,14 @@ function Shell() {
               <View style={styles.headerSpacer} />
             )}
 
-            <Image
-              source={logo}
-
-              style={styles.logo}
-
-              resizeMode="contain"
-
-              accessibilityLabel="ReluvoAI"
-            />
+            <View style={styles.logoFrame}>
+              <Image
+                source={logo}
+                style={styles.logo}
+                resizeMode="cover"
+                accessibilityLabel="ReluvoAI"
+              />
+            </View>
           </View>
 
           {auth && (
@@ -2355,7 +2354,8 @@ const styles = StyleSheet.create({
     borderBottomColor: '#ebe4f2',
   },
 
-  logo: { width: 112, height: 44, borderRadius: 12 },
+  logoFrame: { width: 80, height: 44, borderRadius: 12, overflow: 'hidden' },
+  logo: { width: '100%', height: '100%' },
   firstAccess: {
     gap: 8,
     padding: 14,
