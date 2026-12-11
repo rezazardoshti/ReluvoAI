@@ -45,9 +45,9 @@ export default function PayrollScreen({
     )
       .then((page) => {
         if (!active) return;
-        if (!filter && !cursor && page.items.length) {
-          const newestYear = page.items[0].year;
-          setLatestYear(Math.max(new Date().getFullYear(), newestYear));
+        if (!filter && !cursor) {
+          const currentYear = new Date().getFullYear();
+          setLatestYear(Math.max(currentYear, page.items[0]?.year ?? currentYear));
         }
         setData((current) => {
           if (!cursor || !current) return page;
