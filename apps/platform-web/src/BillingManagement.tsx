@@ -475,6 +475,13 @@ export function BillingManagement() {
                         (connection.mode === 'test' ? 'Testmodus' : 'Livebetrieb') +
                         '.'}
                   </p>
+                  {connection.connected && connection.mode === 'live' && (
+                    <p>
+                      Zahlungen: {connection.chargesEnabled ? 'freigegeben' : 'nicht freigegeben'} ·
+                      Auszahlungen:{' '}
+                      {connection.payoutsEnabled ? 'freigegeben' : 'nicht freigegeben'}
+                    </p>
+                  )}
                   {connection.connected && !connection.nameMatches && (
                     <p>
                       Der gewünschte Name ist ReluvoAI. Bitte den Anzeigenamen in den
@@ -483,7 +490,7 @@ export function BillingManagement() {
                   )}
                   <p>
                     Server-Zugang: {connection.checks.apiKey ? 'hinterlegt' : 'fehlt'} ·
-                    Zahlungsrückmeldungen: {connection.checks.webhook ? 'eingerichtet' : 'fehlen'}
+                    Signaturschlüssel: {connection.checks.webhook ? 'hinterlegt' : 'fehlt'}
                   </p>
                 </div>
               )}
@@ -492,10 +499,7 @@ export function BillingManagement() {
                 getrennte Verbindungen. Für lokale Testkäufe führt der Einrichtungsassistent durch
                 die geschützte Eingabe.
               </p>
-              <p>
-                Karte, SEPA-Lastschrift, PayPal und Überweisung sind vorbereitet. Schlüssel werden
-                geschützt auf dem Server hinterlegt.
-              </p>
+              <p>Stripe zeigt im Checkout die für das jeweilige Abo verfügbaren Zahlungsarten.</p>
               <ul className="billing-checklist">
                 <li>Stripe-Schlüssel für den gewählten Test- oder Livebetrieb einrichten.</li>
                 <li>Signierte Rückmeldungen an /v1/billing/stripe/webhook verbinden.</li>

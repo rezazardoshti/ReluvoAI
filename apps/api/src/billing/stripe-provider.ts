@@ -67,7 +67,7 @@ const productNames: Record<string, string> = {
   fixed_team: 'Team · Festpreis',
   fixed_komplett: 'Komplett · Festpreis',
   extra_employee: 'Weitere aktive Mitarbeiter',
-  zeiten: 'Zeiterfassung',
+  zeiten: 'Arbeitszeit',
   arbeitsplan: 'Arbeitsplan',
   abwesenheiten: 'Abwesenheiten',
   dokumente: 'Postfach',
@@ -81,6 +81,7 @@ export class StripeProvider {
   private accountVerified = false;
   private readonly key: string;
   private readonly secret: string;
+  private readonly paymentConfiguration: string;
   readonly methods: string[];
   readonly automaticTax: boolean;
   readonly companyOrigin: string;
@@ -89,6 +90,10 @@ export class StripeProvider {
     this.accountId = config.get<string>('BILLING_STRIPE_ACCOUNT_ID', '');
     this.key = config.get<string>('BILLING_STRIPE_SECRET_KEY', '');
     this.secret = config.get<string>('BILLING_STRIPE_WEBHOOK_SECRET', '');
+    this.paymentConfiguration = config.get<string>(
+      'BILLING_STRIPE_PAYMENT_METHOD_CONFIGURATION',
+      '',
+    );
     this.companyOrigin = config.get<string>('COMPANY_URL', 'http://127.0.0.1:5174');
     this.methods = config
       .get<string>('BILLING_PAYMENT_METHODS', 'card,sepa_debit,paypal,bank_transfer')
@@ -124,6 +129,8 @@ export class StripeProvider {
         name: null,
         publicName: null,
         nameMatches: false,
+        chargesEnabled: null,
+        payoutsEnabled: null,
         error: 'Der Stripe-Zugang ist auf dem Server noch nicht hinterlegt.',
       };
     try {
@@ -136,9 +143,18 @@ export class StripeProvider {
       const name = account.settings?.dashboard?.display_name ?? null,
         publicName = account.business_profile?.name ?? null;
       const normalized = (publicName ?? name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const chargesEnabled =
+        typeof account.charges_enabled === 'boolean' ? account.charges_enabled : null;
+      const payoutsEnabled =
+        typeof account.payouts_enabled === 'boolean' ? account.payouts_enabled : null;
       return {
         ...base,
+        ready:
+          base.ready &&
+          (this.mode !== 'live' || (chargesEnabled === true && payoutsEnabled === true)),
         connected: true,
+        chargesEnabled,
+        payoutsEnabled,
         name,
         publicName,
         nameMatches: normalized === 'reluvoai' || normalized === 'reluvoaide',
@@ -151,6 +167,8 @@ export class StripeProvider {
         name: null,
         publicName: null,
         nameMatches: false,
+        chargesEnabled: null,
+        payoutsEnabled: null,
         error:
           e instanceof StripeProviderError ? e.message : 'Stripe ist momentan nicht erreichbar.',
       };
@@ -280,7 +298,22 @@ export class StripeProvider {
       key,
     );
   }
-  checkout(
+  private async ensureLiveSalesEnabled() {
+    if (this.mode !== 'live') return;
+    const account = await this.call('GET', 'account');
+    if (!this.accountId || account.id !== this.accountId)
+      throw new StripeProviderError(
+        'stripe_account_mismatch',
+        'Der Stripe-Schlüssel gehört zu einem anderen Konto.',
+      );
+    if (account.charges_enabled !== true || account.payouts_enabled !== true)
+      throw new StripeProviderError(
+        'stripe_account_not_enabled',
+        'Stripe muss Zahlungen und Auszahlungen für das Händlerkonto freigeben.',
+      );
+    this.accountVerified = true;
+  }
+  async checkout(
     customer: string,
     company: string,
     change: string,
@@ -288,6 +321,7 @@ export class StripeProvider {
     key: string,
     trialDays?: number,
   ) {
+    await this.ensureLiveSalesEnabled();
     const origin = new URL(this.companyOrigin).origin;
     return this.call(
       'POST',
@@ -296,7 +330,7 @@ export class StripeProvider {
         mode: 'subscription',
         customer,
         line_items: items.filter((item) => item.quantity > 0),
-        payment_method_types: this.methods.filter((m) => m !== 'bank_transfer'),
+        payment_method_configuration: this.paymentConfiguration || undefined,
         ...(trialDays ? { payment_method_collection: 'always' } : {}),
         billing_address_collection: 'required',
         customer_update: { address: 'auto', name: 'auto' },
@@ -319,13 +353,14 @@ export class StripeProvider {
       key,
     );
   }
-  transfer(
+  async transfer(
     customer: string,
     company: string,
     change: string,
     items: { price: string; quantity: number }[],
     key: string,
   ) {
+    await this.ensureLiveSalesEnabled();
     return this.call(
       'POST',
       'subscriptions',

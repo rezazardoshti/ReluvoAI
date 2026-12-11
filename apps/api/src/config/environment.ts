@@ -14,6 +14,7 @@ export interface ApiEnvironment {
   BILLING_STRIPE_ACCOUNT_ID?: string;
   BILLING_STRIPE_SECRET_KEY?: string;
   BILLING_STRIPE_WEBHOOK_SECRET?: string;
+  BILLING_STRIPE_PAYMENT_METHOD_CONFIGURATION?: string;
   BILLING_PAYMENT_METHODS?: string;
   BILLING_AUTOMATIC_TAX?: string;
 }
@@ -104,6 +105,15 @@ export function validateEnvironment(environment: Record<string, unknown>): ApiEn
     if (typeof stripeAccount !== 'string' || !/^acct_[A-Za-z0-9]+$/.test(stripeAccount))
       throw new Error('BILLING_STRIPE_ACCOUNT_ID ist ungültig.');
     billing.BILLING_STRIPE_ACCOUNT_ID = stripeAccount;
+  }
+  const paymentConfiguration = environment.BILLING_STRIPE_PAYMENT_METHOD_CONFIGURATION;
+  if (paymentConfiguration !== undefined && paymentConfiguration !== '') {
+    if (
+      typeof paymentConfiguration !== 'string' ||
+      !/^pmc_[A-Za-z0-9]+$/.test(paymentConfiguration)
+    )
+      throw new Error('Stripe-Zahlungsarten-Konfiguration ist ungültig.');
+    billing.BILLING_STRIPE_PAYMENT_METHOD_CONFIGURATION = paymentConfiguration;
   }
   const methods = String(
     environment.BILLING_PAYMENT_METHODS ?? 'card,sepa_debit,paypal,bank_transfer',

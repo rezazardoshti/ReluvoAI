@@ -244,18 +244,6 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
       setMessage('Ihre Buchung wird vorbereitet.');
     });
   }
-  const onlineMethods = (state?.payment.methods ?? [])
-    .filter((m) => m !== 'bank_transfer')
-    .map(
-      (m) =>
-        (
-          ({ card: 'Karte', sepa_debit: 'SEPA-Lastschrift', paypal: 'PayPal' }) as Record<
-            string,
-            string
-          >
-        )[m] ?? m,
-    )
-    .join(' / ');
   if (!state)
     return (
       <section className="panel panel-body billing-page">
@@ -900,7 +888,7 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
                     checked={method === 'online'}
                     onChange={() => setMethod('online')}
                   />{' '}
-                  {onlineMethods}
+                  Online bezahlen · verfügbare Zahlungsarten bei Stripe
                 </label>
               )}
               {!quote.freeTrialDays && state.payment.methods.includes('bank_transfer') && (

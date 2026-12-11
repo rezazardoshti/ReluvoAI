@@ -64,7 +64,7 @@ test('Produkte tragen lesbare ReluvoAI-Namen und Preise bleiben Cent-Beträge', 
   await provider().price('zeiten', 49, 2, 'stable-key');
   const form = new URLSearchParams(requests[0].body);
   assert.equal(form.get('unit_amount'), '49');
-  assert.equal(form.get('product_data[name]'), 'ReluvoAI · Zeiterfassung');
+  assert.equal(form.get('product_data[name]'), 'ReluvoAI · Arbeitszeit');
   assert.equal(requests[0].headers['Idempotency-Key'], 'stable-key');
 });
 test('Stripe-Fehler werden verständlich gemeldet und enthalten keine Anbieter-Geheimnisse', async (t) => {
@@ -143,4 +143,45 @@ test('Die Checkout-Seite erhält keine Position mit Menge null', async (t) => {
   );
   assert.equal(body.get('line_items[0][price]'), 'base');
   assert.equal(body.has('line_items[1][price]'), false);
+  assert.equal(body.has('payment_method_types[0]'), false);
+});
+
+test('Live-Buchung prüft Händlerfreigaben und überlässt die Auswahl der Zahlarten Stripe', async (t) => {
+  let payoutsEnabled = false;
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push({ url, options });
+    if (url.endsWith('/account'))
+      return Response.json({
+        id: 'acct_expected',
+        charges_enabled: true,
+        payouts_enabled: payoutsEnabled,
+      });
+    return Response.json({ id: 'cs_live_fixture' });
+  });
+  const stripe = provider({
+    BILLING_MODE: 'live',
+    BILLING_STRIPE_SECRET_KEY: 'rk_live_' + 'SyntheticFixture',
+    BILLING_STRIPE_PAYMENT_METHOD_CONFIGURATION: 'pmc_dashboard',
+  });
+  const checkout = () =>
+    stripe.checkout(
+      'cus_fixture',
+      'company',
+      'change',
+      [{ price: 'price_fixture', quantity: 1 }],
+      'checkout-fixture',
+    );
+  await assert.rejects(checkout, (e) => e.code === 'stripe_account_not_enabled');
+  assert.equal(
+    requests.some(({ options }) => options.method === 'POST'),
+    false,
+  );
+  assert.equal((await stripe.inspect()).payoutsEnabled, false);
+  payoutsEnabled = true;
+  await checkout();
+  const form = requests.at(-1).options.body;
+  assert.equal(form.get('payment_method_configuration'), 'pmc_dashboard');
+  assert.equal(form.has('payment_method_types[0]'), false);
+  assert.equal(form.get('automatic_tax[enabled]'), 'true');
 });
