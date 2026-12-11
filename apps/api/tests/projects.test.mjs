@@ -772,6 +772,23 @@ test(
           );
           assert.equal(summary.people[0].id, employee.id);
           assert.deepEqual(await get(platformTime + '/report' + period, adminCookie), summary);
+
+          const filteredBookings = period + '&includeTotal=true&q=Zeitprojekt%200';
+          const matching = await get(adminTime + filteredBookings, a.cookie);
+          assert.deepEqual(
+            matching.items.map((row) => row.id),
+            [entry],
+          );
+          assert.equal(matching.workingMs, 210 * 60_000);
+          const nextPage = await get(adminTime + filteredBookings + '&page=2', a.cookie);
+          assert.deepEqual(nextPage.items, []);
+          assert.equal(nextPage.workingMs, matching.workingMs);
+          const running = await get(adminTime + filteredBookings + '&status=running', a.cookie);
+          assert.deepEqual(running.items, []);
+          assert.equal(running.workingMs, 0);
+          const platformBookings = await get(platformTime + filteredBookings, adminCookie);
+          assert.equal(platformBookings.workingMs, matching.workingMs);
+          assert.equal((await call(adminTime + filteredBookings, b.cookie)).status, 403);
           const own = await mobileCall(employee.raw, '/time/report' + period);
           assert.equal(own.status, 200, JSON.stringify(own.data));
           assert.deepEqual(own.data.projects, summary.projects);
