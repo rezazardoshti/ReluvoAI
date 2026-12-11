@@ -573,6 +573,7 @@ export class TimeService implements OnModuleInit, OnModuleDestroy {
         filters.entryId ?? null,
       ],
     );
+    let workingMs = 0;
     for (const row of rows) {
       if (!row.ended_at) continue;
       const baseTotal = row.segments.reduce(
@@ -589,6 +590,7 @@ export class TimeService implements OnModuleInit, OnModuleDestroy {
         0,
       );
       const autoBreak = Math.min(automaticAmount(row), baseTotal);
+      workingMs += baseTotal - autoBreak;
       let cumulative = 0;
       for (const segment of row.segments) {
         if (!segment.ended_at) continue;
@@ -607,7 +609,7 @@ export class TimeService implements OnModuleInit, OnModuleDestroy {
         segment.automaticBreakMs = deduction;
       }
     }
-    return rows;
+    return { rows, workingMs };
   }
   async payrollSource(
     c: PoolClient,
@@ -689,7 +691,7 @@ export class TimeService implements OnModuleInit, OnModuleDestroy {
           [company, employee, from, to],
         )
       ).rows;
-      const bookings = await this.bookingRows(c, company, { from, to, employee });
+      const { rows: bookings } = await this.bookingRows(c, company, { from, to, employee });
       return {
         company: firm,
         logo: imageResult(logo?.image_data).image,
@@ -714,21 +716,28 @@ export class TimeService implements OnModuleInit, OnModuleDestroy {
     const page = Number(query.page ?? 1);
     if (!Number.isSafeInteger(page) || page < 1 || page > 10_000)
       throw new BadRequestException('Ungültige Seite.');
+    const includeTotal = query.includeTotal === 'true';
+    if (includeTotal && (!from || !to || Date.parse(to) - Date.parse(from) >= 31 * 86_400_000))
+      throw new BadRequestException(
+        'Bitte für die Summe einen Zeitraum von höchstens 31 Tagen wählen.',
+      );
     return this.db.transaction(async (c) => {
       const actor = await this.admin(c, access, company);
       const entryId = query.entryId ? id(query.entryId) : undefined;
-      const rows = await this.bookingRows(c, company, {
+      const { rows, workingMs } = await this.bookingRows(c, company, {
         from,
         to,
         search,
-        page,
+        ...(includeTotal ? {} : { page }),
         status,
         ...(entryId ? { entryId } : {}),
       });
+      const offset = includeTotal ? (page - 1) * 30 : 0;
       return {
-        items: rows.slice(0, 30),
-        hasNext: rows.length > 30,
+        items: rows.slice(offset, offset + 30),
+        hasNext: rows.length > offset + 30,
         settings: await this.settings(c, actor),
+        ...(includeTotal ? { workingMs } : {}),
       };
     });
   }

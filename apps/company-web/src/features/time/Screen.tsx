@@ -11,7 +11,6 @@ import {
   type TimeDetail,
   type TimeEntry,
   type TimeSettings,
-  type TimeReport,
 } from '../../../../../packages/api-client/time';
 import { useCompanyId, useManagementApi } from '../../CompanyContext';
 import { Report } from './Report';
@@ -33,7 +32,7 @@ type Row = TimeEntry & {
   }[];
   comment: string | null;
 };
-type Directory = { items: Row[]; hasNext: boolean; settings: TimeSettings };
+type Directory = { items: Row[]; hasNext: boolean; settings: TimeSettings; workingMs?: number };
 const roles: Record<string, string> = {
   employee: 'Mitarbeiter',
   company_admin: 'Firmenadmin',
@@ -848,7 +847,6 @@ function DirectoryScreen({ company }: { company: string }) {
   const [applied, setApplied] = useState(filters);
   const [page, setPage] = useState(1);
   const [directory, setDirectory] = useState<Directory | null>(null);
-  const [monthTotal, setMonthTotal] = useState<{ url: string; milliseconds: number } | null>(null);
   const [selected, setSelected] = useState<Row | null>(null);
   const [detail, setDetail] = useState<TimeDetail | null>(null);
   const [error, setError] = useState('');
@@ -881,25 +879,10 @@ function DirectoryScreen({ company }: { company: string }) {
   }
   const [detailError, setDetailError] = useState('');
   const [revision, setRevision] = useState(0);
-  const monthReportUrl =
-    base + '/report?' + new URLSearchParams(monthRange(period.year, period.month));
-  useEffect(() => {
-    let active = true;
-    setMonthTotal(null);
-    api<TimeReport>(monthReportUrl)
-      .then((report) => {
-        if (active) setMonthTotal({ url: monthReportUrl, milliseconds: report.workingMs });
-      })
-      .catch(() => {
-        if (active) setMonthTotal({ url: monthReportUrl, milliseconds: NaN });
-      });
-    return () => {
-      active = false;
-    };
-  }, [api, monthReportUrl, revision]);
   const query = new URLSearchParams({
     ...applied,
     entryId: focusEntry,
+    ...(view === 'bookings' ? { includeTotal: 'true' } : {}),
     ...monthRange(period.year, period.month),
     page: String(page),
   }).toString();
@@ -1273,13 +1256,15 @@ function DirectoryScreen({ company }: { company: string }) {
             </div>
           )}
           <div className="time-row time-between time-month-total" aria-live="polite">
-            <strong>Arbeitszeit im Monat · gesamte Firma</strong>
+            <strong>Arbeitszeit der Auswahl</strong>
             <span>
-              {monthTotal?.url !== monthReportUrl
-                ? 'Wird geladen …'
-                : Number.isFinite(monthTotal.milliseconds)
-                  ? hours(monthTotal.milliseconds)
-                  : 'Summe konnte nicht geladen werden'}
+              {directory
+                ? typeof directory.workingMs === 'number' && Number.isFinite(directory.workingMs)
+                  ? hours(directory.workingMs)
+                  : 'Summe konnte nicht geladen werden'
+                : error
+                  ? 'Summe konnte nicht geladen werden'
+                  : 'Wird geladen …'}
             </span>
           </div>
           {directory && (page > 1 || directory.hasNext) && (
