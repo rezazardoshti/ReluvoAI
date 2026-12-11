@@ -8,6 +8,7 @@ import { PlatformCompanies, PlatformCompanyDetail } from './PlatformCompanies';
 import { Icon } from './Icon';
 import '../../../packages/design-tokens/workspace-shell.css';
 import { PasswordInput } from './PasswordInput';
+import { OperationsOverview } from './OperationsOverview';
 import { BillingManagement } from './BillingManagement';
 import {
   api,
@@ -587,6 +588,7 @@ export function App() {
               </div>
             )}
             {feedback}
+            {section === 'overview' && <OperationsOverview />}
             {loading ? (
               <p role="status">Daten werden geladen …</p>
             ) : (

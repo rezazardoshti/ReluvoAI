@@ -58,6 +58,7 @@ export async function api<T>(
   path: string,
   body?: unknown,
   method = body === undefined ? 'GET' : 'POST',
+  signal?: AbortSignal,
 ): Promise<T> {
   const multipart = body instanceof FormData;
   let response: Response;
@@ -66,6 +67,7 @@ export async function api<T>(
       method,
       credentials: 'same-origin',
       cache: 'no-store',
+      ...(signal ? { signal } : {}),
       headers: body === undefined || multipart ? {} : { 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
     });

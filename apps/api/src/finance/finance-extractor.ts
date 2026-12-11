@@ -1,24 +1,12 @@
-import { access, mkdtemp, writeFile, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
 import { inflateRawSync } from 'node:zlib';
-import { createRequire } from 'node:module';
-const { createWorker } = createRequire(import.meta.url)('tesseract.js') as {
-  createWorker: (
-    languages: string[],
-    mode: number,
-    options: Record<string, unknown>,
-  ) => Promise<{
-    recognize: (input: Buffer) => Promise<{ data: { text: string } }>;
-    terminate: () => Promise<unknown>;
-  }>;
-};
 import { XMLParser } from 'fast-xml-parser';
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
-import sharp from 'sharp';
-import { financeTools } from './finance-output.js';
+import type { OcrReader } from '../operations/ocr-engines.js';
 import { financeDate, decimal, amountString, financeLines } from './finance-domain.js';
 const exec = promisify(execFile);
 export interface ExtractionSuggestion {
@@ -247,62 +235,6 @@ export function suggestFinanceText(text: string): ExtractionSuggestion {
       : 'Automatisch erkannt. Bitte am Original prüfen. Einzelpositionen werden nicht zuverlässig aus jedem Beleg erkannt.',
   };
 }
-async function ocrImage(buffer: Buffer, deadline: number) {
-  const languagePath = join(financeTools, 'lang');
-  try {
-    await Promise.all(
-      ['deu', 'eng'].map((lang) => access(join(languagePath, lang + '.traineddata'))),
-    );
-  } catch {
-    throw new ServiceUnavailableException(
-      'Die Sprachdaten der Belegerkennung fehlen auf dem Server. Sie können den Beleg manuell erfassen.',
-    );
-  }
-  const safe = await sharp(buffer, { limitInputPixels: 40000000 })
-    .rotate()
-    .resize({ width: 2200, height: 3000, fit: 'inside', withoutEnlargement: true })
-    .flatten({ background: '#fff' })
-    .png()
-    .toBuffer();
-  let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let expired = false;
-  const timedOut = () =>
-    new ServiceUnavailableException(
-      'Die Belegerkennung hat zu lange gedauert. Bitte ein schärferes Bild versuchen oder den Beleg manuell erfassen.',
-    );
-  if (deadline <= Date.now()) throw timedOut();
-  try {
-    const recognition = new Promise<string>((resolve, reject) => {
-      timer = setTimeout(() => reject(timedOut()), deadline - Date.now());
-      void createWorker(['deu', 'eng'], 1, {
-        langPath: languagePath,
-        gzip: false,
-        cacheMethod: 'none',
-        errorHandler: () =>
-          reject(
-            new ServiceUnavailableException(
-              'Die Texterkennung konnte nicht gestartet oder abgeschlossen werden.',
-            ),
-          ),
-      })
-        .then(async (initialized) => {
-          if (expired) {
-            await initialized.terminate();
-            return;
-          }
-          worker = initialized;
-          resolve((await initialized.recognize(safe)).data.text);
-        })
-        .catch(reject);
-    });
-    return await recognition;
-  } finally {
-    expired = true;
-    if (timer) clearTimeout(timer);
-    await worker?.terminate();
-  }
-}
 function docxText(buffer: Buffer) {
   let end = -1;
   for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 65557); i--)
@@ -369,14 +301,13 @@ function docxText(buffer: Buffer) {
   }
   throw new BadRequestException('Der Text des DOCX-Dokuments wurde nicht gefunden.');
 }
-export async function readFinanceFileText(type: string, buffer: Buffer) {
+export async function readFinanceFileText(type: string, buffer: Buffer, recognize: OcrReader) {
   let text = '',
     engine = 'document-text-v1';
   let notice = '';
   const deadline = Date.now() + 45000;
   if (type.startsWith('image/')) {
-    text = await ocrImage(buffer, deadline);
-    engine = 'tesseract-7-deu-eng';
+    ({ text, engine } = await recognize(buffer, deadline));
   } else if (type.includes('wordprocessingml')) text = docxText(buffer);
   else if (type === 'application/pdf') {
     const dir = await mkdtemp(join(tmpdir(), 'reluvo-invoice-extraction-'));
@@ -390,11 +321,8 @@ export async function readFinanceFileText(type: string, buffer: Buffer) {
           { windowsHide: true, timeout: 10000, maxBuffer: 2 * 1024 * 1024 },
         );
         text = result.stdout;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-          throw new ServiceUnavailableException(
-            'Das PDF-Lesewerkzeug fehlt auf dem Server. Sie können den Beleg manuell erfassen.',
-          );
+      } catch {
+        // Image recognition can still recover scans or PDFs without a usable text layer.
       }
       if (text.replace(/\s/g, '').length < 30) {
         try {
@@ -412,9 +340,13 @@ export async function readFinanceFileText(type: string, buffer: Buffer) {
             'Die PDF konnte nicht gelesen werden. Sie können die Angaben weiterhin manuell eingeben.',
           );
         }
-        for (const file of (await readdir(dir)).filter((n) => /^page-\d+[.]png$/.test(n)).sort())
-          text += '\n' + (await ocrImage(await readFile(join(dir, file)), deadline));
-        engine = 'pdf+tesseract-7-deu-eng';
+        const engines = new Set<string>();
+        for (const file of (await readdir(dir)).filter((n) => /^page-\d+[.]png$/.test(n)).sort()) {
+          const result = await recognize(await readFile(join(dir, file)), deadline);
+          text += '\n' + result.text;
+          engines.add(result.engine);
+        }
+        engine = 'pdf+' + [...engines].join('+');
         notice = 'Bei gescannten PDFs werden zunächst die ersten drei Seiten geprüft.';
       } else notice = 'Es wurden bis zu zehn PDF-Seiten auf Text geprüft.';
     } finally {
@@ -428,8 +360,8 @@ export async function readFinanceFileText(type: string, buffer: Buffer) {
   return { text, engine, notice };
 }
 
-export async function extractFinanceFile(type: string, buffer: Buffer) {
-  const { text, engine, notice } = await readFinanceFileText(type, buffer);
+export async function extractFinanceFile(type: string, buffer: Buffer, recognize: OcrReader) {
+  const { text, engine, notice } = await readFinanceFileText(type, buffer, recognize);
   const result = suggestFinanceText(text);
   if (notice) result.notice += ' ' + notice;
   return { suggestion: result, engine };

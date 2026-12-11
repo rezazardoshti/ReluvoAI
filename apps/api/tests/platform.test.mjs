@@ -111,6 +111,13 @@ test(
           401,
         );
         c1 = await login('first@example.test', changed);
+        const ops = await request('/operations', undefined, c1);
+        assert.equal(ops.status, 200);
+        assert.match(ops.cache ?? '', /no-store/);
+        const snapshot = ops.data;
+        assert.equal(snapshot.ocr.engines.length, 2);
+        assert.ok(Array.isArray(snapshot.server.history));
+        assert.equal((await request('/operations')).status, 401);
         const r = await request('/overview', undefined, c1);
         assert.equal(r.data.admins, 1);
         assert.equal(r.cache, 'no-store');
