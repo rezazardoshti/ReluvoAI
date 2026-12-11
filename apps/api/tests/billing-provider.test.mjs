@@ -148,6 +148,8 @@ test('Die Checkout-Seite erhält keine Position mit Menge null', async (t) => {
 
 test('Live-Buchung prüft Händlerfreigaben und überlässt die Auswahl der Zahlarten Stripe', async (t) => {
   let payoutsEnabled = false;
+  let country = 'AT';
+  let shipping;
   const requests = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     requests.push({ url, options });
@@ -156,6 +158,11 @@ test('Live-Buchung prüft Händlerfreigaben und überlässt die Auswahl der Zahl
         id: 'acct_expected',
         charges_enabled: true,
         payouts_enabled: payoutsEnabled,
+      });
+    if (url.endsWith('/customers/cus_fixture'))
+      return Response.json({
+        address: { country, line1: 'Teststr. 1', postal_code: '59494', city: 'Soest' },
+        shipping,
       });
     return Response.json({ id: 'cs_live_fixture' });
   });
@@ -179,9 +186,29 @@ test('Live-Buchung prüft Händlerfreigaben und überlässt die Auswahl der Zahl
   );
   assert.equal((await stripe.inspect()).payoutsEnabled, false);
   payoutsEnabled = true;
+  await assert.rejects(checkout, (e) => e.code === 'stripe_billing_address_unsupported');
+  country = 'DE';
+  shipping = { address: { country: 'AT' } };
+  await assert.rejects(
+    () =>
+      stripe.transfer(
+        'cus_fixture',
+        'company',
+        'change',
+        [{ price: 'price_fixture', quantity: 1 }],
+        'bank-fixture',
+      ),
+    (e) => e.code === 'stripe_billing_address_unsupported',
+  );
+  assert.ok(requests.every(({ options }) => options.method !== 'POST'));
+  shipping = undefined;
   await checkout();
   const form = requests.at(-1).options.body;
   assert.equal(form.get('payment_method_configuration'), 'pmc_dashboard');
   assert.equal(form.has('payment_method_types[0]'), false);
   assert.equal(form.get('automatic_tax[enabled]'), 'true');
+  assert.equal(form.has('customer_update[address]'), false);
+  assert.equal(form.has('tax_id_collection[enabled]'), false);
+  await stripe.portal('cus_fixture', 'company');
+  assert.equal(requests.at(-2).options.body.get('features[customer_update][enabled]'), 'false');
 });

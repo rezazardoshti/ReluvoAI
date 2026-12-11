@@ -194,7 +194,7 @@ export function Breakdown({
         <span>Monatlich netto</span>
         <strong>{billingMoney(q.totalCents)}</strong>
       </div>
-      <small>Zuzüglich gesetzlicher Umsatzsteuer. Die Steuer wird vor der Zahlung angezeigt.</small>
+      <small>Eine gegebenenfalls anfallende Umsatzsteuer wird vor der Zahlung angezeigt.</small>
     </div>
   );
 }

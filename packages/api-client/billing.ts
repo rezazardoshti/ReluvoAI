@@ -74,6 +74,7 @@ export interface BillingState {
   payment: {
     mode: string;
     ready: boolean;
+    availableInCountry?: boolean;
     methods: string[];
     automaticTax?: boolean;
     checks?: { apiKey: boolean; webhook: boolean };

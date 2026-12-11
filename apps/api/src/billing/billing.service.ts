@@ -215,6 +215,7 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       const s = await this.sub(c, cid, true);
       await this.ctx(c, 'billing_worker', 'false');
       const canManage = a.u.id === a.company.owner_user_id;
+      const availableInCountry = this.stripe.acceptsBillingCountry(a.company.country_code);
       const cat = await this.catalog(
         c,
         ['legacy', 'incomplete', 'canceled'].includes(s.state) ? undefined : s.catalog_id,
@@ -265,7 +266,11 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         canManage,
         subscription: safeSub(s),
         modules,
-        payment: this.stripe.status(),
+        payment: {
+          ...this.stripe.status(),
+          ready: this.stripe.ready && availableInCountry,
+          availableInCountry,
+        },
         invoices,
         changes,
       };
@@ -1322,6 +1327,10 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         throw new ServiceUnavailableException(
           'Die Buchung ist noch nicht freigeschaltet. Bitte die Zahlungsanbindung einrichten.',
         );
+      if (q.kind !== 'cancel' && !this.stripe.acceptsBillingCountry(a.company.country_code))
+        throw new BadRequestException(
+          'Der Paketkauf ist derzeit für Firmen mit deutscher Rechnungsanschrift verfügbar.',
+        );
       if (q.kind === 'upgrade' && q.provider_preview?.dueNowCents === undefined)
         throw new ConflictException('Bitte zunächst den anteiligen Preis prüfen.');
       const method = b.method === 'bank_transfer' ? 'bank_transfer' : 'online';
@@ -1641,6 +1650,8 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         )
       ).rows[0];
       if (!company) throw new Error('billing_company_unavailable');
+      if (!this.stripe.acceptsBillingCountry(company.country_code))
+        throw new Error('billing_country_unsupported');
       return { s, company };
     });
     if (snap.s.stripe_customer_id) {
@@ -1841,13 +1852,11 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       if (!q) throw new Error('change_missing');
       if (!['accepted', 'checkout_pending'].includes(q.state))
         return q.stripe_checkout_id ?? undefined;
+      const customer = await this.customer(cid, q.actor_user_id);
       if (!q.price_snapshot.offerId) await this.syncCatalog(q.catalog_id);
-      const customer = await this.customer(cid, q.actor_user_id),
-        items = q.price_snapshot.offerId
-          ? await this.offerItems(q.price_snapshot.offerId, cid)
-          : await this.system((c) =>
-              this.items(c, q.catalog_id, q.employee_count, q.target_addons),
-            );
+      const items = q.price_snapshot.offerId
+        ? await this.offerItems(q.price_snapshot.offerId, cid)
+        : await this.system((c) => this.items(c, q.catalog_id, q.employee_count, q.target_addons));
       const remote =
         job.kind === 'checkout'
           ? await this.stripe.checkout(

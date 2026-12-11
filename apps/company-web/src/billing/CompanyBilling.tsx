@@ -437,8 +437,9 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
           )}
           {!state.payment.ready && (
             <p className="billing-hint">
-              Die Pakete können Sie bereits ansehen und zusammenstellen. Kostenpflichtige Buchungen
-              werden nach Einrichtung der Zahlungsanbindung freigeschaltet.
+              {state.payment.availableInCountry === false
+                ? 'Pakete können derzeit mit deutscher Rechnungsanschrift gebucht werden.'
+                : 'Kostenpflichtige Buchungen sind derzeit nicht verfügbar.'}
             </p>
           )}
           {!state.canManage && (
@@ -851,7 +852,11 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
           {quote.kind !== 'cancel' && (
             <p className="billing-confirm-price">
               {billingMoney(quote.totalCents)}{' '}
-              <small>netto / Monat, zzgl. gesetzlicher Umsatzsteuer</small>
+              <small>
+                {state.payment.mode === 'live' && state.payment.availableInCountry
+                  ? 'pro Monat · umsatzsteuerfrei nach § 19 UStG'
+                  : 'netto / Monat'}
+              </small>
             </p>
           )}
           <p>

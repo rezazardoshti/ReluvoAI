@@ -420,6 +420,7 @@ try {
   const provider = {
     mode: 'test',
     ready: true,
+    acceptsBillingCountry: () => true,
     methods: ['card', 'sepa_debit', 'paypal', 'bank_transfer'],
     status() {
       return { mode: this.mode, ready: this.ready, methods: this.methods };
