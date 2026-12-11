@@ -798,11 +798,11 @@ export default function TimeScreen({
         </View>
       ) : null}
       {!state ? (
-        <Action label="Zeiterfassung laden" run={() => void refresh()} quiet />
+        <Action label="Arbeitszeit laden" run={() => void refresh()} quiet />
       ) : (
         <>
           <CollapsibleTimeSection
-            title={localize('Zeiterfassung')}
+            title={localize('Arbeitszeit')}
             tone={current ? 'working' : endedFeedbackAt !== null ? 'ended' : 'neutral'}
             subtitle={
               paused
@@ -837,7 +837,7 @@ export default function TimeScreen({
                 {project
                   ? 'PRJ-' + project.project_number
                   : state.projects.length
-                    ? 'Projekt für die Zeiterfassung wählen'
+                    ? 'Projekt für die Arbeitszeiterfassung wählen'
                     : 'Keine freigegebenen Projekte'}
               </AppearanceText>
             </Pressable>

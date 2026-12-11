@@ -604,7 +604,7 @@ function ProjectDetail({
               className="project-fieldset"
               disabled={busy || project?.status === 'archived'}
             >
-              <legend>Zugriff auf die Zeiterfassung</legend>
+              <legend>Zugriff auf Arbeitszeit</legend>
               <label className="project-access-check">
                 <input
                   type="checkbox"

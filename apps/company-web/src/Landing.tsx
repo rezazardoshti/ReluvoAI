@@ -45,7 +45,7 @@ export function Landing() {
           <div className="company-app-preview-grid">
             {[
               ['Personal', 'Basis'],
-              ['Zeiterfassung', 'Zusatz-App'],
+              ['Arbeitszeit', 'Zusatz-App'],
               ['Projekte', 'Basis'],
               ['Finanzen', 'Zusatz-App'],
               ['Postfach', 'Zusatz-App'],

@@ -15,7 +15,7 @@ import type { AddonId, PriceCatalog, PriceLine } from '../module-catalog/pricing
 export const billingModuleNames: Record<string, string> = {
   personal: 'Personal',
   projekte: 'Projekte',
-  zeiten: 'Zeiterfassung',
+  zeiten: 'Arbeitszeit',
   arbeitsplan: 'Arbeitsplan',
   abwesenheiten: 'Abwesenheiten',
   dokumente: 'Postfach',

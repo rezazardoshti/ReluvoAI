@@ -1277,7 +1277,7 @@ export default function StaffScreen() {
                               <summary>Beschäftigung ab einem Stichtag ändern</summary>
                               <p>
                                 Bisherigen Zeitraum beenden und einen neuen anlegen. Zeitguthaben
-                                wird in der Zeiterfassung berechnet.
+                                wird bei der Arbeitszeiterfassung berechnet.
                               </p>
                             </details>
                             <button className="button">Beschäftigung speichern</button>

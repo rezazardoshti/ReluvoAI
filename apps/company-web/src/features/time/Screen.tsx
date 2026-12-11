@@ -952,7 +952,7 @@ function DirectoryScreen({ company }: { company: string }) {
       <div
         className="time-view-nav"
         role="group"
-        aria-label="Ansicht der Zeiterfassung"
+        aria-label="Ansicht der Arbeitszeit"
         hidden={!!selected}
       >
         {(

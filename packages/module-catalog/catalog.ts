@@ -7,7 +7,7 @@ export const modules = [
   },
   {
     id: 'zeiten',
-    name: 'Zeiterfassung',
+    name: 'Arbeitszeit',
     description: 'Arbeitszeiten und Freigaben',
     mandatory: false,
   },
