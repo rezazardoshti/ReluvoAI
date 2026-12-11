@@ -98,7 +98,7 @@ await adapter.checkout(
   [{ price: 'p_base', quantity: 1 }],
   'checkout-key',
 );
-assert.deepEqual(capture.at(-1)[2].payment_method_types, ['card', 'sepa_debit', 'paypal']);
+assert.equal(capture.at(-1)[2].payment_method_types, undefined);
 assert.equal(capture.at(-1)[2].mode, 'subscription');
 assert.equal(capture.at(-1)[3], 'checkout-key');
 await adapter.transfer(

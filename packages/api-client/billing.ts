@@ -182,6 +182,8 @@ export interface StripeConnection {
   publicName: string | null;
   nameMatches: boolean;
   expectedName: string;
+  chargesEnabled: boolean | null;
+  payoutsEnabled: boolean | null;
   checks: { apiKey: boolean; webhook: boolean };
   error: string | null;
 }
