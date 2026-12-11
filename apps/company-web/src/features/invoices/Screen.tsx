@@ -1,3 +1,4 @@
+import { AttachmentPreviewButton } from '../../AttachmentPreview';
 import { useInterfaceText } from '../../InterfaceLanguage';
 import { InterfaceLabel } from '../../InterfaceLanguage';
 import { FinancePrintButton, FinancePdfButton } from './FinancePrint';
@@ -1059,9 +1060,10 @@ function Workspace({ company }: { company: string }) {
                           </small>
                         </span>
                       </a>
-                      {a.media_type === 'application/pdf' && a.purpose !== 'generated_pdf' && (
-                        <FinancePdfButton
+                      {['application/pdf', 'image/jpeg', 'image/png'].includes(a.media_type) && (
+                        <AttachmentPreviewButton
                           url={financeBase(company) + '/attachments/' + a.id + '/content'}
+                          name={a.original_name}
                         />
                       )}
                       {a.purpose === 'original' && detail.document.state !== 'finalized' && (

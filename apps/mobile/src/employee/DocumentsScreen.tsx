@@ -11,8 +11,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { getDocumentAsync, type DocumentPickerAsset } from 'expo-document-picker';
-import { Directory, File, Paths } from 'expo-file-system';
-import { isAvailableAsync, shareAsync } from 'expo-sharing';
+import { File, Paths } from 'expo-file-system';
+import { AttachmentPreview, type MobileAttachment } from './AttachmentPreview';
 import {
   documentDate,
   documentMessage,
@@ -23,7 +23,7 @@ import {
   type DocumentList,
   type DocumentTransfer,
 } from '../../../../packages/api-client/documents';
-import { request, requestBytes, uploadDocument } from './api';
+import { request, uploadDocument } from './api';
 
 function Action({
   label,
@@ -51,7 +51,7 @@ export default function DocumentsScreen({
   const [direction, setDirection] = useState(notificationTarget ? '' : 'admin_to_employee');
   const [archived, setArchived] = useState(notificationTarget?.archived ?? false);
   const [compose, setCompose] = useState(false);
-  const [preview, setPreview] = useState<{ id: string; uri: string } | null>(null);
+  const [preview, setPreview] = useState<MobileAttachment | null>(null);
   const [opened, setOpened] = useState<string | null>(notificationTarget?.id ?? null);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
@@ -76,17 +76,6 @@ export default function DocumentsScreen({
     const timeout = setTimeout(() => setMessage(''), 5000);
     return () => clearTimeout(timeout);
   }, [message]);
-
-  useEffect(() => {
-    return () => {
-      if (!preview) return;
-      try {
-        new File(preview.uri).delete();
-      } catch {
-        /* Cache may already be empty. */
-      }
-    };
-  }, [preview]);
 
   function removeAttachment() {
     releaseFile(selectedFile.current);
@@ -264,50 +253,27 @@ export default function DocumentsScreen({
       setRevision((value) => value + 1);
     });
   }
-  async function openDocument(item: DocumentTransfer) {
-    setOpened(item.id);
-    if (!item.media_type?.startsWith('image/') || item.byte_size === null) return;
-    await perform(async () => {
-      const bytes = await requestBytes('/documents/' + item.id + '/file', token);
-      if (bytes.byteLength !== item.byte_size || bytes.byteLength > fileLimit)
-        throw new Error('Das Bild konnte nicht vollständig geladen werden.');
-      const local = new File(
-        Paths.cache,
-        'reluvo-preview-' + randomUUID() + (item.media_type === 'image/png' ? '.png' : '.jpg'),
-      );
-      local.create();
-      await local.write(new Uint8Array(bytes));
-      const uri = local.uri;
-      setPreview({ id: item.id, uri });
-    });
-  }
-
-  function download(item: DocumentTransfer) {
+  function previewFile(item: DocumentTransfer) {
     const { original_filename, media_type, byte_size } = item;
-    if (!original_filename || !media_type || byte_size === null) return;
-    return perform(async () => {
-      if (!(await isAvailableAsync()))
-        throw new Error('Dateien können auf diesem Gerät gerade nicht geöffnet werden.');
-      const buffer = await requestBytes('/documents/' + item.id + '/file', token);
-      if (buffer.byteLength !== item.byte_size || buffer.byteLength > fileLimit)
-        throw new Error('Die Datei konnte nicht vollständig geladen werden.');
-      const folder = new Directory(Paths.cache, 'reluvo-document-' + randomUUID());
-      try {
-        folder.create();
-        const local = new File(folder, original_filename);
-        local.create();
-        await local.write(new Uint8Array(buffer));
-        await shareAsync(local.uri, {
-          mimeType: media_type,
-          dialogTitle: 'Dokument öffnen oder speichern',
-        });
-      } finally {
-        if (folder.exists) folder.delete();
-      }
+    if (!original_filename || byte_size === null || byte_size > fileLimit) return;
+    if (
+      media_type !== 'application/pdf' &&
+      media_type !== 'image/png' &&
+      media_type !== 'image/jpeg'
+    )
+      return;
+    setPreview({
+      name: original_filename,
+      path: '/documents/' + encodeURIComponent(item.id) + '/file',
+      mimeType: media_type,
+      byteSize: byte_size,
     });
   }
   return (
     <View style={styles.stack}>
+      {preview && (
+        <AttachmentPreview token={token} file={preview} onClose={() => setPreview(null)} />
+      )}
       {error ? (
         <AppearanceText style={styles.error} accessibilityRole="alert">
           {error}
@@ -458,7 +424,7 @@ export default function DocumentsScreen({
                   if (opened === item.id) {
                     setOpened(null);
                     setPreview(null);
-                  } else void openDocument(item);
+                  } else setOpened(item.id);
                 }}
               >
                 <AppearanceText style={styles.label} numberOfLines={1}>
@@ -479,14 +445,6 @@ export default function DocumentsScreen({
               </Pressable>
               {opened === item.id && (
                 <View style={styles.mailDetail}>
-                  {preview?.id === item.id && (
-                    <Image
-                      source={{ uri: preview.uri }}
-                      style={styles.imagePreview}
-                      resizeMode="contain"
-                      accessibilityLabel={item.original_filename ?? 'Bildanhang'}
-                    />
-                  )}
                   {archived && (
                     <Action
                       label="Endgültig löschen"
@@ -549,7 +507,13 @@ export default function DocumentsScreen({
                     <AppearanceText style={styles.text}>{content.body}</AppearanceText>
                   )}
                   {item.original_filename && (
-                    <View style={styles.fileCard}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={item.original_filename + ', Vorschau öffnen'}
+                      style={styles.fileCard}
+                      disabled={busy}
+                      onPress={() => previewFile(item)}
+                    >
                       <View style={styles.fileBadge}>
                         <AppearanceText style={styles.fileBadgeText}>
                           {item.media_type === 'application/pdf' ? 'PDF' : 'BILD'}
@@ -560,17 +524,10 @@ export default function DocumentsScreen({
                           {item.original_filename}
                         </AppearanceText>
                         <AppearanceText style={styles.fileHint}>
-                          {item.byte_size ? fileSize(item.byte_size) + ' · ' : ''}Öffnen oder
-                          speichern
+                          {item.byte_size ? fileSize(item.byte_size) + ' · ' : ''}Vorschau öffnen
                         </AppearanceText>
                       </View>
-                      <Action
-                        label={localize('Öffnen')}
-                        quiet
-                        disabled={busy}
-                        run={() => void download(item)}
-                      />
-                    </View>
+                    </Pressable>
                   )}
                 </View>
               )}

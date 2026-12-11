@@ -1,3 +1,4 @@
+import { AttachmentPreview } from '../../AttachmentPreview';
 import { useInterfaceText } from '../../InterfaceLanguage';
 import { InterfaceLabel } from '../../InterfaceLanguage';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -427,6 +428,7 @@ function Directory({ company }: { company: string }) {
   const [directory, setDirectory] = useState<DocumentList<DocumentEntry> | null>(null);
   const [selected, setSelected] = useState<DocumentEntry | null>(null);
   const [opened, setOpened] = useState<DocumentTransfer | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [composing, setComposing] = useState(false);
   const [composeBusy, setComposeBusy] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -561,7 +563,14 @@ function Directory({ company }: { company: string }) {
         </MailDialog>
       )}
       {opened && (
-        <MailDialog open title={localize('Nachricht')} close={() => setOpened(null)}>
+        <MailDialog
+          open
+          title={localize('Nachricht')}
+          close={() => {
+            setPreviewOpen(false);
+            setOpened(null);
+          }}
+        >
           <div className="documents-message-heading">
             <h3>
               {documentMessageParts(opened.note).subject ||
@@ -604,10 +613,23 @@ function Directory({ company }: { company: string }) {
               <span className="documents-file-type">
                 {opened.media_type === 'application/pdf' ? 'PDF' : 'Bild'}
               </span>
-              <div>
-                <strong>{opened.original_filename}</strong>
-                <small>{opened.byte_size ? fileSize(opened.byte_size) : ''}</small>
-              </div>
+              {platform ? (
+                <div>
+                  <strong>{opened.original_filename}</strong>
+                  <small>{opened.byte_size ? fileSize(opened.byte_size) : ''}</small>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="documents-preview-button"
+                  onClick={() => setPreviewOpen(true)}
+                >
+                  <strong>{opened.original_filename}</strong>
+                  <small>
+                    {opened.byte_size ? fileSize(opened.byte_size) + ' · ' : ''}Vorschau
+                  </small>
+                </button>
+              )}
               {!platform && (
                 <a
                   className="button documents-attachment"
@@ -618,6 +640,13 @@ function Directory({ company }: { company: string }) {
                 </a>
               )}
             </div>
+          )}
+          {previewOpen && !platform && opened.original_filename && (
+            <AttachmentPreview
+              name={opened.original_filename}
+              url={'/v1/company' + base + '/' + opened.id + '/file'}
+              onClose={() => setPreviewOpen(false)}
+            />
           )}
           <details className="documents-message-info">
             <summary>Weitere Angaben</summary>
