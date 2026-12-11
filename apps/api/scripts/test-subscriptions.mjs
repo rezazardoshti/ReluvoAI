@@ -123,6 +123,50 @@ assert.ok(capture.at(-1)[2].items.some((i) => i.id === 'si_old' && i.deleted));
 console.log(
   'PASS Stripe request preparation: recurring card/SEPA/PayPal, separate bank transfer, fixed proration and idempotency',
 );
+const live = new StripeProvider({
+  get: (name, fallback) =>
+    ({
+      BILLING_MODE: 'live',
+      BILLING_STRIPE_ACCOUNT_ID: 'acct_synthetic',
+      COMPANY_URL: 'https://firma.example.test',
+    })[name] ?? fallback,
+});
+let liveCountry = 'AT';
+let liveShipping;
+const liveRequests = [];
+live.call = async (method, path, body) => {
+  liveRequests.push({ method, path, body });
+  if (path === 'account')
+    return { id: 'acct_synthetic', charges_enabled: true, payouts_enabled: true };
+  if (path === 'customers/cus_live')
+    return {
+      address: { country: liveCountry, line1: 'Teststr. 1', postal_code: '59494', city: 'Soest' },
+      shipping: liveShipping,
+    };
+  return { id: 'provider_synthetic' };
+};
+const startCheckout = () =>
+  live.checkout('cus_live', 'company', 'change', [{ price: 'price_test', quantity: 1 }], 'key');
+await assert.rejects(startCheckout, (error) => error.code === 'stripe_billing_address_unsupported');
+assert.ok(liveRequests.every((request) => request.method !== 'POST'));
+liveCountry = 'DE';
+liveShipping = { address: { country: 'AT' } };
+await assert.rejects(startCheckout, (error) => error.code === 'stripe_billing_address_unsupported');
+await assert.rejects(
+  () =>
+    live.transfer('cus_live', 'company', 'change', [{ price: 'price_test', quantity: 1 }], 'key'),
+  (error) => error.code === 'stripe_billing_address_unsupported',
+);
+liveShipping = undefined;
+await startCheckout();
+assert.equal(liveRequests.at(-1).path, 'checkout/sessions');
+assert.equal(liveRequests.at(-1).body.customer_update, undefined);
+assert.equal(liveRequests.at(-1).body.tax_id_collection, undefined);
+assert.equal(liveRequests.at(-1).body.automatic_tax.enabled, true);
+await live.portal('cus_live', 'company');
+assert.equal(liveRequests.at(-2).body.features.customer_update.enabled, false);
+console.log('PASS Live checkout uses a verified German Stripe billing address');
+
 process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
 const url = new URL(process.env.MIGRATION_DATABASE_URL ?? '');
 if (
@@ -420,6 +464,7 @@ try {
   const provider = {
     mode: 'test',
     ready: true,
+    acceptsBillingCountry: () => true,
     methods: ['card', 'sepa_debit', 'paypal', 'bank_transfer'],
     status() {
       return { mode: this.mode, ready: this.ready, methods: this.methods };

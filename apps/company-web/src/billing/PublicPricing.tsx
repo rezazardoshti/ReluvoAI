@@ -56,7 +56,8 @@ export function PublicPricing() {
             <p className="eyebrow">Einfach passend</p>
             <h1>Ihre Apps. Ihr Paket.</h1>
             <p className="subtitle">
-              Alle Preise monatlich netto, zuzüglich gesetzlicher Umsatzsteuer.
+              Alle Preise monatlich netto. Eine gegebenenfalls anfallende Umsatzsteuer wird vor der
+              Zahlung angezeigt.
             </p>
           </div>
         </div>

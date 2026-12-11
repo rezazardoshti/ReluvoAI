@@ -108,6 +108,9 @@ export class StripeProvider {
       ['sk_', 'rk_'].some((prefix) => this.key.startsWith(prefix + this.mode + '_'))
     );
   }
+  acceptsBillingCountry(country: unknown) {
+    return this.mode !== 'live' || country === 'DE';
+  }
   get ready() {
     return this.canRequest && this.secret.startsWith('whsec_') && this.methods.length > 0;
   }
@@ -298,7 +301,7 @@ export class StripeProvider {
       key,
     );
   }
-  private async ensureLiveSalesEnabled() {
+  private async ensureLiveSalesEnabled(customerId: string) {
     if (this.mode !== 'live') return;
     const account = await this.call('GET', 'account');
     if (!this.accountId || account.id !== this.accountId)
@@ -311,6 +314,19 @@ export class StripeProvider {
         'stripe_account_not_enabled',
         'Stripe muss Zahlungen und Auszahlungen für das Händlerkonto freigeben.',
       );
+    const customer = await this.call('GET', 'customers/' + encodeURIComponent(customerId));
+    if (
+      customer.deleted ||
+      !this.acceptsBillingCountry(customer.address?.country) ||
+      !customer.address?.line1 ||
+      !customer.address?.postal_code ||
+      !customer.address?.city ||
+      customer.shipping
+    )
+      throw new StripeProviderError(
+        'stripe_billing_address_unsupported',
+        'Die Buchung benötigt eine vollständige deutsche Firmenanschrift.',
+      );
     this.accountVerified = true;
   }
   async checkout(
@@ -321,7 +337,7 @@ export class StripeProvider {
     key: string,
     trialDays?: number,
   ) {
-    await this.ensureLiveSalesEnabled();
+    await this.ensureLiveSalesEnabled(customer);
     const origin = new URL(this.companyOrigin).origin;
     return this.call(
       'POST',
@@ -333,8 +349,16 @@ export class StripeProvider {
         payment_method_configuration: this.paymentConfiguration || undefined,
         ...(trialDays ? { payment_method_collection: 'always' } : {}),
         billing_address_collection: 'required',
-        customer_update: { address: 'auto', name: 'auto' },
-        tax_id_collection: { enabled: true },
+        ...(this.mode === 'live'
+          ? {
+              custom_text: {
+                submit: { message: 'Für Unternehmen mit deutscher Rechnungsanschrift.' },
+              },
+            }
+          : {
+              customer_update: { address: 'auto', name: 'auto' },
+              tax_id_collection: { enabled: true },
+            }),
         automatic_tax: { enabled: this.automaticTax },
         client_reference_id: change,
         metadata: { reluvo_company: company, reluvo_change: change },
@@ -360,7 +384,7 @@ export class StripeProvider {
     items: { price: string; quantity: number }[],
     key: string,
   ) {
-    await this.ensureLiveSalesEnabled();
+    await this.ensureLiveSalesEnabled(customer);
     return this.call(
       'POST',
       'subscriptions',
@@ -522,14 +546,17 @@ export class StripeProvider {
       {
         business_profile: { headline: 'ReluvoAI · Zahlungsdaten' },
         features: {
-          customer_update: { enabled: true, allowed_updates: ['address', 'tax_id'] },
+          customer_update:
+            this.mode === 'live'
+              ? { enabled: false }
+              : { enabled: true, allowed_updates: ['address', 'tax_id'] },
           payment_method_update: { enabled: true },
           invoice_history: { enabled: true },
           subscription_cancel: { enabled: false },
           subscription_update: { enabled: false },
         },
       },
-      'reluvo-portal-v1:' + this.mode,
+      (this.mode === 'live' ? 'reluvo-portal-v2:' : 'reluvo-portal-v1:') + this.mode,
     );
     return this.call('POST', 'billing_portal/sessions', {
       customer,
