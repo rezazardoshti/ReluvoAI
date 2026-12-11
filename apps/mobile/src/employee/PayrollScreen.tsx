@@ -1,10 +1,11 @@
-import { AppearanceText, AppearanceInput } from './AppearanceText';
+import { AppearanceText } from './AppearanceText';
 import { useAppearanceStyles } from './MobileAppearance';
 import { useInterfaceText } from '../InterfaceLanguage';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, Pressable } from 'react-native';
 import type { MobilePayrollFile } from '../../../../packages/api-client/finance-operations';
 import { ActionButton } from './ActionButton';
+import { ChoiceField } from './ChoiceField';
 import { request } from './api';
 import { AttachmentPreview, type MobileAttachment } from './AttachmentPreview';
 import { AppIcon } from './AppIcon';
@@ -17,11 +18,10 @@ export default function PayrollScreen({
   selectedDocument?: string | undefined;
 }) {
   const s = useAppearanceStyles(baseAppearanceStyles);
-  const { language: interfaceLocale } = useInterfaceText();
+  const { language: interfaceLocale, localize } = useInterfaceText();
 
-  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [latestYear, setLatestYear] = useState(() => new Date().getFullYear());
   const [filter, setFilter] = useState('');
-  const [filterOpen, setFilterOpen] = useState(false);
   const [data, setData] = useState<{ items: MobilePayrollFile[]; next: string | null } | null>(
     null,
   );
@@ -45,6 +45,10 @@ export default function PayrollScreen({
     )
       .then((page) => {
         if (!active) return;
+        if (!filter && !cursor) {
+          const currentYear = new Date().getFullYear();
+          setLatestYear(Math.max(currentYear, page.items[0]?.year ?? currentYear));
+        }
         setData((current) => {
           if (!cursor || !current) return page;
           const items = new Map(current.items.map((item) => [item.id, item]));
@@ -72,13 +76,14 @@ export default function PayrollScreen({
   const years = [...groups.keys()];
   const openYear = expandedYear === undefined ? years[0] : expandedYear;
   const monthLabel = new Intl.DateTimeFormat(interfaceLocale, { month: 'long', timeZone: 'UTC' });
-  function search(nextYear: string) {
+  function search(year: number) {
+    const nextYear = year ? String(year) : '';
+    if (nextYear === filter) return;
     setData(null);
     setFilter(nextYear);
     setCursor(null);
     setExpandedYear(undefined);
     setRefresh((v) => v + 1);
-    setFilterOpen(false);
   }
   function open(id: string, name: string) {
     setPreview({
@@ -100,38 +105,27 @@ export default function PayrollScreen({
         </View>
       )}
       <View style={s.card}>
-        <View style={s.toolbar}>
-          <AppearanceText accessibilityRole="header" style={s.heading}>
-            {filter ? 'Abrechnungen ' + filter : 'Jahresarchiv'}
-          </AppearanceText>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: filterOpen }}
-            onPress={() => setFilterOpen((value) => !value)}
-            style={s.filterToggle}
-          >
-            <AppearanceText style={s.link}>Jahr suchen</AppearanceText>
-          </Pressable>
-        </View>
-        {filterOpen && (
-          <View style={s.filter}>
-            <AppearanceInput
-              accessibilityLabel="Abrechnungsjahr"
-              value={year}
-              maxLength={4}
-              keyboardType="number-pad"
-              onChangeText={setYear}
-              style={s.input}
-            />
-            <ActionButton
-              label="Anzeigen"
-              disabled={loading || !/^[1-9][0-9]{3}$/.test(year) || Number(year) < 1900}
-              onPress={() => search(year)}
-              quiet
-            />
-          </View>
+        <AppearanceText accessibilityRole="header" style={s.heading}>
+          {localize('Jahresarchiv')}
+        </AppearanceText>
+        <ChoiceField
+          label={localize('Abrechnungsjahr')}
+          title={localize('Jahr auswählen')}
+          value={Number(filter)}
+          initialValue={0}
+          placeholder={localize('Alle Jahre')}
+          options={[
+            { value: 0, label: localize('Alle Jahre') },
+            ...Array.from({ length: latestYear - 1899 }, (_, index) => {
+              const year = latestYear - index;
+              return { value: year, label: String(year) };
+            }),
+          ]}
+          onSelect={search}
+        />
+        {filter && (
+          <ActionButton label={localize('Alle Jahre anzeigen')} onPress={() => search(0)} quiet />
         )}
-        {filter && <ActionButton label="Alle Jahre anzeigen" onPress={() => search('')} quiet />}
       </View>
       {years.map((groupYear) => (
         <View key={groupYear} style={s.folder}>
@@ -211,28 +205,9 @@ export default function PayrollScreen({
 const s = StyleSheet.create({
   wrap: { gap: 12 },
   card: { ...mobileCard, gap: 10 },
-  toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
   heading: { fontSize: 17, fontWeight: '700', color: mobileColors.text },
   help: { fontSize: 13, lineHeight: 19, color: mobileColors.muted },
   link: { fontWeight: '700', color: mobileColors.brand },
-  filterToggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  filter: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  input: {
-    minWidth: 105,
-    minHeight: 46,
-    borderWidth: 1,
-    borderColor: mobileColors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    color: mobileColors.text,
-    backgroundColor: mobileColors.surface,
-  },
   error: { color: '#a12d40', lineHeight: 21 },
   folder: { ...mobileCard, padding: 0 },
   folderHeader: {
