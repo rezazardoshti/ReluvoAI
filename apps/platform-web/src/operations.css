@@ -209,3 +209,8 @@
     font-size: 0.9rem;
   }
 }
+@media screen and (max-width: 650px) {
+  .workspace-shell .ops-meters {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  }
+}

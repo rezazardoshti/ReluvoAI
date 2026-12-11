@@ -474,3 +474,11 @@
     background: var(--chart-slate);
   }
 }
+@media screen and (max-width: 650px) {
+  .workspace-shell .overview-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6rem), 1fr));
+  }
+  .workspace-shell .overview-kpis > .analysis-card {
+    min-block-size: 4.85rem;
+  }
+}
