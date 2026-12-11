@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; font-src 'self' data: blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'"
+    />
+    <title>PDF-Vorschau · ReluvoAI</title>
+  </head>
+  <body>
+    <header id="navigation" hidden>
+      <button id="previous" type="button" aria-label="Vorherige Seite">‹</button>
+      <span id="position" aria-live="polite"></span>
+      <button id="next" type="button" aria-label="Nächste Seite">›</button>
+    </header>
+    <main>
+      <p id="status" role="status">PDF wird geladen …</p>
+      <canvas id="page" aria-label="PDF-Seite" hidden></canvas>
+    </main>
+    <script type="module" src="/src/attachment-viewer.ts"></script>
+  </body>
+</html>

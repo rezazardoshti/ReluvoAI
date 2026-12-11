@@ -1,6 +1,8 @@
 import { useInterfaceText } from '../../InterfaceLanguage';
 import { InterfaceLabel } from '../../InterfaceLanguage';
-import { FinancePrintButton, FinancePdfButton } from './FinancePrint';
+import { FinancePdfButton, FinancePrintButton } from './FinancePrint';
+import { useCompanyManagement } from '../../CompanyContext';
+import { AttachmentPreviewButton } from '../../AttachmentPreview';
 import { payrollReport } from './finance-print';
 import type { PayrollEntry } from '../../../../../packages/api-client/finance-operations';
 import { Icon } from '../../Icon';
@@ -19,11 +21,12 @@ import { FinanceApiError, financeBase, financeRequest } from './finance-api';
 const currentMonth = () =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date()).slice(0, 7);
 export default function PayrollWorkspace({ company }: { company: string }) {
-  const { localize } = useInterfaceText();
+  const { language, localize } = useInterfaceText();
 
   const [month, setMonth] = useState(currentMonth),
     [data, setData] = useState<PayrollMonth | null>(null),
     [periodId, setPeriodId] = useState(''),
+    [archive, setArchive] = useState<{ key: string; items: PayrollPeriod[] } | null>(null),
     [page, setPage] = useState(1),
     [search, setSearch] = useState(''),
     [query, setQuery] = useState(''),
@@ -35,6 +38,14 @@ export default function PayrollWorkspace({ company }: { company: string }) {
     [denied, setDenied] = useState(false),
     [employee, setEmployee] = useState(''),
     [stateAction, setStateAction] = useState<PayrollPeriod['state'] | null>(null);
+  const year = month.slice(0, 4);
+  const archiveKey = company + ':' + year + ':' + refresh;
+  const monthLabel = new Intl.DateTimeFormat(language, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const archiveRequest = useRef<{ key: string; result: Promise<PayrollPeriod[]> } | null>(null);
   const createKey = useRef({ month: '', key: crypto.randomUUID() }),
     pending = useRef<{ id: string; after: string | null; key: string } | null>(null);
   useEffect(() => {
@@ -50,12 +61,22 @@ export default function PayrollWorkspace({ company }: { company: string }) {
     setData(null);
     setPeriodId('');
     async function load() {
-      const periods = await financeRequest<{ items: PayrollPeriod[] }>(
-        company,
-        '/payroll/periods?year=' + month.slice(0, 4),
-      );
-      const p = periods.items.find((v) => v.month === Number(month.slice(5)));
+      if (archiveRequest.current?.key !== archiveKey) {
+        const result = financeRequest<{ items: PayrollPeriod[] }>(
+          company,
+          '/payroll/periods?year=' + year,
+        )
+          .then(({ items }) => items)
+          .catch((issue: unknown) => {
+            if (archiveRequest.current?.key === archiveKey) archiveRequest.current = null;
+            throw issue;
+          });
+        archiveRequest.current = { key: archiveKey, result };
+      }
+      const periods = await archiveRequest.current.result;
       if (!active) return;
+      setArchive({ key: archiveKey, items: periods });
+      const p = periods.find((v) => v.month === Number(month.slice(5)));
       setPeriodId(p?.id ?? '');
       if (p) {
         const detail = await financeRequest<PayrollMonth>(
@@ -78,7 +99,17 @@ export default function PayrollWorkspace({ company }: { company: string }) {
     return () => {
       active = false;
     };
-  }, [company, month, page, query, refresh]);
+  }, [archiveKey, company, month, page, query, year]);
+  function selectMonth(next: string) {
+    if (!next || next === month || busy) return;
+    setMonth(next);
+    setPage(1);
+    setQuery('');
+    setSearch('');
+    setEmployee('');
+    setStateAction(null);
+    pending.current = null;
+  }
   async function prepare() {
     if (busy) return;
     setBusy(true);
@@ -140,29 +171,87 @@ export default function PayrollWorkspace({ company }: { company: string }) {
       <div className="finance-section-heading">
         <div>
           <h2>Personalabrechnung</h2>
+          <p>{monthLabel.format(new Date(month + '-01T12:00:00Z'))}</p>
         </div>
         <span className="finance-status">
           {data ? payrollStateLabel(data.period.state) : 'Lohnvorbereitung'}
         </span>
       </div>
+      <details className="payroll-archive">
+        <summary>
+          <span className="payroll-archive-label">
+            <Icon name="projects" />
+            <strong>Monatsarchiv</strong>
+          </span>
+          <span>{year}</span>
+        </summary>
+        <div className="payroll-archive-body">
+          <div className="payroll-archive-tools">
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy || Number(year) <= 1900}
+              onClick={() => selectMonth(String(Number(year) - 1) + month.slice(4))}
+            >
+              Voriges Jahr
+            </button>
+            <label className="finance-field">
+              <span>Abrechnungsmonat</span>
+              <input
+                type="month"
+                value={month}
+                min="1900-01"
+                max="9999-12"
+                disabled={busy}
+                onChange={(e) => {
+                  if (/^\d{4}-\d{2}$/.test(e.target.value) && e.target.validity.valid)
+                    selectMonth(e.target.value);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy || Number(year) >= 9999}
+              onClick={() => selectMonth(String(Number(year) + 1) + month.slice(4))}
+            >
+              Nächstes Jahr
+            </button>
+          </div>
+          {archive?.key === archiveKey ? (
+            archive.items.length ? (
+              <div className="payroll-month-grid">
+                {archive.items.map((period) => {
+                  const value = year + '-' + String(period.month).padStart(2, '0');
+                  return (
+                    <button
+                      type="button"
+                      key={period.id}
+                      className="payroll-month-folder"
+                      aria-pressed={month === value}
+                      disabled={busy}
+                      onClick={() => selectMonth(value)}
+                    >
+                      <Icon name="projects" />
+                      <span>
+                        <strong>{monthLabel.format(new Date(value + '-01T12:00:00Z'))}</strong>
+                        <small>{payrollStateLabel(period.state)}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="finance-muted">Für {year} sind keine Monate vorbereitet.</p>
+            )
+          ) : !error ? (
+            <p className="finance-muted" role="status">
+              Monatsarchiv wird geladen …
+            </p>
+          ) : null}
+        </div>
+      </details>
       <div className="finance-operations-toolbar">
-        <label className="finance-field">
-          <span>Abrechnungsmonat</span>
-          <input
-            type="month"
-            value={month}
-            disabled={busy}
-            onChange={(e) => {
-              if (e.target.value) {
-                setMonth(e.target.value);
-                setPage(1);
-                setQuery('');
-                setSearch('');
-                pending.current = null;
-              }
-            }}
-          />
-        </label>
         <div className="finance-actions">
           {!data ? (
             <button
@@ -904,38 +993,66 @@ function PayrollEmployeeForm({
             }}
           />
           {data.documents.length ? (
-            <div className="finance-payroll-files">
-              {data.documents.map((d) => (
-                <div key={d.id} className="finance-payroll-file">
-                  <a href={financeBase(company) + '/payroll/documents/' + d.id + '/content'}>
-                    <strong>{d.original_name}</strong>
-                    <small>
-                      {d.withdrawn_at
-                        ? 'Zurückgezogen'
-                        : d.published_at
-                          ? 'Für Mitarbeiter freigegeben'
-                          : 'Nur intern gespeichert'}
-                    </small>
-                  </a>
-                  <FinancePdfButton
-                    url={financeBase(company) + '/payroll/documents/' + d.id + '/content'}
-                  />
-                  {!d.withdrawn_at && (
-                    <button
-                      className="button secondary"
-                      disabled={busy}
-                      onClick={() => {
-                        setPublication({ document: d, withdraw: !!d.published_at });
-                        setReason('');
-                        setConfirmed(false);
-                      }}
-                    >
-                      {d.published_at ? 'Freigabe zurückziehen' : 'Für Mitarbeiter freigeben'}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
+            <>
+              <div className="finance-payroll-files">
+                {data.documents
+                  .filter((document) => !document.withdrawn_at)
+                  .map((d) => (
+                    <div key={d.id} className="finance-payroll-file">
+                      <div className="payroll-file-label">
+                        <strong>{d.original_name}</strong>
+                        <small>
+                          {d.published_at
+                            ? 'Für Mitarbeiter freigegeben'
+                            : 'Nur intern gespeichert'}
+                        </small>
+                      </div>
+                      <PayrollPdfButton
+                        name={d.original_name}
+                        label="PDF ansehen"
+                        url={financeBase(company) + '/payroll/documents/' + d.id + '/content'}
+                      />
+                      {!d.withdrawn_at && (
+                        <button
+                          className="button secondary"
+                          disabled={busy}
+                          onClick={() => {
+                            setPublication({ document: d, withdraw: !!d.published_at });
+                            setReason('');
+                            setConfirmed(false);
+                          }}
+                        >
+                          {d.published_at ? 'Freigabe zurückziehen' : 'Für Mitarbeiter freigeben'}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+              </div>
+              {data.documents.some((document) => document.withdrawn_at) && (
+                <details className="payroll-file-history">
+                  <summary>Zurückgezogene Abrechnungen</summary>
+                  <ul>
+                    {data.documents
+                      .filter((document) => document.withdrawn_at)
+                      .map((document) => (
+                        <li key={document.id}>
+                          <span>{document.original_name}</span>
+                          <PayrollPdfButton
+                            name={document.original_name}
+                            label="PDF ansehen"
+                            url={
+                              financeBase(company) +
+                              '/payroll/documents/' +
+                              document.id +
+                              '/content'
+                            }
+                          />
+                        </li>
+                      ))}
+                  </ul>
+                </details>
+              )}
+            </>
           ) : (
             <p className="finance-muted">Noch keine offizielle Abrechnung hinterlegt.</p>
           )}
@@ -1007,5 +1124,14 @@ function PayrollEmployeeForm({
         </button>
       </footer>
     </FinanceDialog>
+  );
+}
+
+function PayrollPdfButton(props: { url: string; name: string; label: string }) {
+  const management = useCompanyManagement();
+  return management ? (
+    <FinancePdfButton url={props.url} label={props.label} />
+  ) : (
+    <AttachmentPreviewButton {...props} />
   );
 }

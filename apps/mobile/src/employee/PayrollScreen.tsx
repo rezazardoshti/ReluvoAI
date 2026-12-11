@@ -2,12 +2,13 @@ import { AppearanceText, AppearanceInput } from './AppearanceText';
 import { useAppearanceStyles } from './MobileAppearance';
 import { useInterfaceText } from '../InterfaceLanguage';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, TextInput, Alert } from 'react-native';
-import { File, Paths, Directory } from 'expo-file-system';
-import { shareAsync, isAvailableAsync } from 'expo-sharing';
+import { StyleSheet, View, Pressable } from 'react-native';
 import type { MobilePayrollFile } from '../../../../packages/api-client/finance-operations';
 import { ActionButton } from './ActionButton';
-import { request, requestBytes } from './api';
+import { request } from './api';
+import { AttachmentPreview, type MobileAttachment } from './AttachmentPreview';
+import { AppIcon } from './AppIcon';
+import { mobileColors, mobileCard } from './mobileTheme';
 export default function PayrollScreen({
   token,
   selectedDocument,
@@ -16,197 +17,253 @@ export default function PayrollScreen({
   selectedDocument?: string | undefined;
 }) {
   const s = useAppearanceStyles(baseAppearanceStyles);
-  const { language: interfaceLocale, localize } = useInterfaceText();
+  const { language: interfaceLocale } = useInterfaceText();
 
-  const [year, setYear] = useState(String(new Date().getFullYear())),
-    [filter, setFilter] = useState(String(new Date().getFullYear())),
-    [data, setData] = useState<{ items: MobilePayrollFile[]; next: string | null } | null>(null),
-    [cursor, setCursor] = useState<string | null>(null),
-    [pages, setPages] = useState<(string | null)[]>([]),
-    [error, setError] = useState(''),
-    [busy, setBusy] = useState(false),
-    [refresh, setRefresh] = useState(0);
+  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [filter, setFilter] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [data, setData] = useState<{ items: MobilePayrollFile[]; next: string | null } | null>(
+    null,
+  );
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [expandedYear, setExpandedYear] = useState<number | null>();
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0);
+  const [preview, setPreview] = useState<MobileAttachment | null>(null);
   useEffect(() => {
     let active = true;
     setError('');
-    setData(null);
+    setLoading(true);
     request<{ items: MobilePayrollFile[]; next: string | null }>(
-      '/payroll?' + new URLSearchParams({ year: filter, ...(cursor ? { after: cursor } : {}) }),
+      '/payroll?' +
+        new URLSearchParams({
+          ...(filter ? { year: filter } : {}),
+          ...(cursor ? { after: cursor } : {}),
+        }),
       token,
     )
-      .then((d) => {
-        if (active) setData(d);
+      .then((page) => {
+        if (!active) return;
+        setData((current) => {
+          if (!cursor || !current) return page;
+          const items = new Map(current.items.map((item) => [item.id, item]));
+          page.items.forEach((item) => items.set(item.id, item));
+          return { items: [...items.values()], next: page.next };
+        });
       })
       .catch((e: Error) => {
         if (active) setError(e.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
   }, [token, filter, cursor, refresh]);
-  async function open(item: Pick<MobilePayrollFile, 'id'>) {
-    if (busy) return;
-    setBusy(true);
-    let local: File | undefined;
-    try {
-      if (!(await isAvailableAsync()))
-        throw Error('Das Öffnen von Dateien ist auf diesem Gerät nicht verfügbar.');
-      const bytes = await requestBytes('/payroll/' + item.id + '/content', token);
-      const folder = new Directory(Paths.cache, 'payroll');
-      folder.create({ idempotent: true, intermediates: true });
-      local = new File(folder, item.id + '.pdf');
-      local.write(new Uint8Array(bytes));
-      await shareAsync(local.uri, {
-        mimeType: 'application/pdf',
-        UTI: 'com.adobe.pdf',
-        dialogTitle: 'Abrechnung öffnen',
-      });
-    } catch (e) {
-      Alert.alert(
-        'Abrechnung',
-        e instanceof Error ? e.message : 'Die Datei konnte nicht geöffnet werden.',
-      );
-    } finally {
-      try {
-        if (local?.exists) local.delete();
-      } catch {}
-      setBusy(false);
-    }
+
+  const groups = new Map<number, MobilePayrollFile[]>();
+  for (const item of data?.items ?? []) {
+    const group = groups.get(item.year);
+    if (group) group.push(item);
+    else groups.set(item.year, [item]);
+  }
+  const years = [...groups.keys()];
+  const openYear = expandedYear === undefined ? years[0] : expandedYear;
+  const monthLabel = new Intl.DateTimeFormat(interfaceLocale, { month: 'long', timeZone: 'UTC' });
+  function search(nextYear: string) {
+    setData(null);
+    setFilter(nextYear);
+    setCursor(null);
+    setExpandedYear(undefined);
+    setRefresh((v) => v + 1);
+    setFilterOpen(false);
+  }
+  function open(id: string, name: string) {
+    setPreview({
+      name,
+      path: '/payroll/' + encodeURIComponent(id) + '/content',
+      mimeType: 'application/pdf',
+    });
   }
   return (
     <View style={s.wrap}>
-      <View style={s.card}>
-        <AppearanceText style={s.title}>Meine Abrechnungen</AppearanceText>
-        {selectedDocument && (
-          <View style={s.file}>
-            <AppearanceText style={s.month}>Abrechnung aus Ihrer Mitteilung</AppearanceText>
-            <ActionButton
-              label="PDF öffnen"
-              disabled={busy}
-              onPress={() => void open({ id: selectedDocument })}
-              quiet
-            />
-          </View>
-        )}
-        <AppearanceText style={s.help}>
-          Hier finden Sie Ihre vom Arbeitgeber freigegebenen Gehaltsunterlagen.
-        </AppearanceText>
-        <View style={s.filter}>
-          <AppearanceInput
-            accessibilityLabel="Abrechnungsjahr"
-            value={year}
-            maxLength={4}
-            keyboardType="number-pad"
-            onChangeText={setYear}
-            style={s.input}
-          />
+      {selectedDocument && (
+        <View style={s.card}>
+          <AppearanceText style={s.heading}>Abrechnung aus Ihrer Mitteilung</AppearanceText>
           <ActionButton
-            label="Anzeigen"
-            disabled={busy || !/^[1-9][0-9]{3}$/.test(year)}
-            onPress={() => {
-              setFilter(year);
-              setCursor(null);
-              setPages([]);
-              setRefresh((v) => v + 1);
-            }}
+            label="PDF ansehen"
+            onPress={() => open(selectedDocument, 'Abrechnung.pdf')}
             quiet
           />
         </View>
-        {error ? (
-          <>
-            <AppearanceText accessibilityRole="alert" style={s.error}>
-              {error}
-            </AppearanceText>
-            <ActionButton label="Erneut versuchen" onPress={() => setRefresh((v) => v + 1)} quiet />
-          </>
-        ) : !data ? (
-          <AppearanceText style={s.help}>Abrechnungen werden geladen …</AppearanceText>
-        ) : !data.items.length ? (
-          <AppearanceText style={s.help}>
-            Für dieses Jahr wurden noch keine Abrechnungen freigegeben.
+      )}
+      <View style={s.card}>
+        <View style={s.toolbar}>
+          <AppearanceText accessibilityRole="header" style={s.heading}>
+            {filter ? 'Abrechnungen ' + filter : 'Jahresarchiv'}
           </AppearanceText>
-        ) : (
-          data.items.map((item) => (
-            <View style={s.file} key={item.id}>
-              <View style={s.caption}>
-                <AppearanceText style={s.month}>
-                  {new Intl.DateTimeFormat(interfaceLocale, {
-                    month: 'long',
-                    year: 'numeric',
-                    timeZone: 'UTC',
-                  }).format(new Date(Date.UTC(item.year, item.month - 1, 1)))}
-                </AppearanceText>
-                <AppearanceText style={s.help} numberOfLines={2}>
-                  {item.original_name}
-                </AppearanceText>
-                <AppearanceText style={s.small}>
-                  {Math.ceil(item.byte_size / 1024)} KB · PDF
-                </AppearanceText>
-              </View>
-              <ActionButton
-                label={busy ? 'Bitte warten …' : 'Öffnen'}
-                disabled={busy}
-                onPress={() => void open(item)}
-                quiet
-              />
-            </View>
-          ))
-        )}
-        {(pages.length > 0 || data?.next) && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: filterOpen }}
+            onPress={() => setFilterOpen((value) => !value)}
+            style={s.filterToggle}
+          >
+            <AppearanceText style={s.link}>Jahr suchen</AppearanceText>
+          </Pressable>
+        </View>
+        {filterOpen && (
           <View style={s.filter}>
-            <ActionButton
-              label={localize('Zurück')}
-              disabled={!pages.length || busy}
-              quiet
-              onPress={() => {
-                setCursor(pages[pages.length - 1] ?? null);
-                setPages((p) => p.slice(0, -1));
-              }}
+            <AppearanceInput
+              accessibilityLabel="Abrechnungsjahr"
+              value={year}
+              maxLength={4}
+              keyboardType="number-pad"
+              onChangeText={setYear}
+              style={s.input}
             />
             <ActionButton
-              label="Weitere"
-              disabled={!data?.next || busy}
+              label="Anzeigen"
+              disabled={loading || !/^[1-9][0-9]{3}$/.test(year) || Number(year) < 1900}
+              onPress={() => search(year)}
               quiet
-              onPress={() => {
-                if (data?.next) {
-                  setPages((p) => [...p, cursor]);
-                  setCursor(data.next);
-                }
-              }}
             />
           </View>
         )}
+        {filter && <ActionButton label="Alle Jahre anzeigen" onPress={() => search('')} quiet />}
       </View>
+      {years.map((groupYear) => (
+        <View key={groupYear} style={s.folder}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: openYear === groupYear }}
+            onPress={() => setExpandedYear(openYear === groupYear ? null : groupYear)}
+            style={s.folderHeader}
+          >
+            <View style={s.folderIcon}>
+              <AppIcon name="documents" />
+            </View>
+            <AppearanceText style={[s.heading, s.caption]}>{groupYear}</AppearanceText>
+            <AppearanceText style={s.link}>{openYear === groupYear ? '−' : '+'}</AppearanceText>
+          </Pressable>
+          {openYear === groupYear &&
+            groups.get(groupYear)?.map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  monthLabel.format(new Date(Date.UTC(item.year, item.month - 1, 1))) +
+                  ', PDF ansehen'
+                }
+                onPress={() => open(item.id, item.original_name)}
+                style={({ pressed }) => [s.file, pressed && s.pressed]}
+              >
+                <View style={s.caption}>
+                  <AppearanceText style={s.month}>
+                    {monthLabel.format(new Date(Date.UTC(item.year, item.month - 1, 1)))}
+                  </AppearanceText>
+                  <AppearanceText style={s.help} numberOfLines={2}>
+                    {item.original_name}
+                  </AppearanceText>
+                  <AppearanceText style={s.small}>
+                    PDF · {Math.ceil(item.byte_size / 1024)} KB
+                  </AppearanceText>
+                </View>
+                <AppIcon name="arrow" />
+              </Pressable>
+            ))}
+        </View>
+      ))}
+      {error ? (
+        <View style={s.card}>
+          <AppearanceText accessibilityRole="alert" style={s.error}>
+            {error}
+          </AppearanceText>
+          <ActionButton label="Erneut versuchen" onPress={() => setRefresh((v) => v + 1)} quiet />
+        </View>
+      ) : loading ? (
+        <AppearanceText style={s.help}>Abrechnungen werden geladen …</AppearanceText>
+      ) : (
+        !years.length && (
+          <AppearanceText style={s.help}>
+            {filter
+              ? 'Für dieses Jahr wurden keine Abrechnungen freigegeben.'
+              : 'Es wurden noch keine Abrechnungen freigegeben.'}
+          </AppearanceText>
+        )
+      )}
+      {!!data?.next && !error && (
+        <ActionButton
+          label="Ältere Abrechnungen laden"
+          disabled={loading}
+          quiet
+          onPress={() => setCursor(data.next)}
+        />
+      )}
+      {preview && (
+        <AttachmentPreview token={token} file={preview} onClose={() => setPreview(null)} />
+      )}
     </View>
   );
 }
+
 const s = StyleSheet.create({
-  wrap: { gap: 16 },
-  card: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e7def0',
-    borderRadius: 20,
-    padding: 20,
-    gap: 14,
+  wrap: { gap: 12 },
+  card: { ...mobileCard, gap: 10 },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
   },
-  title: { fontSize: 20, fontWeight: '700', color: '#30233f' },
-  help: { fontSize: 14, lineHeight: 21, color: '#706580' },
-  filter: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  heading: { fontSize: 17, fontWeight: '700', color: mobileColors.text },
+  help: { fontSize: 13, lineHeight: 19, color: mobileColors.muted },
+  link: { fontWeight: '700', color: mobileColors.brand },
+  filterToggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  filter: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   input: {
-    minWidth: 100,
+    minWidth: 105,
+    minHeight: 46,
     borderWidth: 1,
-    borderColor: '#dbceea',
-    borderRadius: 12,
-    padding: 12,
-    color: '#30233f',
-    backgroundColor: '#fcfaff',
+    borderColor: mobileColors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    color: mobileColors.text,
+    backgroundColor: mobileColors.surface,
   },
   error: { color: '#a12d40', lineHeight: 21 },
-  file: { borderTopWidth: 1, borderTopColor: '#eee7f4', paddingTop: 18, gap: 12 },
-  caption: { gap: 5 },
-  month: { fontSize: 16, fontWeight: '700', color: '#50307c' },
-  small: { fontSize: 12, color: '#83758f' },
+  folder: { ...mobileCard, padding: 0 },
+  folderHeader: {
+    minHeight: 60,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  folderIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    backgroundColor: mobileColors.brandSoft,
+  },
+  file: {
+    minHeight: 70,
+    marginHorizontal: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: mobileColors.border,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  caption: { flex: 1, minWidth: 0, gap: 3 },
+  month: { fontSize: 15, fontWeight: '700', color: mobileColors.text },
+  small: { fontSize: 12, color: mobileColors.muted },
+  pressed: { opacity: 0.7 },
 });
 
 const baseAppearanceStyles = s;

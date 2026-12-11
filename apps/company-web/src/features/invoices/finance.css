@@ -1528,3 +1528,104 @@
     }
   }
 }
+@media screen {
+  .payroll-archive,
+  .payroll-file-history {
+    min-width: 0;
+    border: 1px solid var(--surface-line);
+    border-radius: 0.75rem;
+    background: var(--surface-soft);
+    color: var(--surface-ink);
+  }
+
+  .payroll-archive > summary,
+  .payroll-file-history > summary {
+    padding: 0.8rem 1rem;
+    cursor: pointer;
+  }
+
+  .payroll-archive > summary::marker {
+    color: var(--surface-focus);
+  }
+
+  .payroll-archive > summary > span:last-child {
+    margin-inline-start: 0.5rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .payroll-archive-label {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    gap: 0.5rem;
+  }
+
+  .payroll-archive-label .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .payroll-archive-body {
+    display: grid;
+    gap: 0.9rem;
+    padding: 0 1rem 1rem;
+  }
+
+  .payroll-archive-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: end;
+  }
+
+  .payroll-month-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+    gap: 0.5rem;
+  }
+
+  .payroll-month-folder {
+    display: flex;
+    align-items: center;
+    text-align: start;
+    gap: 0.7rem;
+    min-width: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--surface-line);
+    border-radius: 0.65rem;
+    background: var(--surface);
+    color: var(--surface-ink);
+  }
+
+  .payroll-month-folder[aria-pressed='true'] {
+    background: var(--brand-soft);
+    border-color: var(--surface-focus);
+  }
+
+  .payroll-month-folder > span {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .payroll-month-folder small {
+    color: var(--muted);
+  }
+
+  .payroll-file-history ul {
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0 1rem 1rem;
+  }
+
+  .payroll-file-history li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.45rem;
+    overflow-wrap: anywhere;
+  }
+}
