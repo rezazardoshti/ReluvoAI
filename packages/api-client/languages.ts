@@ -113,7 +113,6 @@ const englishLabels: ReadonlyMap<string, string> = new Map(
     Übersicht: 'Overview',
     Personal: 'Staff',
     Projekte: 'Projects',
-    Arbeitszeit: 'Time tracking',
     Arbeitsplan: 'Work schedule',
     Abwesenheiten: 'Absences',
     Postfach: 'Inbox',
