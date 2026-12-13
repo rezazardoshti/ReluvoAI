@@ -900,7 +900,14 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       if (!q) throw new NotFoundException('Vertrag nicht gefunden.');
       const v = (await c.query('SELECT * FROM billing_contract_versions WHERE change_id=$1', [id]))
         .rows[0];
-      if (!v || (!platform && !v.sent_at)) throw new NotFoundException('Vertrag nicht verfügbar.');
+      const canDownloadDirectContract =
+        action === 'pdf' &&
+        q.kind === 'start' &&
+        q.price_snapshot.directCheckout === true &&
+        !v?.withdrawn_at &&
+        (q.state === 'applied' || (q.state === 'quoted' && +q.expires_at > Date.now()));
+      if (!v || (!platform && !v.sent_at && !canDownloadDirectContract))
+        throw new NotFoundException('Vertrag nicht verfügbar.');
       if (
         (platform && action === 'review' && v.reviewed_at) ||
         (platform && action === 'sent' && v.sent_at) ||

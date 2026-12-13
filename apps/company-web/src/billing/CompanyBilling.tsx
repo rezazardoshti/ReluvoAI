@@ -863,7 +863,9 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
           <p>
             {quote.kind === 'downgrade' || quote.kind === 'cancel'
               ? 'Wirksam zum ' + date(quote.effectiveAt) + '.'
-              : 'Freischaltung nach bestätigter Zahlung.'}
+              : quote.freeTrialDays
+                ? 'Der Gratiszeitraum startet nach abgeschlossenem Checkout.'
+                : 'Freischaltung nach bestätigter Zahlung.'}
           </p>
           {quote.kind === 'upgrade' && (
             <p>
@@ -910,6 +912,33 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
                 </label>
               )}
             </fieldset>
+          )}
+          {quote.kind === 'start' && (
+            <section className="billing-contract-note" aria-label="Vertragsunterlagen">
+              <strong>Vertragsunterlagen</strong>
+              <p>Lesen und speichern Sie den Paketvertrag vor dem Abschluss.</p>
+              <div className="billing-actions">
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void work(async () => {
+                      const { pdf } = await companyApi<{ pdf: string }>(
+                        base + '/versions/' + quote.id + '/pdf',
+                        {},
+                      );
+                      downloadContract(pdf);
+                    })
+                  }
+                >
+                  Paketvertrag als PDF
+                </button>
+                <a href="/agb" target="_blank" rel="noopener noreferrer">
+                  AGB ansehen
+                </a>
+              </div>
+            </section>
           )}
           <label className="billing-accept">
             <input
