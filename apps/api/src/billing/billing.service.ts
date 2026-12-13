@@ -1173,7 +1173,7 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         };
         const title = 'Paketvertrag · ' + name;
         const renewalMonths = snap.renewalMonths ?? snap.termMonths;
-        const portal = this.config.get<string>('COMPANY_URL');
+        const portal = process.env.COMPANY_URL?.trim();
         const termsVersion = process.env.REGISTRATION_TERMS_VERSION?.trim();
         const message = [
           firm.legal_name,
