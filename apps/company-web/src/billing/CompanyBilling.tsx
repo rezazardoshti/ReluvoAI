@@ -800,6 +800,7 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
       {showNotice && (
         <CancellationForm
           trial={bookedTrial}
+          expectedEnd={bookedTrial && state.bookedTrialEnd ? date(state.bookedTrialEnd) : undefined}
           onClose={() => setShowNotice(false)}
           onSubmit={async (reason, message) => {
             const result = await companyApi<{ end_at: string }>(base + '/notices', {
@@ -807,7 +808,7 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
               message,
             });
             setMessage(
-              (bookedTrial ? 'Widerruf' : 'Kündigung') +
+              (bookedTrial ? 'Anfrage zur Beendigung des Gratisabos' : 'Kündigung') +
                 ' eingegangen. Vorgesehenes Vertragsende ' +
                 date(result.end_at),
             );
@@ -850,7 +851,7 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
             </div>
           )}
           {quote.kind !== 'cancel' && (
-            <p className="billing-confirm-price">
+            <p className="billing-confirm-price billing-order-price">
               {billingMoney(quote.totalCents)}{' '}
               <small>
                 {state.payment.mode === 'live' && state.payment.availableInCountry
@@ -862,7 +863,9 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
           <p>
             {quote.kind === 'downgrade' || quote.kind === 'cancel'
               ? 'Wirksam zum ' + date(quote.effectiveAt) + '.'
-              : 'Freischaltung nach bestätigter Zahlung.'}
+              : quote.freeTrialDays
+                ? 'Der Gratiszeitraum startet nach abgeschlossenem Checkout.'
+                : 'Freischaltung nach bestätigter Zahlung.'}
           </p>
           {quote.kind === 'upgrade' && (
             <p>
@@ -875,10 +878,10 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
             </p>
           )}
           {!!quote.freeTrialDays && (
-            <p>
-              <strong>Heute 0 €.</strong> Nach 30 Tagen wird der angezeigte Monatspreis automatisch
-              abgebucht. Die bezahlte Vertragslaufzeit beginnt dann. Die Fortsetzung können Sie
-              vorher im Firmenkonto stoppen.
+            <p className="billing-order-trial">
+              <strong>Heute 0 €.</strong> Die kostenlose Phase beginnt mit dem Abschluss in Stripe
+              und dauert {quote.freeTrialDays} Tage. Der erste Zahlungsversuch ist zum bestätigten
+              Testende vorgesehen. Bis dahin können Sie die Fortsetzung im Firmenkonto stoppen.
             </p>
           )}
           {quote.kind === 'start' && (
@@ -910,6 +913,33 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
               )}
             </fieldset>
           )}
+          {quote.kind === 'start' && (
+            <section className="billing-contract-note" aria-label="Vertragsunterlagen">
+              <strong>Vertragsunterlagen</strong>
+              <p>Lesen und speichern Sie den Paketvertrag vor dem Abschluss.</p>
+              <div className="billing-actions">
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void work(async () => {
+                      const { pdf } = await companyApi<{ pdf: string }>(
+                        base + '/versions/' + quote.id + '/pdf',
+                        {},
+                      );
+                      downloadContract(pdf);
+                    })
+                  }
+                >
+                  Paketvertrag als PDF
+                </button>
+                <a href="/agb" target="_blank" rel="noopener noreferrer">
+                  AGB ansehen
+                </a>
+              </div>
+            </section>
+          )}
           <label className="billing-accept">
             <input
               type="checkbox"
@@ -919,7 +949,7 @@ export default function CompanyBilling({ companyId }: { companyId: string }) {
             <span>
               {quote.kind === 'cancel'
                 ? 'Ich bestätige die Kündigung zum genannten Termin.'
-                : 'Ich bestätige die angezeigten Preise und den monatlich wiederkehrenden Bezug. Die Mitarbeiterzahl wird anhand aktiver Personalprofile abgerechnet.'}
+                : 'Ich bestätige die angezeigten Preise, die vereinbarte Laufzeit und den monatlich wiederkehrenden Bezug. Bei personenbezogenen Preisen zählen aktive Personalprofile.'}
             </span>
           </label>
           {!state.payment.ready && (

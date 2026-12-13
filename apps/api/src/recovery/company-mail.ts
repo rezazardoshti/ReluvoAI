@@ -49,6 +49,12 @@ export function companyMailHtml(title: string, message: string, hasLogo: boolean
     .split('\n')
     .filter(Boolean)
     .map((line) => {
+      if (line.startsWith('## '))
+        return (
+          '<h2 style="font-size:17px;color:#542b86;margin:24px 0 8px">' +
+          escapeHtml(line.slice(3)) +
+          '</h2>'
+        );
       if (/^https:\/\/[^\s/?#]+\/bestaetigen#token=[a-f0-9]{64}$/.test(line))
         return '<p><a href="' + escapeHtml(line) + '">Firmenkonto bestätigen</a></p>';
       const field = /^([^:]{1,28}): (.+)$/.exec(line);
@@ -114,9 +120,10 @@ export async function companyMailPdf(title: string, message: string) {
     Array.from(text.normalize('NFC'), (char) =>
       glyphs.has(char.codePointAt(0)!) ? char : '?',
     ).join('');
-  const write = (value: string, heading = false) => {
+  const write = (value: string, heading = false, section = false) => {
+    if (section && y < 145) newPage();
     const font = normal,
-      size = heading ? 20 : 11;
+      size = heading ? 20 : section ? 14 : 11;
     let line = '';
     const flush = () => {
       if (!line.trim()) return;
@@ -126,7 +133,7 @@ export async function companyMailPdf(title: string, message: string) {
         y,
         font,
         size,
-        color: heading ? colors.purple : colors.ink,
+        color: heading || section ? colors.purple : colors.ink,
       });
       y -= heading ? 26 : 17;
       line = '';
@@ -147,6 +154,6 @@ export async function companyMailPdf(title: string, message: string) {
   message
     .split('\n')
     .filter(Boolean)
-    .forEach((line) => write(line));
+    .forEach((line) => (line.startsWith('## ') ? write(line.slice(3), false, true) : write(line)));
   return Buffer.from(await pdf.save());
 }

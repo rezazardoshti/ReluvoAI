@@ -1,3 +1,4 @@
+import { cancellationDocument } from './billing-documents.js';
 import { companyMailPdf } from '../recovery/company-mail.js';
 import { RecoveryMail } from '../recovery/recovery-mail.js';
 import { zeroSeatAddons } from './billing-domain.js';
@@ -513,19 +514,16 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       reminder: guard,
     });
   }
-  private async noticeReceipt(c: PoolClient, cid: string, key: string, end: Date) {
-    await this.companyMail(
-      c,
-      cid,
-      key,
-      'Ihre Kündigung ist eingegangen',
-      [
-        'wir haben Ihre Kündigung erhalten.',
-        'Vorgesehenes Vertragsende: ' + this.mailDate(end),
-        'Den Bearbeitungsstand finden Sie in Ihrem Firmenkonto unter Abo & Apps.',
-      ],
-      true,
-    );
+  private async noticeReceipt(
+    c: PoolClient,
+    cid: string,
+    key: string,
+    end: Date,
+    trial = false,
+    confirmed = false,
+  ) {
+    const { title, lines } = cancellationDocument(this.mailDate(end), confirmed, trial);
+    await this.companyMail(c, cid, key, title, lines, true);
   }
   private mailDate(value: Date) {
     return value.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
@@ -614,7 +612,7 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           b.message.trim(),
         ].join('\n'),
       });
-      await this.noticeReceipt(c, cid, 'notice-receipt:' + notice.id, end);
+      await this.noticeReceipt(c, cid, 'notice-receipt:' + notice.id, end, trial);
       await this.audit(c, cid, actor.u.id, 'company', 'notice_submitted', 'notice', notice.id, {
         reason: b.reason,
       });
@@ -902,7 +900,14 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       if (!q) throw new NotFoundException('Vertrag nicht gefunden.');
       const v = (await c.query('SELECT * FROM billing_contract_versions WHERE change_id=$1', [id]))
         .rows[0];
-      if (!v || (!platform && !v.sent_at)) throw new NotFoundException('Vertrag nicht verfügbar.');
+      const canDownloadDirectContract =
+        action === 'pdf' &&
+        q.kind === 'start' &&
+        q.price_snapshot.directCheckout === true &&
+        !v?.withdrawn_at &&
+        (q.state === 'applied' || (q.state === 'quoted' && +q.expires_at > Date.now()));
+      if (!v || (!platform && !v.sent_at && !canDownloadDirectContract))
+        throw new NotFoundException('Vertrag nicht verfügbar.');
       if (
         (platform && action === 'review' && v.reviewed_at) ||
         (platform && action === 'sent' && v.sent_at) ||
@@ -1172,39 +1177,62 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           ...Object.fromEntries(addonIds.map((x) => [x, defaultCatalog.addons[x].name])),
         };
         const title = 'Paketvertrag · ' + name;
+        const renewalMonths = snap.renewalMonths ?? snap.termMonths;
+        const portal = process.env.COMPANY_URL?.trim();
+        const termsVersion = process.env.REGISTRATION_TERMS_VERSION?.trim();
         const message = [
+          '## Vertragspartner und Paket',
           firm.legal_name,
           firm.address_line_1,
           firm.postal_code + ' ' + firm.city,
           'Vertragsfassung: ' + row.id,
-          'Anbieter: ReluvoAI',
+          'Anbieter: Reza Zardoshtizadeh Yazdi, ReluvoAI, Spitzgarten 9, 59494 Soest, Deutschland',
+          'Vertragsfragen und Support: info@reluvoai.com',
+          'Vertragsgegenstand: Bereitstellung der nachfolgend genannten Apps für das registrierte Unternehmen.',
           'Paket: ' + name,
+          termsVersion && portal
+            ? 'AGB: Fassung ' + termsVersion + ' · ' + portal.replace(/\/$/, '') + '/agb'
+            : '',
           'Enthaltene Apps: ' +
             (snap.modules ?? [...baseModules, ...selected]).map((x: string) => names[x]).join(', '),
+          '## Abrechnung',
           ...snap.lines.map(
             (l: Row) => l.name + ' · ' + l.quantity + ' × ' + billingMoney(l.unitCents),
           ),
-          'Monatlich netto: ' +
+          'Monatlicher Nettobetrag bei der aufgeführten Auswahl: ' +
             billingMoney(snap.totalCents) +
-            ' zuzüglich anfallender Umsatzsteuer.',
+            '. Maßgeblich für den Steuerbetrag sind Buchungsübersicht und Rechnung.',
+          snap.termMonths
+            ? 'Nettosumme über die Erstlaufzeit bei unverändertem Paket und unveränderter Teamgröße: ' +
+              billingMoney(snap.totalCents * snap.termMonths) +
+              '.'
+            : '',
+          'Bei personenbezogenen Preisen zählt die aktive Personalbelegung nach der vereinbarten Staffel. Zusätzliche abrechenbare Personen können den Betrag erhöhen. Eine Verringerung wird ab dem folgenden Abrechnungsmonat berücksichtigt.',
           'Aktive Mitarbeiter bei Erstellung: ' + count,
+          '## Vertragsbeginn und Laufzeit',
           s.trial_ends_at && !snap.directCheckout
             ? 'Kostenloser Test bis ' +
               this.mailDate(s.trial_ends_at) +
               '. Zahlung frühestens nach Testende. Bis dahin kann die Fortsetzung im Firmenkonto gestoppt werden.'
             : '',
           snap.freeTrialDays
-            ? 'Die ersten 30 Tage kosten 0 EUR. Danach automatische monatliche Zahlung, sofern die Fortsetzung nicht vorher gestoppt wird.'
+            ? 'Gratiszeitraum: ' +
+              snap.freeTrialDays +
+              ' Tage ab erfolgreichem Abschluss in Stripe für 0,00 EUR. Der erste reguläre Zahlungstermin ist das Ende dieses Zeitraums, sofern das Abo weiterläuft. Das konkrete Datum ergibt sich aus dem in Stripe bestätigten Testende.'
             : '',
-          'Die kostenpflichtige Vertragslaufzeit beginnt nach dem Gratiszeitraum mit der ersten zahlungspflichtigen Abrechnungsperiode.',
+          'Zahlung und Laufzeit: Die kostenpflichtige Vertragslaufzeit beginnt mit der ersten zahlungspflichtigen Abrechnungsperiode. Ohne vereinbarten Gratiszeitraum ist dies die erste reguläre Abrechnungsperiode der bestätigten Buchung. Die Abrechnung erfolgt monatlich über die gewählte Zahlungsmethode. Buchungs- und Zahlungsstand finden Sie unter Abo & Apps.',
           snap.termMonths
             ? 'Erste Laufzeit: ' +
               snap.termMonths +
               ' Monate. Verlängerung um ' +
-              (snap.renewalMonths ?? snap.termMonths) +
-              ' Monate. Kündigung spätestens 14 Tage vor Laufzeitende.'
+              renewalMonths +
+              (renewalMonths === 1 ? ' Monat.' : ' Monate.') +
+              ' Kündigung spätestens 14 Tage vor Laufzeitende.'
             : 'Monatlich kündbar.',
-          'Kündigung über Abo & Apps oder per E-Mail an reluvoai@gmail.com.',
+          '## Vertragsende und Unterlagen',
+          'Kündigung über Abo & Apps oder per E-Mail an reluvoai@gmail.com. Bei einer ordentlichen Kündigung läuft die vereinbarte Abrechnung bis zum wirksamen Vertragsende weiter. Offene Forderungen bleiben fällig.',
+          'Nach dem Vertragsende: Benötigte Unterlagen vor Zugangsende sichern und bei Bedarf die Datenrückgabe mit dem Support abstimmen. Für personenbezogene Daten im Auftrag gilt die vereinbarte Auftragsverarbeitung.',
+          'Unterlagen: Die Buchungsübersicht, der Paketvertrag und die wirksam einbezogenen AGB regeln die gebuchte Leistung. Individuelle Vereinbarungen haben Vorrang. Die Aktivierungsbestätigung und Zahlungsbelege werden separat bereitgestellt.',
         ]
           .filter(Boolean)
           .join('\n');
@@ -1755,6 +1783,21 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
               "UPDATE billing_outbox SET state='done',finished_at=now(),provider_reference=coalesce($2,provider_reference),error_code=NULL WHERE id=$1",
               [job.id, reference ?? null],
             );
+            if (
+              job.kind === 'cancellation' &&
+              job.safe_payload.end &&
+              job.company_id &&
+              reference
+            ) {
+              await this.noticeReceipt(
+                c,
+                job.company_id,
+                'notice-confirmation:' + job.id,
+                new Date(job.safe_payload.end),
+                job.safe_payload.trial === true,
+                true,
+              );
+            }
             if (job.safe_payload.event)
               await c.query(
                 "UPDATE billing_provider_events SET state='done',processed_at=now() WHERE event_id=$1 AND provider_mode=$2",
@@ -1909,19 +1952,23 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         remote.metadata?.reluvo_company !== cid
       )
         throw new Error('subscription_mismatch');
-      if (job.safe_payload.trial) {
-        if (remote.status === 'canceled' || remote.cancel_at_period_end) return remote.id;
-        if (
-          remote.status !== 'trialing' ||
-          remote.trial_end !== cancelAt ||
-          cancelAt <= Math.floor(Date.now() / 1000)
-        )
-          throw new Error('trial_cancellation_requires_review');
-        const updated = await this.stripe.cancel(remote.id, key);
-        if (!updated.cancel_at_period_end) throw new Error('cancellation_not_confirmed');
+      if (remote.status === 'canceled') {
+        if (remote.ended_at !== cancelAt) throw new Error('cancellation_date_mismatch');
         return remote.id;
       }
-      if (remote.status === 'canceled' || remote.cancel_at === cancelAt) return remote.id;
+      if (job.safe_payload.trial) {
+        if (remote.status !== 'trialing' || remote.trial_end !== cancelAt)
+          throw new Error('trial_cancellation_requires_review');
+        if (remote.cancel_at_period_end && (!remote.cancel_at || remote.cancel_at === cancelAt))
+          return remote.id;
+        if (cancelAt <= Math.floor(Date.now() / 1000))
+          throw new Error('trial_cancellation_requires_review');
+        const updated = await this.stripe.cancel(remote.id, key);
+        if (!updated.cancel_at_period_end || (updated.cancel_at && updated.cancel_at !== cancelAt))
+          throw new Error('cancellation_not_confirmed');
+        return remote.id;
+      }
+      if (remote.cancel_at === cancelAt) return remote.id;
       if (cancelAt <= Math.floor(Date.now() / 1000)) throw new Error('cancellation_date_passed');
       // This operation sets an absolute date. Verify the current value before each retry.
       const attemptKey = key + ':' + (job.locked_at ? +new Date(job.locked_at) : 'initial');

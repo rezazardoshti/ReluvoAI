@@ -1,3 +1,4 @@
+import { LegalLinks } from './LegalPages';
 import logo from '../../../assets/branding/ReluvoAI.jpeg';
 import './public.css';
 export function Landing() {
@@ -60,7 +61,9 @@ export function Landing() {
           </div>
         </section>
       </main>
-      <footer className="company-public-footer">ReluvoAI · Gemeinsam einfacher arbeiten.</footer>
+      <footer className="company-public-footer">
+        <LegalLinks />
+      </footer>
     </div>
   );
 }

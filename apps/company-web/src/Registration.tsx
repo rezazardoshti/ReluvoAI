@@ -1,3 +1,4 @@
+import { LegalLinks, registrationTermsVersion } from './LegalPages';
 import { useInterfaceText } from './InterfaceLanguage';
 import { InterfaceLabel } from './InterfaceLanguage';
 import { IndustryField } from './IndustryField';
@@ -118,6 +119,7 @@ export function Registration() {
       {options.hint && <small id={'hint-' + key}>{options.hint}</small>}
     </div>
   );
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   async function next(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -169,6 +171,10 @@ export function Registration() {
       setStep((current) => current + 1);
       return;
     }
+    if (!acceptedTerms) {
+      setError('Bitte bestätigen Sie die AGB und die geschäftliche Nutzung.');
+      return;
+    }
     setBusy(true);
     try {
       const { repeatPassword, password, ...details } = values;
@@ -177,6 +183,8 @@ export function Registration() {
         ...(!existingAccount ? { password } : {}),
         existingAccount,
         registrationKey,
+        termsAccepted: acceptedTerms,
+        termsVersion: registrationTermsVersion ?? 'review-draft',
       };
       const upload = logoFile ? imageForm(logoFile) : null;
       upload?.set('payload', JSON.stringify(payload));
@@ -705,6 +713,29 @@ export function Registration() {
                     1,
                   )}
                   {summary('Empfehlung', referralEntries, 2)}
+                  <label className="legal-acceptance">
+                    <input
+                      type="checkbox"
+                      required
+                      checked={acceptedTerms}
+                      onChange={(event) => setAcceptedTerms(event.currentTarget.checked)}
+                    />
+                    <span>
+                      Ich akzeptiere die{' '}
+                      <a href="/agb" target="_blank" rel="noopener noreferrer">
+                        AGB
+                      </a>{' '}
+                      und bestätige, dass ich das Unternehmen für geschäftliche Zwecke registriere
+                      und dafür vertretungsberechtigt bin.
+                    </span>
+                  </label>
+                  <p className="registration-help">
+                    Informationen zur Verarbeitung Ihrer Angaben finden Sie unter{' '}
+                    <a href="/datenschutz" target="_blank" rel="noopener noreferrer">
+                      Datenschutz
+                    </a>
+                    .
+                  </p>
                   <p className="registration-help">
                     Das Firmenkonto ist kostenlos. Ein kostenpflichtiges Paket buchen Sie separat.
                   </p>
@@ -738,7 +769,9 @@ export function Registration() {
           Pakete & Preise ansehen
         </a>
       </p>
-      <footer className="registration-footer">ReluvoAI · Gemeinsam einfacher arbeiten.</footer>
+      <footer className="registration-footer">
+        <LegalLinks />
+      </footer>
     </div>
   );
 }

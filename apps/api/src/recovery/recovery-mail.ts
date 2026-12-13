@@ -91,7 +91,7 @@ export class RecoveryMail {
         from: { name: senderName ?? 'ReluvoAI', address: from },
         to: { name: '', address: recipient },
         subject,
-        text: message,
+        text: message.replace(/^## /gm, ''),
         html,
         attachments: documentTitle
           ? [

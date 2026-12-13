@@ -1,3 +1,4 @@
+import { LegalLinks } from './LegalPages';
 import { useInterfaceText } from './InterfaceLanguage';
 import { InterfaceLabel } from './InterfaceLanguage';
 import { useState, type FormEvent } from 'react';
@@ -122,7 +123,9 @@ export function CompanyLogin() {
           )}
         </section>
       </main>
-      <footer className="company-public-footer">ReluvoAI · Gemeinsam einfacher arbeiten.</footer>
+      <footer className="company-public-footer">
+        <LegalLinks />
+      </footer>
     </div>
   );
 }
