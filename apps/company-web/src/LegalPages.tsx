@@ -108,7 +108,9 @@ const terms = [
   ],
   [
     '5. Support, Mängel und Haftung',
-    'Die Firma kann Störungen und Mängel an info@reluvoai.com melden. Gesetzliche Ansprüche wegen Leistungsstörungen und Mängeln bleiben bestehen.',
+    'Die Firma kann Störungen und Mängel an info@reluvoai.com melden. Beschreiben Sie nach Möglichkeit das betroffene Modul, den Zeitpunkt und den beobachteten Fehler. Gesetzliche Ansprüche wegen Leistungsstörungen und Mängeln bleiben bestehen.',
+    'Bei einer fehlgeschlagenen Zahlung kann die Firma den Status im Firmenkonto prüfen und die Zahlungsart beim Zahlungsanbieter aktualisieren. Fälligkeit, Verzug und weitere Ansprüche richten sich nach dem konkreten Vertrag und den gesetzlichen Vorschriften. Die Anwendung kann kostenpflichtige Funktionen nach Ende des bezahlten oder eingeräumten Zugangszeitraums sperren.',
+    'Die Firma sollte benötigte Unterlagen vor dem Zugangsende sichern und bei Bedarf die Datenrückgabe über den Support anfragen. Die Herausgabe in einem vereinbarten Format sowie Rückgabe, Löschung und Sicherungskopien richten sich nach dem Hauptvertrag, der AVV und den gesetzlichen Pflichten.',
     'Für Schäden gelten die gesetzlichen Vorschriften. Insbesondere bleiben Ansprüche wegen Vorsatz, grober Fahrlässigkeit, Verletzung von Leben, Körper oder Gesundheit und nach zwingendem Produkthaftungsrecht unberührt.',
   ],
   [
@@ -176,7 +178,12 @@ const processing = [
     'ReluvoAI unterstützt die Firma bei Betroffenenanfragen und den Pflichten aus Art. 32 bis 36 DSGVO. Verletzungen des Schutzes personenbezogener Daten meldet ReluvoAI der Firma unverzüglich nach Bekanntwerden. ReluvoAI stellt die zum Nachweis der Pflichten erforderlichen Informationen bereit und ermöglicht Überprüfungen einschließlich Inspektionen.',
   ],
   [
-    '6. Rückgabe oder Löschung',
+    '6. Anhänge und technische Maßnahmen',
+    'Anlage 1 hält pro Modul Zwecke, Datenkategorien, Personengruppen und die Dauer fest. Anlage 2 beschreibt Zugriffsschutz, Rollenvergabe, Mandantentrennung, Transportverschlüsselung, Protokollierung, Datensicherung, Wiederherstellung und das Vorgehen bei Sicherheitsvorfällen. Anlage 3 benennt genehmigte Unterauftragsverarbeiter, Verarbeitungsorte, Aufgaben und gegebenenfalls Garantien für Drittlandübermittlungen.',
+    'Änderungen an Unterauftragsverarbeitern werden über den vereinbarten Kontakt vorab mitgeteilt. Die Anlagen legen Informationsfrist, Widerspruchsweg und das weitere Verfahren bei einem Widerspruch fest.',
+  ],
+  [
+    '7. Rückgabe oder Löschung',
     'Nach Ende der Verarbeitung gibt ReluvoAI die Auftragsdaten nach Wahl der Firma zurück oder löscht sie einschließlich bestehender Kopien, soweit keine gesetzliche Aufbewahrungspflicht entgegensteht. Das Verfahren, die Fristen und der Umgang mit Sicherungskopien werden in den Anlagen vereinbart.',
   ],
 ] as const satisfies readonly Section[];

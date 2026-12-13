@@ -46,3 +46,20 @@
   height: 1.1rem;
   margin-top: 0.2rem;
 }
+
+.legal-acceptance {
+  margin-block-start: 1rem;
+  padding: 1rem;
+  border: 1px solid #e1d7ed;
+  border-radius: 12px;
+  background: #f7f3fc;
+  line-height: 1.55;
+}
+
+.legal-acceptance input {
+  accent-color: #542d86;
+}
+
+.legal-acceptance a {
+  text-underline-offset: 0.18em;
+}

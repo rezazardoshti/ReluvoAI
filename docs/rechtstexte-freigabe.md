@@ -27,3 +27,9 @@ Die Rechtstexte im Firmenportal sind eine Prüffassung. Die Fassung vom 6. Dezem
 - [DSGVO](https://eur-lex.europa.eu/eli/reg/2016/679/oj/deu), insbesondere Art. 5, 6, 9, 13, 14, 28, 32 und 44 ff.
 - [§ 305 BGB](https://www.gesetze-im-internet.de/bgb/__305.html) und [§ 310 BGB](https://www.gesetze-im-internet.de/bgb/__310.html) für AGB, [§ 312j BGB](https://www.gesetze-im-internet.de/bgb/__312j.html) und [§ 312k BGB](https://www.gesetze-im-internet.de/bgb/__312k.html) für Verbraucherabschlüsse, [§ 19 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html) für die Kleinunternehmerregelung.
 - Clockodo stellt [AGB](https://www.clockodo.com/de/agb/), [Datenschutzhinweise](https://www.clockodo.com/de/datenschutz/) und [AVV/TOM im Trust Center](https://www.clockodo.com/de/trust-center/) getrennt bereit. Die ReluvoAI-Texte beziehen sich auf die eigenen Funktionen und Abläufe.
+
+## Überarbeitete Formulare und Schreiben
+
+Der Paketvertrag enthält getrennte Abschnitte für Vertragspartner und Paket, Abrechnung, Vertragsbeginn, Laufzeit und Vertragsende. Ein in Stripe erst später feststehendes Testendedatum wird im Angebot als Regel erklärt. Beim Eingang einer Kündigung erhält die Firma ein PDF mit dem vorgesehenen Termin. Wenn Stripe die Übertragung bestätigt hat, wird ein zweites PDF mit dem bestätigten Datum in die vorhandene Versandliste aufgenommen. Die Aktion löst keine zusätzliche Zahlung aus. Der Kündigungsgrund ist optional.
+
+Vor Freigabe den kompletten Ablauf mit einer Stripe-Testbuchung prüfen. Dazu gehören die Darstellung in Registrierung und Checkout, die Zustellung beider Kündigungsschreiben, der Übergang vom Gratiszeitraum in die erste kostenpflichtige Periode sowie Datenexport und Zugang nach Vertragsende.

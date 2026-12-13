@@ -641,3 +641,43 @@
   font-size: 0.85em;
   color: #685775;
 }
+
+.billing-contract-form {
+  gap: 1.15rem;
+}
+
+.billing-contract-note,
+.billing-order-trial {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--surface-line, #e1d7ed);
+  border-inline-start: 4px solid var(--brand, #542d86);
+  border-radius: 12px;
+}
+
+.billing-contract-note p,
+.billing-order-trial {
+  line-height: 1.55;
+}
+
+.billing-contract-form :is(textarea, select) {
+  min-height: 44px;
+}
+
+.billing-contract-form textarea {
+  resize: vertical;
+}
+
+.billing-order-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 0.65rem;
+  row-gap: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.billing-dialog :is(.billing-accept, .billing-payment) {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--surface-line, #e1d7ed);
+  border-radius: 12px;
+}
