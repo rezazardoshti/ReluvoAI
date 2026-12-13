@@ -1952,19 +1952,23 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         remote.metadata?.reluvo_company !== cid
       )
         throw new Error('subscription_mismatch');
-      if (job.safe_payload.trial) {
-        if (remote.status === 'canceled' || remote.cancel_at_period_end) return remote.id;
-        if (
-          remote.status !== 'trialing' ||
-          remote.trial_end !== cancelAt ||
-          cancelAt <= Math.floor(Date.now() / 1000)
-        )
-          throw new Error('trial_cancellation_requires_review');
-        const updated = await this.stripe.cancel(remote.id, key);
-        if (!updated.cancel_at_period_end) throw new Error('cancellation_not_confirmed');
+      if (remote.status === 'canceled') {
+        if (remote.ended_at !== cancelAt) throw new Error('cancellation_date_mismatch');
         return remote.id;
       }
-      if (remote.status === 'canceled' || remote.cancel_at === cancelAt) return remote.id;
+      if (job.safe_payload.trial) {
+        if (remote.status !== 'trialing' || remote.trial_end !== cancelAt)
+          throw new Error('trial_cancellation_requires_review');
+        if (remote.cancel_at_period_end && (!remote.cancel_at || remote.cancel_at === cancelAt))
+          return remote.id;
+        if (cancelAt <= Math.floor(Date.now() / 1000))
+          throw new Error('trial_cancellation_requires_review');
+        const updated = await this.stripe.cancel(remote.id, key);
+        if (!updated.cancel_at_period_end || (updated.cancel_at && updated.cancel_at !== cancelAt))
+          throw new Error('cancellation_not_confirmed');
+        return remote.id;
+      }
+      if (remote.cancel_at === cancelAt) return remote.id;
       if (cancelAt <= Math.floor(Date.now() / 1000)) throw new Error('cancellation_date_passed');
       // This operation sets an absolute date. Verify the current value before each retry.
       const attemptKey = key + ':' + (job.locked_at ? +new Date(job.locked_at) : 'initial');
