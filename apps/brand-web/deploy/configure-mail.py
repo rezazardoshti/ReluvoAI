@@ -2,7 +2,6 @@
 """Provision only the website SMTP credential from the active VPS mail profile."""
 
 import os
-import re
 import subprocess
 from pathlib import Path
 

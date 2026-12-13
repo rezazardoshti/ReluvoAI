@@ -49,7 +49,13 @@ export function contactServer({ publicOrigin, deliver }) {
   let windowEnds = 0;
   return createServer(async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
-    const path = new URL(request.url, publicOrigin).pathname;
+    let path;
+    try {
+      path = new URL(request.url, publicOrigin).pathname;
+    } catch {
+      response.writeHead(400).end();
+      return;
+    }
     if (path === '/kontakt/senden') {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
       response.setHeader('Cache-Control', 'no-store');
