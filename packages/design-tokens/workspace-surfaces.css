@@ -348,3 +348,194 @@
     align-items: center;
   }
 }
+
+@media screen {
+  .workspace-shell {
+    --workspace-canvas: #f4f6fb;
+    --workspace-line: #e1e6ef;
+    --workspace-ink: #17203a;
+    --workspace-midnight: #161c32;
+    --workspace-teal: #087866;
+    font-family: var(--font);
+  }
+
+  .workspace-shell[data-theme='dark'] {
+    --workspace-canvas: #151927;
+    --workspace-line: #363e52;
+    --workspace-ink: #f3f5ff;
+    --workspace-teal: #78e4c9;
+  }
+
+  .workspace-shell .content,
+  .workspace-shell .content > main {
+    background: var(--workspace-canvas);
+    color: var(--workspace-ink);
+  }
+
+  .workspace-shell .shell-sidebar {
+    border-color: var(--workspace-line);
+  }
+
+  .workspace-shell .shell-topbar {
+    box-shadow: 0 1px 3px rgb(22 28 50 / 6%);
+  }
+
+  .workspace-shell .shell-breadcrumb strong {
+    color: var(--workspace-ink);
+  }
+
+  .workspace-shell .shell-platform-brand img {
+    border-radius: 12px;
+  }
+
+  .workspace-shell :is(.analysis-card, .ops-panel, .panel, .finance-panel) {
+    border-color: var(--workspace-line);
+    border-radius: 17px;
+  }
+
+  .workspace-shell[data-theme='dark']
+    :is(.analysis-card, .ops-panel, .ops-metric, .ops-meter, .ops-provider) {
+    background-color: var(--surface);
+    color: var(--workspace-ink);
+    border-color: var(--workspace-line);
+  }
+
+  .workspace-shell main :is(h1, h2, h3) {
+    color: var(--workspace-ink);
+    text-wrap: balance;
+  }
+
+  .workspace-shell main :is(h2, h3) {
+    letter-spacing: -0.015em;
+  }
+
+  .workspace-shell main :is(.button, button.primary, button.secondary) {
+    border-radius: 10px;
+    font-size: 0.875rem;
+  }
+
+  .workspace-shell
+    main
+    :is(.panel, .analysis-card, .finance-panel, dialog)
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden']),
+      select,
+      textarea
+    ) {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .workspace-shell main table :is(th, td) {
+    padding-block: 0.8rem;
+  }
+
+  .workspace-shell main table thead th {
+    font-weight: 650;
+    white-space: normal;
+  }
+
+  .workspace-shell main table tbody tr:focus-within {
+    outline-color: var(--workspace-teal);
+  }
+
+  .workspace-shell main .overview-kpis strong {
+    color: var(--workspace-ink);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+
+  .workspace-shell .workspace-review {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.8rem 1rem;
+    margin-block-end: 1.1rem;
+    color: var(--workspace-ink);
+    background: var(--surface);
+    border: 1px solid var(--workspace-line);
+    border-radius: 14px;
+  }
+
+  .workspace-review strong {
+    margin-inline-end: 0.4rem;
+  }
+
+  .workspace-review a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 40px;
+    padding: 0.4rem 0.75rem;
+    border-radius: 9px;
+    background: var(--brand-soft);
+    color: var(--workspace-ink);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .workspace-review a:hover {
+    box-shadow: inset 0 0 0 1px var(--surface-focus);
+  }
+
+  .platform-workspace main > .ops-overview {
+    margin-block: 0 1.25rem;
+  }
+
+  .platform-workspace[data-theme='dark'] :is(.ops-heading small, .analysis-muted) {
+    color: var(--muted);
+  }
+
+  .workspace-shell .shell-account-controls > .secondary {
+    flex-shrink: 0;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .workspace-shell main :is(.finance-panel, .analysis-card) {
+    min-inline-size: 0;
+  }
+
+  .workspace-shell
+    main
+    :is(.panel, .analysis-card, .finance-panel, dialog)
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden']),
+      select,
+      textarea
+    ) {
+    font-size: 1rem;
+  }
+}
+
+@media screen {
+  .workspace-review-count {
+    min-inline-size: 1.5rem;
+    padding-inline: 0.3rem;
+    border-radius: 999px;
+    background: var(--surface);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .workspace-shell .finance-workspace .finance-sales-nav {
+    border-color: var(--workspace-line);
+    border-radius: 12px;
+  }
+
+  .workspace-shell .finance-workspace .finance-sales-nav button[aria-pressed='true'] {
+    box-shadow: inset 0 -2px var(--surface-focus);
+  }
+
+  .workspace-shell .staff .staff-contract-editor .staff-contract-group {
+    column-gap: 1.25rem;
+    row-gap: 1rem;
+    border-color: var(--workspace-line);
+  }
+
+  .workspace-shell .staff .staff-contract-group > legend {
+    color: var(--workspace-ink);
+  }
+}

@@ -54,6 +54,7 @@ export function CompanyApp() {
     [checking, setChecking] = useState(true),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [lockedApp, setLockedApp] = useState<string | null>(null);
   const feature = companyFeatures.find(
     (item) => item.id === window.location.pathname.split('/')[2],
@@ -589,13 +590,51 @@ export function CompanyApp() {
                     </h1>
                     <p className="subtitle">{company.name}</p>
                   </div>
+                  {hasApp('zeiten') && (
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        setReportOpen(true);
+                        document
+                          .getElementById('worktime-report')
+                          ?.scrollIntoView({ block: 'center' });
+                        document
+                          .getElementById('worktime-report-summary')
+                          ?.focus({ preventScroll: true });
+                      }}
+                    >
+                      {t('Bericht erstellen')}
+                    </button>
+                  )}
                 </div>
+                {['abwesenheiten', 'zeiten', 'rechnungen'].some(hasApp) && (
+                  <nav className="workspace-review" aria-label={t('Zur Prüfung')}>
+                    <strong>{t('Zur Prüfung')}</strong>
+                    {[
+                      ['abwesenheiten', 'Abwesenheiten', metrics['Offene Urlaubsanträge']],
+                      ['zeiten', 'Arbeitszeit', metrics['Arbeitszeiten zur Prüfung']],
+                      ['rechnungen', 'Finanzen', undefined],
+                    ]
+                      .filter(([id]) => typeof id === 'string' && hasApp(id))
+                      .map(([id, label, count]) => (
+                        <a key={id} href={href('/app/' + id)}>
+                          {t(String(label ?? ''))}
+                          {typeof count === 'number' && (
+                            <b className="workspace-review-count">{count}</b>
+                          )}
+                          <span aria-hidden="true">›</span>
+                        </a>
+                      ))}
+                  </nav>
+                )}
                 <OverviewAnalysis
                   key={companyId}
                   companyId={companyId}
                   companyName={company.name}
                   charts={charts}
                   metrics={metrics}
+                  reportOpen={reportOpen}
+                  onReportToggle={setReportOpen}
                   canReport={hasApp('zeiten')}
                   canFinance={hasApp('rechnungen')}
                 >

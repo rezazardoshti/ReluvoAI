@@ -565,11 +565,13 @@ export default function TimeScreen({
   pending,
   preferredProject = '',
   notificationTarget,
+  compact = false,
 }: {
   token: string;
   pending: { current: Stamp | null };
   preferredProject?: string;
   notificationTarget?: NotificationTarget | undefined;
+  compact?: boolean;
 }) {
   const styles = useAppearanceStyles(baseAppearanceStyles);
   const { localize, language: interfaceLocale } = useInterfaceText();
@@ -976,58 +978,62 @@ export default function TimeScreen({
               />
             </View>
           )}
-          <MobileBackfills token={token} state={state} />
-          <CollapsibleTimeSection
-            title="Meine Arbeitszeiten"
-            subtitle="Monatsübersicht und Stunden je Projekt"
-          >
-            <PersonalReport token={token} history={state.history} />
-          </CollapsibleTimeSection>
-          <CollapsibleTimeSection
-            title="Letzte Buchungen"
-            subtitle="Zeiten, Status und Kommentare ansehen"
-          >
-            {!state.history.length && (
-              <AppearanceText style={styles.text}>
-                Sie haben noch keine Arbeitszeit erfasst.
-              </AppearanceText>
-            )}
-            {state.history.map((item) => (
-              <Pressable
-                key={item.id}
-                style={styles.bookingRow}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  showTime(item.started_at, item.timezone, true) + ' · ' + bookingStatus(item)
-                }
-                disabled={locked}
-                onPress={() => void inspect(item.id)}
+          {!compact && (
+            <>
+              <MobileBackfills token={token} state={state} />
+              <CollapsibleTimeSection
+                title="Meine Arbeitszeiten"
+                subtitle="Monatsübersicht und Stunden je Projekt"
               >
-                <View style={styles.sectionTitle}>
-                  <AppearanceText style={styles.label}>
-                    {new Intl.DateTimeFormat(interfaceLocale, {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                      timeZone: item.timezone,
-                    }).format(new Date(item.started_at))}
-                  </AppearanceText>
+                <PersonalReport token={token} history={state.history} />
+              </CollapsibleTimeSection>
+              <CollapsibleTimeSection
+                title="Letzte Buchungen"
+                subtitle="Zeiten, Status und Kommentare ansehen"
+              >
+                {!state.history.length && (
                   <AppearanceText style={styles.text}>
-                    {showTime(item.started_at, item.timezone)} –{' '}
-                    {showTime(item.ended_at, item.timezone)}
+                    Sie haben noch keine Arbeitszeit erfasst.
                   </AppearanceText>
-                  {item.ended_at && item.pause_ms !== undefined && (
-                    <AppearanceText style={styles.text}>
-                      Pause / Abzug · {hours(item.pause_ms)}
+                )}
+                {state.history.map((item) => (
+                  <Pressable
+                    key={item.id}
+                    style={styles.bookingRow}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      showTime(item.started_at, item.timezone, true) + ' · ' + bookingStatus(item)
+                    }
+                    disabled={locked}
+                    onPress={() => void inspect(item.id)}
+                  >
+                    <View style={styles.sectionTitle}>
+                      <AppearanceText style={styles.label}>
+                        {new Intl.DateTimeFormat(interfaceLocale, {
+                          day: '2-digit',
+                          month: 'long',
+                          year: 'numeric',
+                          timeZone: item.timezone,
+                        }).format(new Date(item.started_at))}
+                      </AppearanceText>
+                      <AppearanceText style={styles.text}>
+                        {showTime(item.started_at, item.timezone)} –{' '}
+                        {showTime(item.ended_at, item.timezone)}
+                      </AppearanceText>
+                      {item.ended_at && item.pause_ms !== undefined && (
+                        <AppearanceText style={styles.text}>
+                          Pause / Abzug · {hours(item.pause_ms)}
+                        </AppearanceText>
+                      )}
+                    </View>
+                    <AppearanceText style={styles.bookingStatus}>
+                      {bookingStatus(item)}　›
                     </AppearanceText>
-                  )}
-                </View>
-                <AppearanceText style={styles.bookingStatus}>
-                  {bookingStatus(item)}　›
-                </AppearanceText>
-              </Pressable>
-            ))}
-          </CollapsibleTimeSection>
+                  </Pressable>
+                ))}
+              </CollapsibleTimeSection>
+            </>
+          )}
         </>
       )}
       {detail && (

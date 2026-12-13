@@ -8,6 +8,7 @@ import { ReferralCodes } from './ReferralCodes';
 import { PlatformCompanies, PlatformCompanyDetail } from './PlatformCompanies';
 import { Icon } from './Icon';
 import '../../../packages/design-tokens/workspace-shell.css';
+import '../../company-web/src/appearance.css';
 import { PasswordInput } from './PasswordInput';
 import { OperationsOverview } from './OperationsOverview';
 import { BillingManagement } from './BillingManagement';
@@ -98,6 +99,8 @@ function PasswordFields({ initial = false }: { initial?: boolean }) {
   );
 }
 export function App() {
+  const [dark, setDark] = useState(() => localStorage.getItem('reluvo.platform.theme') === 'dark');
+  useEffect(() => localStorage.setItem('reluvo.platform.theme', dark ? 'dark' : 'light'), [dark]);
   const [user, setUser] = useState<User | null>(null),
     [checking, setChecking] = useState(true),
     [section, setSection] = useState<Section>(() =>
@@ -459,7 +462,10 @@ export function App() {
       <a className="skip-link" href="#main">
         Zum Inhalt
       </a>
-      <div className="layout workspace-shell" data-theme="light">
+      <div
+        className="layout workspace-shell platform-workspace"
+        data-theme={dark ? 'dark' : 'light'}
+      >
         <aside
           className="sidebar shell-sidebar"
           aria-label="Plattformbereich"
@@ -531,6 +537,9 @@ export function App() {
               <strong>{current.label}</strong>
             </div>
             <div className="account-controls shell-account-controls">
+              <button type="button" className="button secondary" onClick={() => setDark(!dark)}>
+                {dark ? 'Hell' : 'Dunkel'}
+              </button>
               <button
                 type="button"
                 className="shell-user"
@@ -592,7 +601,7 @@ export function App() {
               </div>
             )}
             {feedback}
-            {section === 'overview' && !overview && <OperationsOverview />}
+            {section === 'overview' && <OperationsOverview />}
             {loading ? (
               <p role="status">Daten werden geladen …</p>
             ) : (
@@ -657,7 +666,6 @@ export function App() {
                           })}
                         </section>
                       </div>
-                      <OperationsOverview />
                       <TrendChart
                         title="Registrierungen und Vertragsbeendigungen"
                         description="Registrierte Firmen und eingegangene Kündigungs- oder Widerrufsformulare je Monat"

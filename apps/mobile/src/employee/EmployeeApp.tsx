@@ -1759,32 +1759,41 @@ function Shell() {
 
                 {tab === 'today' ? (
                   <>
-                    {tabAllowed('time') && (
-                      <View style={styles.hero}>
-                        <AppearanceText style={styles.heroTitle}>
-                          <InterfaceLabel label={localize('Arbeitszeit')} />
-                        </AppearanceText>
-
-                        <AppearanceText style={styles.heroText}>
-                          Projekt wählen und Arbeitszeit erfassen.
-                        </AppearanceText>
-
-                        <Pressable
-                          accessibilityRole="button"
-
-                          style={styles.heroAction}
-
-                          onPress={() => {
-                            setStampProject('');
-
-                            setTab('time');
-                          }}
-                        >
-                          <AppearanceText style={styles.heroActionText}>
-                            Arbeitszeit öffnen
+                    {auth && license?.modules.includes('zeiten') ? (
+                      <TimeScreen
+                        key={auth + ':today'}
+                        token={auth}
+                        pending={pendingTime}
+                        compact
+                      />
+                    ) : (
+                      tabAllowed('time') && (
+                        <View style={styles.hero}>
+                          <AppearanceText style={styles.heroTitle}>
+                            <InterfaceLabel label={localize('Arbeitszeit')} />
                           </AppearanceText>
-                        </Pressable>
-                      </View>
+
+                          <AppearanceText style={styles.heroText}>
+                            Projekt wählen und Arbeitszeit erfassen.
+                          </AppearanceText>
+
+                          <Pressable
+                            accessibilityRole="button"
+
+                            style={styles.heroAction}
+
+                            onPress={() => {
+                              setStampProject('');
+
+                              setTab('time');
+                            }}
+                          >
+                            <AppearanceText style={styles.heroActionText}>
+                              Arbeitszeit öffnen
+                            </AppearanceText>
+                          </Pressable>
+                        </View>
+                      )
                     )}
                     {licenseError && (
                       <View style={styles.card}>
@@ -2305,6 +2314,45 @@ function Shell() {
               </>
             )}
           </ScrollView>
+          {auth && me && !checking && (
+            <View style={styles.bottomNavigation}>
+              {(
+                [
+                  ['today', 'Heute'],
+                  ['schedule', 'Plan'],
+                  ['documents', 'Postfach'],
+                ] as const
+              )
+                .filter(([id]) => tabAllowed(id))
+                .map(([id, label]) => (
+                  <Pressable
+                    key={id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: tab === id }}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setTab(id);
+                    }}
+                    style={[styles.bottomItem, tab === id && styles.bottomItemActive]}
+                  >
+                    <AppIcon name={id} />
+                    <AppearanceText style={styles.bottomLabel}>{t(label)}</AppearanceText>
+                  </Pressable>
+                ))}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: menuOpen }}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setMenuOpen(true);
+                }}
+                style={styles.bottomItem}
+              >
+                <AppIcon name="menu" />
+                <AppearanceText style={styles.bottomLabel}>{t('Mehr')}</AppearanceText>
+              </Pressable>
+            </View>
+          )}
         </KeyboardAvoidingView>
       </SafeAreaView>
     </InterfaceLanguage.Provider>
@@ -2353,6 +2401,29 @@ const styles = StyleSheet.create({
 
     borderBottomColor: '#ebe4f2',
   },
+
+  bottomNavigation: {
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    borderTopColor: mobileColors.border,
+    backgroundColor: mobileColors.surface,
+  },
+  bottomItem: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    paddingHorizontal: 3,
+    paddingVertical: 4,
+    gap: 3,
+  },
+  bottomItemActive: { backgroundColor: mobileColors.brandSoft },
+  bottomLabel: { color: mobileColors.text, fontSize: 12, fontWeight: '600', textAlign: 'center' },
 
   logoFrame: { width: 80, height: 44, borderRadius: 12, overflow: 'hidden' },
   logo: { width: '100%', height: '100%' },
@@ -2438,7 +2509,7 @@ const styles = StyleSheet.create({
 
   heroActionText: { color: '#542d86', fontSize: 16, fontWeight: '700' },
 
-  hero: { backgroundColor: mobileColors.brand, borderRadius: 19, padding: 19, gap: 13 },
+  hero: { backgroundColor: mobileColors.brandDark, borderRadius: 20, padding: 22, gap: 14 },
 
   heroTitle: { color: '#fff', fontSize: 23, lineHeight: 29, fontWeight: '700' },
 
