@@ -84,6 +84,12 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  apps/brand-web:
+    dependencies:
+      nodemailer:
+        specifier: 10.5.0
+        version: 10.5.0
+
   apps/company-web:
     dependencies:
       '@reluvoai/design-tokens':
