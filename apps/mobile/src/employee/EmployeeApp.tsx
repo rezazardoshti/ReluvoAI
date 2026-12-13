@@ -1759,11 +1759,12 @@ function Shell() {
 
                 {tab === 'today' ? (
                   <>
-                    {auth && license?.modules.includes('zeiten') ? (
+                    {auth && me && license?.modules.includes('zeiten') ? (
                       <TimeScreen
                         key={auth + ':today'}
                         token={auth}
                         pending={pendingTime}
+                        locationAccount={me.company.code + '.' + me.employee.personnel_number}
                         compact
                       />
                     ) : (
@@ -1880,13 +1881,14 @@ function Shell() {
                       void load(auth);
                     }}
                   />
-                ) : tab === 'time' && auth ? (
+                ) : tab === 'time' && auth && me ? (
                   <TimeScreen
                     key={auth + ':' + stampProject}
 
                     token={auth}
 
                     pending={pendingTime}
+                    locationAccount={me.company.code + '.' + me.employee.personnel_number}
 
                     preferredProject={stampProject}
 

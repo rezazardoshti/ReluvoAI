@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import * as Location from 'expo-location';
+import * as SecureStore from 'expo-secure-store';
 import {
   hours,
   showTime,
@@ -49,7 +50,7 @@ export type Stamp = {
 };
 
 async function locationPoint() {
-  const { granted } = await Location.requestForegroundPermissionsAsync();
+  const { granted } = await Location.getForegroundPermissionsAsync();
   if (!granted) return undefined;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -564,17 +565,60 @@ export default function TimeScreen({
   token,
   pending,
   preferredProject = '',
+  locationAccount,
   notificationTarget,
   compact = false,
 }: {
   token: string;
   pending: { current: Stamp | null };
   preferredProject?: string;
+  locationAccount: string;
   notificationTarget?: NotificationTarget | undefined;
   compact?: boolean;
 }) {
   const styles = useAppearanceStyles(baseAppearanceStyles);
   const { localize, language: interfaceLocale } = useInterfaceText();
+
+  const locationKey = 'reluvo.time.location.v1.' + locationAccount;
+  const [locationChoice, setLocationChoice] = useState<'allow' | 'deny' | null>();
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationMessage, setLocationMessage] = useState('');
+  useEffect(() => {
+    let current = true;
+    setLocationChoice(undefined);
+    setLocationMessage('');
+    void SecureStore.getItemAsync(locationKey).then(
+      (choice) => {
+        if (current) setLocationChoice(choice === 'allow' || choice === 'deny' ? choice : null);
+      },
+      () => {
+        if (current) setLocationChoice(null);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [locationKey]);
+
+  async function chooseLocation(allow: boolean) {
+    setLocationBusy(true);
+    setLocationMessage('');
+    if (!allow) setLocationChoice('deny');
+    try {
+      const permission = allow ? await Location.requestForegroundPermissionsAsync() : undefined;
+      const decision = permission?.granted ? 'allow' : 'deny';
+      await SecureStore.setItemAsync(locationKey, decision);
+      setLocationChoice(decision);
+      if (allow && !permission?.granted)
+        setLocationMessage(
+          'Standortzugriff ist am Gerät aus. Sie können weiterhin ohne Standort stempeln.',
+        );
+    } catch {
+      setLocationMessage('Ihre Auswahl konnte auf diesem Gerät nicht gespeichert werden.');
+    } finally {
+      setLocationBusy(false);
+    }
+  }
 
   const [picker, setPicker] = useState(false);
   const [search, setSearch] = useState('');
@@ -670,9 +714,14 @@ export default function TimeScreen({
       const useLocation =
         !isRetry &&
         state?.settings.gps_enabled &&
+        locationChoice === 'allow' &&
+        !locationBusy &&
         (command.kind === 'start' || command.kind === 'end');
       const location = useLocation ? await locationPoint().catch(() => undefined) : undefined;
-      const next = await request<State>('/time/actions', token, { ...command, location });
+      const next = await request<State>('/time/actions', token, {
+        ...command,
+        ...(location ? { location, locationSharing: true } : {}),
+      });
       if (pending.current === command) pending.current = null;
       if (active.current) {
         setState(next);
@@ -744,6 +793,53 @@ export default function TimeScreen({
 
   return (
     <View style={styles.stack}>
+      {state?.settings.gps_enabled && locationChoice !== undefined && (
+        <View style={styles.card}>
+          <AppearanceText accessibilityRole="header" style={styles.heading}>
+            Standort bei Zeitbuchungen
+          </AppearanceText>
+          <AppearanceText style={styles.text}>
+            Ihre Firma bietet die Standorterfassung beim Ein- und Ausstempeln an. Sie können ohne
+            Standort stempeln und Ihre Auswahl jederzeit hier ändern.
+          </AppearanceText>
+          {locationChoice !== 'deny' && (
+            <AppearanceText style={styles.text}>
+              Die Standortpunkte sind für Sie, die Firmenverwaltung und die Plattformverwaltung
+              sichtbar. Sie werden nach sieben Tagen automatisch gelöscht.
+            </AppearanceText>
+          )}
+          <AppearanceText style={styles.label}>
+            {locationChoice === 'allow'
+              ? 'Freigabe auf diesem Gerät aktiv'
+              : 'Keine Standortfreigabe'}
+          </AppearanceText>
+          {locationChoice !== 'allow' && (
+            <Action
+              label="Standort freigeben"
+              quiet
+              disabled={locked || locationBusy}
+              run={() => void chooseLocation(true)}
+            />
+          )}
+          {locationChoice !== 'deny' && (
+            <Action
+              label={
+                locationChoice === 'allow'
+                  ? 'Standortfreigabe zurückziehen'
+                  : 'Ohne Standort fortfahren'
+              }
+              quiet
+              disabled={locked || locationBusy}
+              run={() => void chooseLocation(false)}
+            />
+          )}
+          {!!locationMessage && (
+            <AppearanceText accessibilityLiveRegion="polite" style={styles.text}>
+              {locationMessage}
+            </AppearanceText>
+          )}
+        </View>
+      )}
       {current && (
         <View style={styles.timerCard}>
           <View style={styles.timerTop}>
@@ -897,12 +993,6 @@ export default function TimeScreen({
                 </View>
               </View>
             </Modal>
-            {state.settings.gps_enabled && (
-              <AppearanceText style={styles.text}>
-                Standorterfassung aktiv. Wenn Sie den Standortzugriff erlauben, wird beim
-                Arbeitsbeginn und Arbeitsende ein Standort gespeichert.
-              </AppearanceText>
-            )}
             {!current ? (
               <Action
                 label="Arbeit starten"

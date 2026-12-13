@@ -659,6 +659,7 @@ test(
             kind: 'start',
             requestId: randomUUID(),
             projectId: projects[0],
+            locationSharing: true,
             location: { latitude: 52.5, longitude: 13.4, accuracy: 14, timestamp: Date.now() },
           };
           const started = await mobileCall(employee.raw, '/time/actions', command);
@@ -686,7 +687,9 @@ test(
           assert.equal(switched.status, 201, JSON.stringify(switched.data));
           assert.equal(switched.data.open.entry.id, entry);
           assert.equal(switched.data.open.segments.length, 2);
-          const ended = await stamp('end');
+          const ended = await stamp('end', {
+            location: { ...command.location, timestamp: Date.now() },
+          });
           assert.equal(ended.status, 201, JSON.stringify(ended.data));
           assert.equal(ended.data.open, null);
 

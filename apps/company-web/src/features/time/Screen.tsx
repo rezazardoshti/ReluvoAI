@@ -134,15 +134,16 @@ function Settings({
             checked={data.gps_enabled}
             onChange={(e) => setData({ ...data, gps_enabled: e.target.checked })}
           />{' '}
-          Standortpunkt bei Arbeitsbeginn und Arbeitsende erfassen
+          Freiwillige Standortfreigabe beim Ein- und Ausstempeln anbieten
         </label>
         <p className="time-muted">
           Standortdaten werden nach sieben Tagen automatisch gelöscht. Arbeitszeiten bleiben
           erhalten.
         </p>
         <p className="time-muted">
-          Zeitbuchungen funktionieren auch ohne Standortfreigabe. Standortpunkte sind in der
-          Firmenansicht, im Superadmin und für den jeweiligen Mitarbeiter sichtbar.
+          Mitarbeitende entscheiden auf jedem Gerät selbst über die Standortfreigabe. Sie können
+          ihre Auswahl jederzeit ändern und ohne Standort stempeln. Erfasste Standortpunkte sind in
+          der Firmenansicht, im Superadmin und für die jeweilige Person sichtbar.
         </p>
       </fieldset>
       {notice && <p role="status">{notice}</p>}

@@ -939,7 +939,8 @@ export class TimeService implements OnModuleInit, OnModuleDestroy {
         details = await this.updateStamp(c, actor, entry, kind, data, now);
       }
       const event = await this.event(c, actor, kind, key, request, details);
-      if (kind === 'start' || kind === 'end') await this.point(c, actor, event, data.location, now);
+      if (data.locationSharing === true && (kind === 'start' || kind === 'end'))
+        await this.point(c, actor, event, data.location, now);
       return this.mobileView(c, actor);
     });
   }
