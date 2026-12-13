@@ -1,6 +1,7 @@
 import { PublicPricing } from './billing/PublicPricing';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { LegalPage } from './LegalPages';
 import { Landing } from './Landing';
 import { CompanyLogin } from './CompanyLogin';
 import { CompanyApp } from './CompanyApp';
@@ -11,8 +12,9 @@ import '../../../packages/design-tokens/buttons.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Der Anwendungseinstieg fehlt.');
 const path = window.location.pathname.replace(/\/$/, '') || '/';
-const Screen =
-  path === '/preise'
+const Screen = ['/impressum', '/datenschutz', '/agb', '/auftragsverarbeitung'].includes(path)
+  ? () => <LegalPage path={path} />
+  : path === '/preise'
     ? PublicPricing
     : path === '/bestaetigen'
       ? ConfirmRegistration

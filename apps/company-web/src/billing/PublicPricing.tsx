@@ -1,3 +1,4 @@
+import { LegalLinks } from '../LegalPages';
 import { useEffect, useState } from 'react';
 import { companyApi, CompanyApiError, type CompanyIdentity } from '../company-api';
 import logo from '../../../../assets/branding/ReluvoAI.jpeg';
@@ -101,6 +102,9 @@ export function PublicPricing() {
           !error && <p role="status">Preise werden geladen …</p>
         )}
       </main>
+      <footer className="company-public-footer">
+        <LegalLinks />
+      </footer>
     </div>
   );
 }

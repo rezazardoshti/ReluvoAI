@@ -1172,6 +1172,9 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           ...Object.fromEntries(addonIds.map((x) => [x, defaultCatalog.addons[x].name])),
         };
         const title = 'Paketvertrag · ' + name;
+        const renewalMonths = snap.renewalMonths ?? snap.termMonths;
+        const portal = this.config.get<string>('COMPANY_URL');
+        const termsVersion = process.env.REGISTRATION_TERMS_VERSION?.trim();
         const message = [
           firm.legal_name,
           firm.address_line_1,
@@ -1179,6 +1182,9 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
           'Vertragsfassung: ' + row.id,
           'Anbieter: ReluvoAI',
           'Paket: ' + name,
+          termsVersion && portal
+            ? 'AGB: Fassung ' + termsVersion + ' · ' + portal.replace(/\/$/, '') + '/agb'
+            : '',
           'Enthaltene Apps: ' +
             (snap.modules ?? [...baseModules, ...selected]).map((x: string) => names[x]).join(', '),
           ...snap.lines.map(
@@ -1201,8 +1207,9 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
             ? 'Erste Laufzeit: ' +
               snap.termMonths +
               ' Monate. Verlängerung um ' +
-              (snap.renewalMonths ?? snap.termMonths) +
-              ' Monate. Kündigung spätestens 14 Tage vor Laufzeitende.'
+              renewalMonths +
+              (renewalMonths === 1 ? ' Monat.' : ' Monate.') +
+              ' Kündigung spätestens 14 Tage vor Laufzeitende.'
             : 'Monatlich kündbar.',
           'Kündigung über Abo & Apps oder per E-Mail an reluvoai@gmail.com.',
         ]

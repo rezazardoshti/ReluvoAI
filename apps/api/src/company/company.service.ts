@@ -177,6 +177,11 @@ export class CompanyService {
       key = this.text(d, 'registrationKey', 64, true)!;
     if (!/^[a-f0-9]{64}$/.test(key))
       throw new BadRequestException('Ungültiger Registrierungsschlüssel.');
+    const termsVersion = process.env.REGISTRATION_TERMS_VERSION?.trim();
+    if (termsVersion && (d.termsAccepted !== true || d.termsVersion !== termsVersion))
+      throw new BadRequestException(
+        'Bitte laden Sie die Registrierung neu und akzeptieren Sie die aktuellen AGB.',
+      );
     const fields = {
       name: this.text(d, 'companyName', 200, true)!,
       industry: this.text(d, 'industry', 100, true)!,
@@ -340,7 +345,13 @@ export class CompanyService {
             ref ? new Date() : null,
           ],
         );
-      await this.audit(c, user, 'company_registered', id);
+      await this.audit(
+        c,
+        user,
+        'company_registered',
+        id,
+        termsVersion ? { termsVersion, acceptedForBusiness: true } : {},
+      );
       if (!this.local) {
         const link = origin + '/bestaetigen#token=' + verification;
         const sent = await this.mail.send(
