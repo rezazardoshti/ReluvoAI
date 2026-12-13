@@ -539,6 +539,14 @@ try {
       addons: ['dokumente'],
       request_key: randomUUID(),
     });
+    const checkoutContract = await live.contractAction(
+      cookie,
+      company,
+      customQuote.id,
+      'pdf',
+      false,
+    );
+    assert.equal(Buffer.from(checkoutContract.pdf, 'base64').subarray(0, 5).toString(), '%PDF-');
     await live.confirm(cookie, company, customQuote.id, { confirmed: true, method: 'online' });
     const job = await db.transaction(async (c) => {
       await c.query("SELECT set_config('app.billing_worker','true',true)");
@@ -649,6 +657,10 @@ try {
     assert.equal(state.trialEnd, null);
     assert.ok(
       (await live.platformState(platformCookie)).contracts.some((row) => row.id === customQuote.id),
+    );
+    assert.equal(
+      (await live.contractAction(cookie, company, customQuote.id, 'pdf', false)).pdf,
+      checkoutContract.pdf,
     );
     await live.contractAction(platformCookie, company, customQuote.id, 'sent', true);
     assert.ok(
