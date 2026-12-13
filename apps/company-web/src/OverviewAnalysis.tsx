@@ -60,6 +60,8 @@ export function OverviewAnalysis({
   companyName,
   metrics,
   canReport,
+  reportOpen,
+  onReportToggle,
   canFinance,
   charts,
   children,
@@ -70,6 +72,8 @@ export function OverviewAnalysis({
   companyName: string;
   metrics: Record<string, string | number>;
   canReport: boolean;
+  reportOpen: boolean;
+  onReportToggle: (open: boolean) => void;
   canFinance: boolean;
 }) {
   const { language: interfaceLocale, localize } = useInterfaceText();
@@ -321,8 +325,15 @@ export function OverviewAnalysis({
                 : 'Arbeitszeiten werden geladen …'}
             </p>
           )}
-          <details className="analysis-card">
-            <summary>Arbeitszeitbericht erstellen</summary>
+          <details
+            id="worktime-report"
+            className="analysis-card"
+            open={reportOpen}
+            onToggle={(event) => onReportToggle(event.currentTarget.open)}
+          >
+            <summary id="worktime-report-summary">
+              {localize('Arbeitszeitbericht erstellen')}
+            </summary>
             <form
               className="analysis-form"
               onSubmit={async (event) => {

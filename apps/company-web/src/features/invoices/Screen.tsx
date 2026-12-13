@@ -402,9 +402,9 @@ function Workspace({ company }: { company: string }) {
         <nav className="finance-sales-nav" aria-label={localize('Verkaufsbereiche')}>
           {(
             [
-              ['invoice', 'Rechnungen'],
               ['offer', 'Angebote'],
               ['measurement', 'Aufmaße'],
+              ['invoice', 'Rechnungen'],
             ] as const
           ).map(([id, label]) => (
             <button
