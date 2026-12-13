@@ -1,0 +1,24 @@
+[Unit]
+Description=ReluvoAI Unternehmenswebsite
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/srv/reluvoai/brand/current/apps/brand-web
+Environment=RELUVOSITE_ORIGIN=https://reluvoai.com
+Environment=RELUVOSITE_PORT=3010
+Environment=RELUVOSITE_VERIFY_SMTP=true
+EnvironmentFile=/etc/reluvoai/brand/mail.env
+LoadCredential=smtp-password:/etc/reluvoai/brand/smtp-password
+ExecStart=/usr/bin/node server.mjs
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

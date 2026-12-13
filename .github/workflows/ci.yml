@@ -102,6 +102,9 @@ jobs:
       - name: Beide Webanwendungen bauen
         run: pnpm build:web
 
+      - name: Hauptseite und Kontaktformular prüfen
+        run: pnpm --filter @reluvoai/brand-web test
+
       - name: Laufzeitrolle im CI-Postgres anlegen
         run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE reluvo_app NOLOGIN"
 

@@ -1,0 +1,12 @@
+{
+  "name": "@reluvoai/brand-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test server.test.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "10.5.0"
+  }
+}

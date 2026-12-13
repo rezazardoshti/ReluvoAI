@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kontakt · ReluvoAI</title>
+    <link rel="stylesheet" href="design.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap header-inner">
+        <a href="index.html" aria-label="ReluvoAI Startseite"
+          ><img class="logo" src="assets/reluvoai-logo.jpeg" width="82" height="43" alt="ReluvoAI"
+        /></a>
+        <nav aria-label="Hauptnavigation">
+          <a href="index.html">Start</a><a href="produkte.html">Produkte</a
+          ><a href="ueber-uns.html">Über uns</a
+          ><a href="kontakt.html" aria-current="page">Kontakt</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="wrap page-body">
+        <h1 class="page-title">Kontakt</h1>
+        <div class="contact-layout">
+          <form class="contact-panel" id="contact-form" method="post">
+            <div class="contact-fields">
+              <label>Name <input name="name" autocomplete="name" maxlength="100" required /></label>
+              <label
+                >E-Mail
+                <input name="email" type="email" autocomplete="email" maxlength="254" required
+              /></label>
+            </div>
+            <label>Betreff <input name="subject" maxlength="120" required /></label>
+            <label
+              >Nachricht <textarea name="message" rows="6" maxlength="3000" required></textarea>
+            </label>
+            <div class="contact-trap" aria-hidden="true">
+              <label>Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+            </div>
+            <p class="contact-hint">
+              Informationen zur Verarbeitung deiner Angaben findest du unter
+              <a href="datenschutz.html#kontaktformular">Datenschutz</a>.
+            </p>
+            <div>
+              <button class="button" type="submit" id="contact-send">Nachricht senden</button>
+            </div>
+            <p id="contact-status" role="status" hidden></p>
+          </form>
+          <aside class="contact-panel contact-address">
+            <h2>ReluvoAI</h2>
+            <address>Spitzgarten 9<br />59494 Soest<br />Deutschland</address>
+            <a href="mailto:reluvoai@gmail.com">reluvoai@gmail.com</a>
+          </aside>
+        </div>
+      </section>
+      <script src="kontakt.js" defer></script>
+    </main>
+    <footer>
+      <div class="wrap footer-inner">
+        <div>
+          <p class="footer-title">ReluvoAI</p>
+          <p class="preview-label">Spitzgarten 9 · 59494 Soest</p>
+        </div>
+        <nav class="footer-links" aria-label="Rechtliches und soziale Medien">
+          <a href="impressum.html">Impressum</a>
+          <a href="datenschutz.html">Datenschutz</a>
+          <span class="social-links" data-social-links></span>
+        </nav>
+      </div>
+    </footer>
+    <script src="social-links.js" defer></script>
+  </body>
+</html>
