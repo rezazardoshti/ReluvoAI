@@ -380,6 +380,14 @@
     box-shadow: 0 1px 3px rgb(22 28 50 / 6%);
   }
 
+  .workspace-shell .shell-breadcrumb strong {
+    color: var(--workspace-ink);
+  }
+
+  .workspace-shell .shell-platform-brand img {
+    border-radius: 12px;
+  }
+
   .workspace-shell :is(.analysis-card, .ops-panel, .panel, .finance-panel) {
     border-color: var(--workspace-line);
     border-radius: 17px;
