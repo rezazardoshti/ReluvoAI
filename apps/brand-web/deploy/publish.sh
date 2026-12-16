@@ -24,6 +24,10 @@ test -s /etc/reluvoai/brand/mail.env
 test -s /etc/reluvoai/brand/smtp-password
 
 prior=$(readlink "$base/current" || true)
+prior_running=0
+prior_enabled=0
+if systemctl is-active --quiet "$unit"; then prior_running=1; fi
+if systemctl is-enabled --quiet "$unit"; then prior_enabled=1; fi
 if [[ -f "$nginx" ]]; then cp -a "$nginx" "$work/nginx.before.conf"; fi
 if [[ -f "$service" ]]; then cp -a "$service" "$work/service.before"; fi
 changed=0
@@ -41,10 +45,13 @@ rollback() {
         cp -a "$work/service.before" "$service"
         ln -sfn -- "$prior" "$base/current"
         systemctl daemon-reload
+    fi
+    if [[ "$prior_running" == 1 ]]; then
         systemctl restart "$unit"
     else
-        systemctl disable --now "$unit"
+        systemctl stop "$unit"
     fi
+    if [[ "$prior_enabled" == 0 ]]; then systemctl disable "$unit"; fi
 }
 trap 'rollback "$?"' EXIT
 
@@ -76,8 +83,15 @@ cmp -s "$app/index.html" "$work/local.html"
 install -m 644 "$app/deploy/reluvo-brand.conf" "$nginx"
 nginx -t
 systemctl reload nginx
-curl -fsS --max-time 8 --resolve reluvoai.com:443:127.0.0.1 https://reluvoai.com/ > "$work/public.html"
-cmp -s "$app/index.html" "$work/public.html"
+for attempt in {1..15}; do
+    if curl -fs --max-time 4 --resolve reluvoai.com:443:127.0.0.1 https://reluvoai.com/ > "$work/public.html" &&
+       cmp -s "$app/index.html" "$work/public.html"; then break; fi
+    sleep 1
+done
+if ! cmp -s "$app/index.html" "$work/public.html"; then
+    curl -fsS --max-time 8 --resolve reluvoai.com:443:127.0.0.1 https://reluvoai.com/ > "$work/public.html"
+    cmp -s "$app/index.html" "$work/public.html"
+fi
 for host in team.reluvoai.com admin.team.reluvoai.com; do
     curl -fsS --max-time 8 --resolve "$host:443:127.0.0.1" "https://$host/" > /dev/null
 done
