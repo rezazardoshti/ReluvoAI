@@ -1,12 +1,17 @@
 {
   "expo": {
-    "name": "ReluvoAI Team",
+    "name": "reluTM",
     "slug": "reluvoai-mobile",
     "scheme": "reluvoai",
-    "version": "0.0.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "com.reluvoai.team",
+      "icon": "./assets/ios-icon.png",
+      "supportsTablet": false
+    },
     "plugins": [
       [
         "expo-location",
@@ -26,6 +31,12 @@
         }
       ],
       "expo-notifications"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "12fc59b5-fd73-411f-a1e6-189de0c7eb5b"
+      }
+    },
+    "owner": "rezazardoshti"
   }
 }
