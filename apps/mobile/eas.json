@@ -22,7 +22,11 @@
     }
   },
   "submit": {
-    "testflight": {},
+    "testflight": {
+      "ios": {
+        "ascAppId": "6848672378"
+      }
+    },
     "store-test": {
       "android": {
         "track": "internal"
