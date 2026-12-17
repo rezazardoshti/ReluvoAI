@@ -31,6 +31,12 @@
         }
       ],
       "expo-notifications"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "12fc59b5-fd73-411f-a1e6-189de0c7eb5b"
+      }
+    },
+    "owner": "rezazardoshti"
   }
 }
