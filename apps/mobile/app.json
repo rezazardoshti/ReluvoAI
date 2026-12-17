@@ -10,7 +10,10 @@
     "ios": {
       "bundleIdentifier": "com.reluvoai.team",
       "icon": "./assets/ios-icon.png",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "plugins": [
       [
