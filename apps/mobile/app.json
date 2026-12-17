@@ -1,12 +1,17 @@
 {
   "expo": {
-    "name": "ReluvoAI Team",
+    "name": "RTM",
     "slug": "reluvoai-mobile",
     "scheme": "reluvoai",
-    "version": "0.0.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "com.reluvoai.team",
+      "icon": "./assets/ios-icon.png",
+      "supportsTablet": false
+    },
     "plugins": [
       [
         "expo-location",

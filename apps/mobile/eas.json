@@ -3,6 +3,13 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "testflight": {
+      "extends": "store-test",
+      "pnpm": "10.33.0",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.0"
+      }
+    },
     "store-test": {
       "distribution": "store",
       "autoIncrement": true,
@@ -15,6 +22,7 @@
     }
   },
   "submit": {
+    "testflight": {},
     "store-test": {
       "android": {
         "track": "internal"
