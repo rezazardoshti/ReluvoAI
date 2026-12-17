@@ -12,6 +12,7 @@
     },
     "store-test": {
       "distribution": "store",
+      "pnpm": "10.33.0",
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.team.reluvoai.com"
