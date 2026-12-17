@@ -7,6 +7,10 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "platforms": ["ios", "android"],
+    "android": {
+      "package": "com.reluvoai.team",
+      "icon": "./assets/ios-icon.png"
+    },
     "ios": {
       "bundleIdentifier": "com.reluvoai.team",
       "icon": "./assets/ios-icon.png",
