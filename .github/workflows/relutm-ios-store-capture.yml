@@ -31,7 +31,6 @@ jobs:
           echo "RELUTM_IOS_DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device" -b
-          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100
           xcrun simctl ui "$device" appearance light
           xcrun simctl install "$device" "$app"
       - name: Capture the reluTM overview and timesheet
