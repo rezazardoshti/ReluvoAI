@@ -7,17 +7,17 @@ name: reluTM Store screenshots
     text: 'Firmencode .*'
     index: 1
 - inputText: 'RV-XYXYFBAA'
-- hideKeyboard
 - tapOn:
     text: 'Personal-ID .*'
     index: 1
 - inputText: '1000014'
-- hideKeyboard
 - tapOn:
     text: 'Passwort .*'
     index: 1
 - inputText: ${RELUTM_CAPTURE_PASSWORD}
-- hideKeyboard
+- swipe:
+    direction: UP
+    duration: 450
 - tapOn:
     text: 'Anmelden'
     index: 1
