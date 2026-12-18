@@ -55,6 +55,18 @@ def tap(attributes):
 def fill(label, value):
     tap(named(label, "EditText"))
     adb("shell", "input", "text", value)
+    if label != "Passwort *":
+        find(
+            lambda node: node.get("content-desc") == label and node.get("text") == value,
+            f"filled {label}",
+        )
+
+
+def report_login_state():
+    for fields in hierarchy():
+        label = fields.get("text", "")
+        if label.startswith(("Bitte ", "Anmeldung ", "Sie sind ", "Ihr Zugang ", "Network ", "Das Passwort ", "Ungültige ", "HTTP ")):
+            print(f"Sign-in message: {label[:180]}")
 
 
 def save(name):
@@ -80,7 +92,11 @@ def main():
         and "Anmelden" in (node.get("text"), node.get("content-desc")),
         "Anmelden",
     ))
-    named("Hallo, Demo")
+    try:
+        find(lambda node: "Hallo, Demo" in node.get("text", "") or "Hallo, Demo" in node.get("content-desc", ""), "signed-in overview")
+    except RuntimeError:
+        report_login_state()
+        raise
     time.sleep(1.0)
     save("reluTM-01-Uebersicht.png")
     tap(named("Menü öffnen"))
