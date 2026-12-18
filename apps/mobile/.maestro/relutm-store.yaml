@@ -1,0 +1,29 @@
+appId: com.reluvoai.team
+name: reluTM Store screenshots
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Firmencode .*'
+- inputText: 'RV-XYXYFBAA'
+- hideKeyboard
+- tapOn: 'Personal-ID .*'
+- inputText: '1000014'
+- hideKeyboard
+- tapOn: 'Passwort .*'
+- inputText: ${MAESTRO_RELUTM_CAPTURE_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: 'Anmelden'
+    index: 1
+- extendedWaitUntil:
+    visible: 'Hallo, Demo.*'
+    timeout: 25000
+- waitForAnimationToEnd
+- takeScreenshot: reluTM-01-Uebersicht
+- tapOn: 'Menü öffnen'
+- tapOn: 'Arbeitszeit'
+- extendedWaitUntil:
+    visible: '.*(Projekt auswählen|Büroorganisation).*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: reluTM-02-Arbeitszeit

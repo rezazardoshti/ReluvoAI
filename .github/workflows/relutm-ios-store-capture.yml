@@ -1,0 +1,58 @@
+name: reluTM iPhone screenshots
+on:
+  push:
+    branches: [codex/relutm-ios-capture]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 18
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install Maestro
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/maestro-install.sh" https://get.maestro.mobile.dev
+          bash "$RUNNER_TEMP/maestro-install.sh"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Boot iPhone 17 Pro and install reluTM
+        env:
+          BUILD_URL: ${{ secrets.RELUTM_IOS_CAPTURE_URL }}
+        run: |
+          test -n "$BUILD_URL"
+          curl -fsSL "$BUILD_URL" -o "$RUNNER_TEMP/relutm-simulator.tar.gz"
+          mkdir "$RUNNER_TEMP/relutm-simulator"
+          tar -xzf "$RUNNER_TEMP/relutm-simulator.tar.gz" -C "$RUNNER_TEMP/relutm-simulator"
+          app="$(find "$RUNNER_TEMP/relutm-simulator" -name '*.app' -maxdepth 3 -print -quit)"
+          test -n "$app"
+          device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(device["udid"] for _, devices in reversed(list(json.load(sys.stdin)["devices"].items())) for device in devices if device["name"] == "iPhone 17 Pro"))')"
+          echo "RELUTM_IOS_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100
+          xcrun simctl ui "$device" appearance light
+          xcrun simctl install "$device" "$app"
+      - name: Capture the reluTM overview and timesheet
+        env:
+          MAESTRO_RELUTM_CAPTURE_PASSWORD: ${{ secrets.RELUTM_IOS_CAPTURE_PASSWORD }}
+        run: |
+          test -n "$MAESTRO_RELUTM_CAPTURE_PASSWORD"
+          mkdir capture
+          cd capture
+          if ! maestro --device "$RELUTM_IOS_DEVICE" test ../apps/mobile/.maestro/relutm-store.yaml > "$RUNNER_TEMP/maestro.log" 2>&1; then
+            sed "s/$MAESTRO_RELUTM_CAPTURE_PASSWORD/[redacted]/g" "$RUNNER_TEMP/maestro.log" | tail -65
+            exit 1
+          fi
+          for image in reluTM-01-Uebersicht.png reluTM-02-Arbeitszeit.png; do
+            test -f "$image"
+            sips -g pixelWidth -g pixelHeight "$image" | grep -q 'pixelWidth: 1206'
+            sips -g pixelWidth -g pixelHeight "$image" | grep -q 'pixelHeight: 2622'
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: relutm-iphone-store-screenshots
+          path: capture/*.png
+          if-no-files-found: error
+          retention-days: 1
