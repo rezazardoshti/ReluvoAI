@@ -53,13 +53,18 @@ def tap(attributes):
 
 
 def fill(label, value):
-    tap(named(label, "EditText"))
-    adb("shell", "input", "text", value)
+    field_label = lambda node: node.get("class", "").endswith("EditText") and node.get("content-desc") == label
+    tap(find(field_label, label))
+    find(lambda node: field_label(node) and node.get("focused") == "true", f"focused {label}")
+    if value.isascii() and value.isdigit():
+        adb("shell", "input", "keyevent", *(f"KEYCODE_{digit}" for digit in value))
+    else:
+        adb("shell", "input", "text", value)
     if label != "Passwort *":
-        find(
-            lambda node: node.get("content-desc") == label and node.get("text") == value,
-            f"filled {label}",
-        )
+        find(lambda node: field_label(node) and node.get("text") == value, f"filled {label}")
+    keyboard = adb("shell", "dumpsys", "input_method", capture=True).stdout
+    if b"mInputShown=true" in keyboard or b"mIsInputViewShown=true" in keyboard:
+        adb("shell", "input", "keyevent", "4")
 
 
 def report_login_state():
@@ -86,7 +91,6 @@ def main():
     fill("Firmencode *", "RV-XYXYFBAA")
     fill("Personal-ID *", "1000014")
     fill("Passwort *", os.environ["DEMO_PASSWORD"])
-    adb("shell", "input", "keyevent", "4")
     tap(find(
         lambda node: node.get("clickable") == "true"
         and "Anmelden" in (node.get("text"), node.get("content-desc")),
