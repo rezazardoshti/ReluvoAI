@@ -3,21 +3,27 @@ name: reluTM Store screenshots
 ---
 - launchApp:
     clearState: true
-- tapOn: 'Firmencode .*'
+- tapOn:
+    text: 'Firmencode .*'
+    index: 1
 - inputText: 'RV-XYXYFBAA'
 - hideKeyboard
-- tapOn: 'Personal-ID .*'
+- tapOn:
+    text: 'Personal-ID .*'
+    index: 1
 - inputText: '1000014'
 - hideKeyboard
-- tapOn: 'Passwort .*'
-- inputText: ${MAESTRO_RELUTM_CAPTURE_PASSWORD}
+- tapOn:
+    text: 'Passwort .*'
+    index: 1
+- inputText: ${RELUTM_CAPTURE_PASSWORD}
 - hideKeyboard
 - tapOn:
     text: 'Anmelden'
     index: 1
 - extendedWaitUntil:
     visible: 'Hallo, Demo.*'
-    timeout: 25000
+    timeout: 35000
 - waitForAnimationToEnd
 - takeScreenshot: reluTM-01-Uebersicht
 - tapOn: 'Menü öffnen'

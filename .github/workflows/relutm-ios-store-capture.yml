@@ -40,8 +40,9 @@ jobs:
           test -n "$MAESTRO_RELUTM_CAPTURE_PASSWORD"
           mkdir capture
           cd capture
-          if ! maestro --device "$RELUTM_IOS_DEVICE" test ../apps/mobile/.maestro/relutm-store.yaml > "$RUNNER_TEMP/maestro.log" 2>&1; then
+          if ! maestro --device "$RELUTM_IOS_DEVICE" test -e "RELUTM_CAPTURE_PASSWORD=$MAESTRO_RELUTM_CAPTURE_PASSWORD" ../apps/mobile/.maestro/relutm-store.yaml > "$RUNNER_TEMP/maestro.log" 2>&1; then
             sed "s/$MAESTRO_RELUTM_CAPTURE_PASSWORD/[redacted]/g" "$RUNNER_TEMP/maestro.log" | tail -65
+            maestro --device "$RELUTM_IOS_DEVICE" hierarchy 2>/dev/null | grep -oE "Anmelden|Hallo, Demo|Ungültige Zugangsdaten|Keine Verbindung|Die Verbindung ist noch nicht eingerichtet|Bitte Firmencode" | sort -u || true
             exit 1
           fi
           for image in reluTM-01-Uebersicht.png reluTM-02-Arbeitszeit.png; do
