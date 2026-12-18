@@ -1093,6 +1093,16 @@ function Shell() {
     await load(value);
   }
 
+  function openPrivacyPolicy() {
+    void Linking.openURL('https://reluvoai.com/datenschutz.html#relutm').catch(() =>
+      setError(
+        lang === 'en'
+          ? 'The privacy policy could not be opened.'
+          : 'Die Datenschutzerklärung konnte nicht geöffnet werden.',
+      ),
+    );
+  }
+
   async function login() {
     await work(async () => {
       if (!/^[1-9]\d{5,18}$/.test(number))
@@ -1423,6 +1433,11 @@ function Shell() {
                           })}
                         </View>
                         <AppearanceMenu english={lang === 'en'} />
+                        <Button
+                          title={lang === 'en' ? 'Privacy policy' : 'Datenschutzerklärung'}
+                          secondary
+                          onPress={openPrivacyPolicy}
+                        />
                       </View>
                     )}
                   </View>
@@ -1681,6 +1696,11 @@ function Shell() {
                       )}
                     </View>
                   )}
+                  <Button
+                    title={lang === 'en' ? 'Privacy policy' : 'Datenschutzerklärung'}
+                    secondary
+                    onPress={openPrivacyPolicy}
+                  />
                 </>
               )
             ) : !me ? (
