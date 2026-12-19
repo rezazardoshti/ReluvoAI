@@ -8,7 +8,7 @@ let active = 0;
 let playing = !motionPreference.matches;
 let timer;
 
-function showImage(index) {
+function showExample(index) {
   slides[active].removeAttribute('data-active');
   slides[active].setAttribute('aria-hidden', 'true');
   selectors[active].setAttribute('aria-pressed', 'false');
@@ -20,16 +20,16 @@ function showImage(index) {
 
 function updatePlayback() {
   window.clearInterval(timer);
-  toggle.textContent = playing ? 'Bildwechsel pausieren' : 'Bildwechsel starten';
+  toggle.textContent = playing ? 'Wechsel pausieren' : 'Wechsel starten';
   if (playing && !document.hidden) {
-    timer = window.setInterval(() => showImage((active + 1) % slides.length), 2000);
+    timer = window.setInterval(() => showExample((active + 1) % slides.length), 2000);
   }
 }
 
 selectors.forEach((button, index) => {
   button.addEventListener('click', () => {
     playing = false;
-    showImage(index);
+    showExample(index);
     updatePlayback();
   });
 });
