@@ -3,8 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Start · ReluvoAI</title>
+    <title>ReluvoAI · Software, Web und KI aus Soest</title>
+    <meta
+      name="description"
+      content="ReluvoAI entwickelt Webanwendungen, mobile Apps und KI-Lösungen für Unternehmen. Softwareentwicklung aus Soest."
+    />
     <link rel="stylesheet" href="design.css" />
+    <link rel="stylesheet" href="home.css" />
     <meta name="google-site-verification" content="hUWvmFnU51Q8--s-JmKCeOkr-AccokGnYynBrxlScIc" />
   </head>
   <body>
@@ -19,29 +24,79 @@
         </nav>
       </div>
     </header>
-    <main>
-      <section class="hero" aria-labelledby="headline">
-        <div class="wrap hero-inner brand-hero">
-          <div>
-            <h1 id="headline">ReluvoAI</h1>
-            <p class="brand-line">Software, Web und KI.</p>
-            <p class="lead">
-              Wir entwickeln Software, gestalten Websites und integrieren KI dort, wo sie Arbeit
-              abnimmt. Dazu gehören eigene Online-Produkte und Apps für Android und iOS.
+    <main id="inhalt" class="home">
+      <section class="home-hero" aria-labelledby="headline">
+        <div class="wrap home-hero-grid">
+          <div class="home-intro">
+            <p class="home-eyebrow">Softwareentwicklung aus Soest</p>
+            <h1 id="headline">Software, die <span>Arbeit abnimmt.</span></h1>
+            <p class="home-lead">
+              ReluvoAI entwickelt Webanwendungen, mobile Apps und KI-Lösungen für Unternehmen. Damit
+              Teams weniger Zeit mit wiederkehrenden Aufgaben verbringen.
             </p>
-            <a class="button" href="produkte.html"
-              >Produkte entdecken <span aria-hidden="true">→</span></a
-            >
+            <div class="home-actions">
+              <a class="button" href="kontakt.html"
+                >Projekt besprechen <span aria-hidden="true">↗</span></a
+              >
+              <a class="home-link" href="#leistungen"
+                >Leistungen ansehen <span aria-hidden="true">↓</span></a
+              >
+            </div>
           </div>
-          <aside class="brand-services" aria-labelledby="service-heading">
-            <h2 id="service-heading">Was wir entwickeln</h2>
-            <ul class="features">
-              <li>Software und Online-Anwendungen (SaaS)</li>
-              <li>Websites und Webservices</li>
-              <li>KI-Dienste und Automatisierung</li>
-              <li>Apps für Google Play und den App Store</li>
-            </ul>
-          </aside>
+          <div class="home-art" aria-hidden="true">
+            <img
+              src="assets/home-sculpture.webp"
+              width="1200"
+              height="900"
+              alt=""
+              fetchpriority="high"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section id="leistungen" class="wrap home-services" aria-labelledby="services-title">
+        <div class="home-section-heading">
+          <h2 id="services-title">Was wir entwickeln</h2>
+          <p>Vom ersten Webauftritt bis zur Anwendung, mit der dein Team täglich arbeitet.</p>
+        </div>
+        <div class="home-service-grid">
+          <article class="home-card">
+            <h3>Websites und Webanwendungen</h3>
+            <p>
+              Wir gestalten Unternehmenswebsites und entwickeln Anwendungen, mit denen Teams ihre
+              Informationen und Abläufe im Browser organisieren.
+            </p>
+          </article>
+          <article class="home-card">
+            <h3>Apps für iOS und Android</h3>
+            <p>
+              Wir bringen Arbeitsabläufe aufs Smartphone. So können Mitarbeitende Aufgaben direkt
+              unterwegs erledigen.
+            </p>
+          </article>
+          <article class="home-card">
+            <h3>KI und Automatisierung</h3>
+            <p>
+              Wir integrieren KI dort, wo sie wiederkehrende Arbeit erleichtert, etwa beim
+              Aufbereiten von Informationen.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="wrap home-contact" aria-labelledby="contact-title">
+        <div class="home-contact-panel">
+          <div>
+            <h2 id="contact-title">Was soll für dein Team einfacher werden?</h2>
+            <p>
+              Beschreib uns kurz, was du vorhast oder welcher Arbeitsschritt heute zu viel Zeit
+              kostet.
+            </p>
+          </div>
+          <a class="button" href="kontakt.html"
+            >Kontakt aufnehmen <span aria-hidden="true">↗</span></a
+          >
         </div>
       </section>
     </main>
