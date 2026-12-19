@@ -98,7 +98,7 @@ export function contactServer({ publicOrigin, deliver }) {
 
     const file = path === '/' ? 'index.html' : path.slice(1);
     const allowed =
-      /^(?:index|produkte|produkt-[a-z0-9-]+|ueber-uns|kontakt|impressum|datenschutz)\.html$|^(?:(?:design|home)\.css|kontakt\.js|social-links\.js)$|^assets\/[a-z0-9-]+\.(?:jpeg|png)$|^assets\/home-sculpture\.webp$/;
+      /^(?:index|produkte|produkt-[a-z0-9-]+|ueber-uns|kontakt|impressum|datenschutz)\.html$|^(?:(?:design|home)\.css|(?:home|kontakt)\.js|social-links\.js)$|^assets\/[a-z0-9-]+\.(?:jpeg|png)$|^assets\/home-sculpture\.webp$/;
     if (request.method !== 'GET' || !allowed.test(file)) {
       response.writeHead(404).end();
       return;

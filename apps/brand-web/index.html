@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ReluvoAI · Software, Web und KI aus Soest</title>
+    <title>ReluvoAI · Plattformen, Data Engineering und KI</title>
     <meta
       name="description"
-      content="ReluvoAI entwickelt Webanwendungen, mobile Apps und KI-Lösungen für Unternehmen. Softwareentwicklung aus Soest."
+      content="ReluvoAI entwickelt digitale Plattformen, SaaS, AaaS, Web und mobile Apps. Unsere Leistungen umfassen Data Engineering, Datenanalyse, Data Science und Machine Learning."
     />
     <link rel="stylesheet" href="design.css" />
     <link rel="stylesheet" href="home.css" />
@@ -28,11 +28,12 @@
       <section class="home-hero" aria-labelledby="headline">
         <div class="wrap home-hero-grid">
           <div class="home-intro">
-            <p class="home-eyebrow">Softwareentwicklung aus Soest</p>
-            <h1 id="headline">Software, die <span>Arbeit abnimmt.</span></h1>
+            <p class="home-eyebrow">Plattformen, Daten und KI</p>
+            <h1 id="headline">Digitale Plattformen. <span>Verlässliche Daten.</span></h1>
             <p class="home-lead">
-              ReluvoAI entwickelt Webanwendungen, mobile Apps und KI-Lösungen für Unternehmen. Damit
-              Teams weniger Zeit mit wiederkehrenden Aufgaben verbringen.
+              ReluvoAI entwickelt Plattformen, Webanwendungen und mobile Apps. Wir bauen
+              Datenpipelines, analysieren Daten und integrieren Machine Learning und KI in
+              Unternehmensprozesse.
             </p>
             <div class="home-actions">
               <a class="button" href="kontakt.html"
@@ -43,43 +44,116 @@
               >
             </div>
           </div>
-          <div class="home-art" aria-hidden="true">
-            <img
-              src="assets/home-sculpture.webp"
-              width="1200"
-              height="900"
-              alt=""
-              fetchpriority="high"
-            />
+          <div
+            class="home-showcase"
+            data-home-showcase
+            role="group"
+            aria-label="Beispiele für unsere Leistungen"
+          >
+            <div class="home-diagrams">
+              <article class="home-flow" data-active>
+                <h2>Eine Plattform für den ganzen Ablauf</h2>
+                <p>Ein Beispiel aus Einsatzplanung und Zeiterfassung</p>
+                <ol class="home-flow-steps">
+                  <li>Einsatz planen</li>
+                  <li>Arbeitszeit erfassen</li>
+                  <li>Stunden auswerten</li>
+                </ol>
+              </article>
+              <article class="home-flow" aria-hidden="true">
+                <h2>Von Rohdaten zur Auswertung</h2>
+                <p>Ein Beispiel aus der industriellen Datenanalyse</p>
+                <ol class="home-flow-steps">
+                  <li>Sensordaten erfassen</li>
+                  <li>Daten aufbereiten</li>
+                  <li>Anlagenzustand auswerten</li>
+                </ol>
+              </article>
+              <article class="home-flow" aria-hidden="true">
+                <h2>Machine Learning im Betrieb</h2>
+                <p>Ein Beispiel für die Prognose von Bedarf</p>
+                <ol class="home-flow-steps">
+                  <li>Historische Daten nutzen</li>
+                  <li>Modell trainieren</li>
+                  <li>Bedarf prognostizieren</li>
+                </ol>
+              </article>
+            </div>
+            <div class="home-showcase-controls" hidden>
+              <div class="home-showcase-select" role="group" aria-label="Beispiel auswählen">
+                <button
+                  type="button"
+                  aria-label="Einsatzplanung und Zeiterfassung"
+                  aria-pressed="true"
+                >
+                  <span></span>
+                </button>
+                <button type="button" aria-label="Industrielle Datenanalyse" aria-pressed="false">
+                  <span></span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Bedarfsprognose mit Machine Learning"
+                  aria-pressed="false"
+                >
+                  <span></span>
+                </button>
+              </div>
+              <button type="button" class="home-showcase-toggle">Bildwechsel pausieren</button>
+            </div>
           </div>
         </div>
       </section>
 
       <section id="leistungen" class="wrap home-services" aria-labelledby="services-title">
         <div class="home-section-heading">
-          <h2 id="services-title">Was wir entwickeln</h2>
-          <p>Vom ersten Webauftritt bis zur Anwendung, mit der dein Team täglich arbeitet.</p>
+          <h2 id="services-title">Unsere Leistungen</h2>
+          <p>
+            Von der Entwicklung digitaler Produkte bis zur Analyse und Automatisierung von
+            Geschäftsprozessen.
+          </p>
         </div>
         <div class="home-service-grid">
           <article class="home-card">
-            <h3>Websites und Webanwendungen</h3>
+            <h3>Plattformen, SaaS und AaaS</h3>
             <p>
-              Wir gestalten Unternehmenswebsites und entwickeln Anwendungen, mit denen Teams ihre
-              Informationen und Abläufe im Browser organisieren.
+              Wir entwickeln digitale Plattformen, Software-Abos und Automatisierungsdienste, die
+              über den Browser oder Schnittstellen bereitstehen.
             </p>
           </article>
           <article class="home-card">
-            <h3>Apps für iOS und Android</h3>
+            <h3>Data Engineering</h3>
             <p>
-              Wir bringen Arbeitsabläufe aufs Smartphone. So können Mitarbeitende Aufgaben direkt
-              unterwegs erledigen.
+              Wir verbinden Datenquellen und bauen ETL- und ELT-Pipelines, die Daten für Berichte
+              und Anwendungen verlässlich aufbereiten.
             </p>
           </article>
           <article class="home-card">
-            <h3>KI und Automatisierung</h3>
+            <h3>Datenanalyse und Business Intelligence</h3>
             <p>
-              Wir integrieren KI dort, wo sie wiederkehrende Arbeit erleichtert, etwa beim
-              Aufbereiten von Informationen.
+              Wir machen Betriebs- und Geschäftsdaten mit Dashboards, Kennzahlen und Auswertungen
+              verständlich.
+            </p>
+          </article>
+          <article class="home-card">
+            <h3>Data Science und Machine Learning</h3>
+            <p>
+              Wir entwickeln Modelle für Prognosen, Klassifikation und Anomalieerkennung und binden
+              sie bei Bedarf in bestehende Abläufe ein.
+            </p>
+          </article>
+          <article class="home-card">
+            <h3>KI und Prozessautomatisierung</h3>
+            <p>
+              Wir integrieren KI in wiederkehrende Abläufe, etwa bei der Aufbereitung von Dokumenten
+              und Informationen.
+            </p>
+          </article>
+          <article class="home-card">
+            <h3>Web und mobile Apps</h3>
+            <p>
+              Wir entwickeln Webanwendungen und Apps für iOS und Android, passend zu den Aufgaben
+              der Anwender:innen.
             </p>
           </article>
         </div>
@@ -104,7 +178,6 @@
       <div class="wrap footer-inner">
         <div>
           <p class="footer-title">ReluvoAI</p>
-          <p class="preview-label">Spitzgarten 9 · 59494 Soest</p>
         </div>
         <nav class="footer-links" aria-label="Rechtliches und soziale Medien">
           <a href="impressum.html">Impressum</a>
@@ -113,6 +186,7 @@
         </nav>
       </div>
     </footer>
+    <script src="home.js" defer></script>
     <script src="social-links.js" defer></script>
   </body>
 </html>
